@@ -95,4 +95,4 @@ jobs:
           UPSTREAM: ${{ needs.check.outputs.commit }}
         run: |
           python3 scripts/package.py "$TAG" "$UPSTREAM"
-          gh release create "rdu2-$TAG" out/* --target "$GITHUB_SHA" --title "RDUMesh · $TAG" --notes "Experimental Bluetooth companions built from https://github.com/meshcore-dev/MeshCore/commit/$UPSTREAM with US settings, us-nc and two-byte hashes. Hardware testing pending. Back up before use."
+          gh release create "rdu3-$TAG" out/* --target "$GITHUB_SHA" --title "RDUMesh · $TAG" --notes "Experimental Bluetooth companions built from https://github.com/meshcore-dev/MeshCore/commit/$UPSTREAM with US settings, us-nc and two-byte hashes. Hardware testing pending. Back up before use."

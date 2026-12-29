@@ -21,7 +21,7 @@ if set(manifest["files"]) != {b + ext for b in boards for ext in ((".bin", "-mer
 folder = site / "firmware" / version
 folder.mkdir(parents=True, exist_ok=True)
 for name, digest in manifest["files"].items():
-    data = get(base + "download/rdu2-" + version + "/" + name)
+    data = get(base + "download/rdu3-" + version + "/" + name)
     if hashlib.sha256(data).hexdigest() != digest:
         raise ValueError("Download failed verification: " + name)
     with tempfile.NamedTemporaryFile(dir=folder, delete=False) as temp:

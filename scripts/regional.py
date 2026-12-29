@@ -36,3 +36,16 @@ static_assert(DEFAULT_PATH_HASH_MODE == 1, "Expected two-byte hashes");
 static_assert(__builtin_strcmp(DEFAULT_FLOOD_SCOPE_NAME, "us-nc") == 0, "Wrong scope");
 """
 mesh.write_text(code + guard)
+
+# Match MeshCore public hashtag derivation. The upstream loader restores the
+# saved table (including cleared slots) after these factory defaults.
+import base64, hashlib
+anchor = '  addChannel("Public", PUBLIC_GROUP_PSK);'
+source = mesh.read_text()
+if source.count(anchor) != 1 or source.index(anchor) > source.index('_store->loadChannels(this);'):
+    raise ValueError("Review channel initialization order")
+defaults = [anchor, '  static_assert(MAX_GROUP_CHANNELS >= 3, "Need three channels");']
+for name in ("#test", "#rdumesh"):
+    secret = base64.b64encode(hashlib.sha256(name.encode()).digest()[:16]).decode()
+    defaults.append(f'  addChannel("{name}", "{secret}");')
+mesh.write_text(source.replace(anchor, "\n".join(defaults)))
