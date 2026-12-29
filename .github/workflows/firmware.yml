@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['scripts/**', 'site/boards.json', '.github/workflows/firmware.yml']
+    paths: ['scripts/**', 'patches/**', 'site/boards.json', '.github/workflows/firmware.yml']
 permissions:
   contents: read
 concurrency: companion-releases
@@ -62,6 +62,10 @@ jobs:
           pip install platformio
           target="$(jq -er --arg b "$BOARD" '.[$b][2]' site/boards.json)_companion_radio_ble"
           cd upstream
+          if [[ "$BOARD" == pocket_ranger ]]; then
+            git apply --check ../patches/pocket-ranger.patch
+            git apply ../patches/pocket-ranger.patch
+          fi
           python3 ../scripts/regional.py
           FIRMWARE_VERSION="${TAG#companion-}-rdu" bash build.sh build-firmware "$target"
           mkdir ../packages
@@ -95,4 +99,4 @@ jobs:
           UPSTREAM: ${{ needs.check.outputs.commit }}
         run: |
           python3 scripts/package.py "$TAG" "$UPSTREAM"
-          gh release create "rdu3-$TAG" out/* --target "$GITHUB_SHA" --title "RDUMesh · $TAG" --notes "Experimental Bluetooth companions built from https://github.com/meshcore-dev/MeshCore/commit/$UPSTREAM with US settings, us-nc and two-byte hashes. Hardware testing pending. Back up before use."
+          gh release create "rdu4-$TAG" out/* --target "$GITHUB_SHA" --title "RDUMesh · $TAG" --notes "Experimental Bluetooth companions built from https://github.com/meshcore-dev/MeshCore/commit/$UPSTREAM with US settings, us-nc and two-byte hashes. Hardware testing pending. Back up before use."

@@ -49,7 +49,7 @@ with sync_playwright() as pw:
     assert page.locator('.board').count() == len(page.request.get(url+'/boards.json').json())
     def visible_ids():
         return page.locator('.board:visible').evaluate_all('rows => rows.map(row => row.value)')
-    expected = ['heltec_v4','heltec_t096','rak_4631','rak_wismesh_tag','meshtracker_x1','sensecap_t1000e']
+    expected = ['heltec_v4','heltec_t096','pocket_ranger','rak_4631','rak_wismesh_tag','meshtracker_x1','sensecap_t1000e']
     assert [b for b in visible_ids() if b in expected] == expected
     page.fill('#model','rak')
     assert visible_ids() == ['rak_4631','rak_wismesh_tag']
@@ -82,6 +82,7 @@ with sync_playwright() as pw:
         if i: page.click('#change')
         card.click()
         board = card.get_attribute('value')
+        assert page.is_visible('#ranger') == (board == 'pocket_ranger')
         assert page.is_disabled('#install')
         assert card.locator('img').evaluate('i=>i.naturalWidth>0')
         for width in (320, 390, 768, 1280):
@@ -137,6 +138,6 @@ with sync_playwright() as pw:
     page.check('#match')
     page.click('#install')
     page.wait_for_selector('text=Nothing was written')
-    assert page.evaluate('writes') == 5
+    assert page.evaluate('writes') == transfers
     print('Cancellation and failed integrity check prevented transfer')
     browser.close()

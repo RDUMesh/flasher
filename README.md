@@ -1,6 +1,6 @@
 # RDUMesh companion flasher
 
-[flasher.brandyapple.com](https://flasher.brandyapple.com) distributes unofficial MeshCore Bluetooth companion firmware. USB is the installation transport. The six exact PlatformIO targets are defined in site/boards.json. There are no repeater, room server or USB companion builds.
+[flasher.brandyapple.com](https://flasher.brandyapple.com) distributes unofficial MeshCore Bluetooth companion firmware. USB is the installation transport. The seven exact PlatformIO targets are defined in site/boards.json. There are no repeater, room server or USB companion builds.
 
 ## Defaults and updates
 
@@ -8,13 +8,21 @@ Fresh installations use 910.525 MHz, 62.5 kHz, SF7, CR 4/5, us-nc and two-byte p
 
 ## Releases
 
-GitHub Actions checks published stable companion-vX.Y.Z releases daily at 09:17 UTC from v1.19.0 onward. Run Companion releases manually to check sooner. It builds the next unprocessed release by upstream commit using six isolated jobs. Publication requires all five Nordic application ZIPs and UF2s, plus the ESP32-S3 application and merged images. The release manifest records the upstream SHA and file digests. Checksums protect against download corruption, not a compromised publisher.
+GitHub Actions checks published stable companion-vX.Y.Z releases daily at 09:17 UTC from v1.19.0 onward. Run Companion releases manually to check sooner. It builds the next unprocessed release by upstream commit using seven isolated jobs. Publication requires all six Nordic application ZIPs and UF2s, plus the ESP32-S3 application and merged images. The release manifest records the upstream SHA and file digests. Checksums protect against download corruption, not a compromised publisher.
 
 On saru deploy site/, compose.yaml and sync.py to ~/docker-compose/rdumesh-flasher. Run docker compose up -d. The host runs python3 sync.py under flock to collect published RDUMesh assets. It needs only public HTTPS access. The manifest switches after all downloads verify. Historical files remain in versioned folders. For rollback pause the sync job, verify the prior release files against their manifest and atomically replace site/manifest.json with that manifest. Frontend changes are deployed separately.
 
 ## Verification
 
 Run python3 test_site.py https://flasher.brandyapple.com with Playwright Chromium. It checks downloads and parses real DFU ZIPs while replacing the serial picker and hardware write. For physical qualification use a spare device of each exact model. Back up first. Confirm boot, phone pairing, the four radio parameters, scope, and path hash after a fresh installation and again after an update with non-default preferences. Confirm a local #test exchange.
+
+## LowMesh Pocket-Ranger (experimental)
+
+The Ranger job applies patches/pocket-ranger.patch in its own checkout before the regional defaults. The standard model has no GPS. Internal MCU temperature is separate from the PRO environmental sensor. Only a successful SHT4x serial read enables the LC76G path. Both sensor readings use MeshCore's existing environment telemetry. The serial DFU package must target S140 v6, as in the vendor's v1.19.0-r2 build.
+
+The single and double taps send a nearby or scoped flood advert under the saved location policy. Holding for three seconds toggles buzzer mute. Triple tap toggles GPS only on PRO. Neither model has been hardware qualified. Test on the actual board before relying on these controls. No claim of battery life parity, LowMesh BLE tuning or RX duty cycling. Restore vendor firmware via https://lowmesh.com/flasher if needed.
+
+Hardware references include [LowMesh pin definitions](https://github.com/lowmesh-dev/lowmesh-meshtastic/blob/7c7a38762b0e7f3123c44430d8cc05d887c4045f/variants/nrf52840/lowmesh_pocket/variant.h), [board detection](https://github.com/lowmesh-dev/lowmesh-meshtastic/blob/7c7a38762b0e7f3123c44430d8cc05d887c4045f/src/lowmesh/LowMeshDevice.cpp) and [button documentation](https://shop.lowmesh.com/products/pocket-ranger).
 
 ## Sources
 

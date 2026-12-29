@@ -28,5 +28,10 @@
     "LoRa 32 V4",
     "Heltec",
     "heltec_v4"
+  ],
+  "pocket_ranger": [
+    "Pocket-Ranger / PRO",
+    "LowMesh",
+    "Pocket_Ranger"
   ]
 }

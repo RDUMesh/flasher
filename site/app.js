@@ -80,6 +80,7 @@ function select(id, name) {
   byId('setup').hidden = !release || !release.files[id + (esp() ? '.bin' : '.zip')]
   byId('esp').hidden = !esp()
   byId('nordic').hidden = byId('uf2').hidden = esp()
+  byId('ranger').hidden = id !== 'pocket_ranger'
   byId('tracker').hidden = id !== 'sensecap_t1000e'
   byId('reset').hidden = id === 'sensecap_t1000e'
   byId('warning').hidden = true

@@ -18,7 +18,11 @@ for board in boards:
         if set(app) - {"dfu_version"} != {"application"}:
             raise ValueError("Expected application only")
         image = app["application"]
-        assert len(z.read(image["bin_file"])) > 65536 and z.read(image["dat_file"])
+        payload = z.read(image["bin_file"])
+        assert len(payload) > 65536 and z.read(image["dat_file"])
+        if board == "pocket_ranger":
+            if image["init_packet_data"]["softdevice_req"] != [182] or b"Pocket-Ranger" not in payload or b"$PAIR650,0" not in payload:
+                raise ValueError("Expected Ranger S140 v6 firmware with LC76G support")
     for suffix in (".zip", ".uf2"):
         name = board + suffix
         data = (out / name).read_bytes()
