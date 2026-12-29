@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Companion flasher · RDUMesh</title>
+<link rel="stylesheet" href="/style.css">
+<header><nav><a class="brand" href="https://rdumesh.brandyapple.com/" target="_blank" rel="noopener"><img src="img/nc.png" alt="">RDUMesh</a>
+<a href="https://github.com/RDUMesh/flasher/releases" target="_blank" rel="noopener">Releases ↗</a></nav></header>
+<main>
+<div class="intro"><small>North Carolina &nbsp; / &nbsp; Bluetooth companion</small>
+<h1>Flash your radio</h1>
+<p>Pick your exact model. Install over USB, then pair with your phone.</p>
+</div>
+<fieldset><legend>01 &nbsp; Choose a radio</legend><div id="choices"></div></fieldset>
+<section>
+<h2>02 &nbsp; Install firmware</h2>
+<p id="version" role="status">Checking for a release…</p>
+<div class="defaults"><span>US · 910.525 MHz</span><span>Scope · us-nc</span><span>Path hash · 2 bytes</span></div>
+<p>These defaults apply to a fresh radio. Updates keep saved settings. This community build is experimental and hasn’t been tested on physical radios.</p>
+<div id="setup" hidden>
+<details><summary>First install or switching firmware?</summary>
+<p>Back up your identity and settings first. Erasing removes them. Use <a href="https://flasher.meshcore.io/" target="_blank" rel="noopener">MeshCore’s flasher ↗</a> to erase the exact model, then return here. Skip erasing for an update.</p></details>
+<p>Connect only this radio with a USB data cable. Enter bootloader mode (usually two quick presses of Reset). Look for a USB drive. Close other flashers.</p>
+<label id="confirm"><input type="checkbox" id="match"><span></span></label>
+<div class="actions"><button id="install" disabled>Flash over USB</button><a id="download" download>Download UF2</a></div>
+<progress hidden max="100" value="0"></progress>
+<p role="status" id="status"></p>
+<details><summary>Using the UF2 file?</summary><p>Copy the file to the radio’s bootloader drive. Wait for the drive to disappear and the radio to restart before unplugging.</p></details>
+</div>
+</section>
+<section><h2>03 &nbsp; Pair your phone</h2>
+<p>Open MeshCore, connect to your radio and choose a name. If prompted, select the US preset. Check <b>us-nc</b> and <b>2 bytes</b> in Settings. Add <b>#test</b> and send <code>/test</code>.</p>
+</section>
+<footer>RDUMesh community firmware · <a href="https://github.com/RDUMesh/flasher" target="_blank" rel="noopener">Source ↗</a> · <a href="https://meshcore.io/" target="_blank" rel="noopener">MeshCore ↗</a></footer>
+</main><script type="module" src="/app.js"></script></html>
