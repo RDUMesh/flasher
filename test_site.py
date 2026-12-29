@@ -1,5 +1,5 @@
 """Run against a deployed release with Playwright. No physical port is opened."""
-import hashlib
+import hashlib, base64, io, zipfile, json
 import sys
 from playwright.sync_api import sync_playwright
 
@@ -12,22 +12,49 @@ with sync_playwright() as pw:
       window.writes = 0
       Object.defineProperty(navigator, 'serial', {value: {requestPort:async () => {
         if (window.cancelPort) throw new DOMException('Cancelled','NotFoundError')
-        return {}
+        return {getInfo:()=>({usbVendorId:123,usbProductId:100})}
       }}})
     """)
+    page.on('pageerror',lambda error:print('JS error',error))
+    page.on('console',lambda msg:print(msg.text[:170]) if msg.type=='error' else None)
     page.goto(url)
     page.wait_for_selector('.board')
     page.evaluate("""async () => {
       const {Dfu} = await import('/lib/dfu.js')
+      const {ESPLoader, Transport} = await import('/lib/esp32.js')
+      ESPLoader.prototype.main = async function(){ this.chip = {CHIP_NAME:'ESP32-S3'} }
+      ESPLoader.prototype.flashId = ESPLoader.prototype.after = Transport.prototype.disconnect = async () => {}
+      ESPLoader.prototype.writeFlash = async function(options) {
+        const file = options.fileArray[0]
+        if (file.data[0] !== 0xe9) throw Error('Invalid ESP image')
+        window.espWrite = [file.address, options.eraseAll, file.data.length]
+      }
+      Dfu.forceDfuMode = async () => { window.dfu = true }
       Dfu.prototype.sendImage = async function(image, report) {
-        if (image.firmware.length < 65536) throw Error('empty image')
+        if (image.firmware.length < 65536) {
+          window.erased = image.firmware.length
+          report(image.firmware.length)
+          return
+        }
         window.writes++
         report(image.firmware.length)
       }
     }""")
     manifest = page.request.get(url + '/manifest.json').json()
-    assert page.locator('.board').count() == 4
+    assert page.locator('.board').count() == 6
     assert page.evaluate("Array.from(document.links).every(a=>a.origin===location.origin||a.target==='_blank')")
+    for name, digest in manifest['files'].items():
+        if name.endswith('.uf2') or name.endswith('-merged.bin'):
+            continue
+        payload = page.request.get(url+'/firmware/'+manifest['version']+'/'+name).body()
+        assert hashlib.sha256(payload).hexdigest()==digest
+        if name.endswith('.zip'):
+            with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+                app=json.loads(archive.read('manifest.json'))['manifest']['application']
+                payload=archive.read(app['bin_file'])
+        assert b'us-nc' in payload, name
+        for channel in [b'#test',b'#rdumesh']:
+            assert channel in payload and base64.b64encode(hashlib.sha256(channel).digest()[:16]) in payload, name
     for i, card in enumerate(page.locator('.board').all()):
         card.click()
         board = card.locator('input').get_attribute('value')
@@ -36,15 +63,45 @@ with sync_playwright() as pw:
         for width in (320, 390, 768, 1280):
             page.set_viewport_size({'width':width, 'height':850})
             assert page.evaluate('document.body.scrollWidth') == width
+        if board == 'heltec_v4':
+            assert page.is_disabled('#match') and not page.is_visible('#download')
+            for mode, address in [('update',65536), ('new',0)]:
+                page.select_option('#mode',mode)
+                assert not page.is_checked('#match')
+                assert page.is_visible('#warning') == (mode=='new')
+                page.check('#match')
+                if mode == 'new':
+                    page.once('dialog',lambda d:d.accept())
+                page.click('#install')
+                page.wait_for_function("document.querySelector('#status').innerText.startsWith('Transfer complete')")
+                write = page.evaluate('window.espWrite')
+                assert write[:2] == [address,mode=='new'] and write[2]>65536
+            print('Heltec V4 update and explicit fresh install verified')
+            continue
         href = page.locator('#download').get_attribute('href')
         assert href.endswith('/'+board+'.uf2')
         data = page.request.get(url+href).body()
         assert hashlib.sha256(data).hexdigest() == manifest['files'][board+'.uf2']
         page.check('#match')
+        page.click('#dfu')
+        page.wait_for_selector('text=Look for the radio’s USB drive')
+        assert page.evaluate('window.dfu')
+        page.evaluate('window.erased = 0')
+        page.once('dialog', lambda d:d.dismiss())
+        page.click('#erase')
+        assert page.evaluate('window.erased') == 0
+        if i in [0,1]:
+            page.once('dialog',lambda d:d.accept())
+            page.click('#erase')
+            page.wait_for_selector('text=Erase utility sent')
+            assert page.evaluate('window.erased') > 0
         page.click('#install')
         page.wait_for_function("document.querySelector('#status').innerText.startsWith('Transfer complete')")
         assert page.evaluate('writes') == i + 1
+        if i > 1:
+            assert page.evaluate('window.erased') == 0
         print(board, 'verified UF2 and decoded DFU')
+    page.locator('.board').first.click()
     page.evaluate('window.cancelPort = true')
     page.check('#match')
     page.click('#install')
@@ -54,6 +111,6 @@ with sync_playwright() as pw:
     page.check('#match')
     page.click('#install')
     page.wait_for_selector('text=Nothing was written')
-    assert page.evaluate('writes') == 4
+    assert page.evaluate('writes') == 5
     print('Cancellation and failed integrity check prevented transfer')
     browser.close()

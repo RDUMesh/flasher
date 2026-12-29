@@ -13,7 +13,7 @@ h1{font-size:clamp(2.4rem,6vw,4rem);letter-spacing:-.06em;line-height:1.1;margin
 p{margin:10px 0 16px;max-width:74ch}
 fieldset{border:0;padding:0;margin:0;min-width:0}
 legend,h2{font-weight:750;font-size:1.2rem;margin:0 0 12px;padding:0;letter-spacing:-.025em}
-#choices{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+#choices{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 section,.board{border:1px solid #d8e0dd;background:white;border-radius:16px;padding:clamp(16px,3vw,28px);margin-top:20px}
 .board{position:relative;margin:0;text-align:center;padding:16px 6px;display:block;cursor:pointer}
 .board img{display:block;width:85%;height:102px;margin:6px auto 14px;object-fit:contain}
@@ -32,3 +32,13 @@ button:disabled{background:#dde3e2;color:#455454;cursor:default}
 progress{width:100%;accent-color:#176049}
 footer{margin:30px 0}
 @media(max-width:680px){#choices{grid-template-columns:1fr 1fr}.board img{height:78px}.intro{margin-top:24px}.board b{font-size:.91rem}}
+
+[hidden]{display:none!important}
+select{font:inherit;padding:8px;max-width:100%}
+#warning,#tracker strong{color:#93153d}
+
+#dfu,#erase{background:white;border:1px solid currentColor;color:#164945}
+#erase{color:#92223c}
+#dfu:disabled,#erase:disabled{color:#596966;border-color:#b7c2bd}
+.actions{gap:10px}
+.actions button{flex:1;padding-inline:11px}

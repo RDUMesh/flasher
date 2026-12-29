@@ -5,6 +5,17 @@ const choices = byId('choices'), status = byId('status'), match = byId('match')
 const install = byId('install'), download = byId('download')
 const progress = document.querySelector('progress')
 let release, selected, busy = false
+const mode = byId('mode')
+const esp = () => selected === 'heltec_v4'
+function confirmModel() {
+  match.checked = false
+  byId('warning').hidden = mode.value !== 'new'
+  byId('confirm').querySelector('span').textContent = mode.value === 'new'
+    ? 'I have a standard Heltec V4 and agree to erase all its data.'
+    : 'I checked the model. My radio is a ' + document.querySelector('.board:has(:checked) b').textContent + '.'
+  controls()
+}
+mode.onchange = confirmModel
 
 async function fetchFile(path) {
   const response = await fetch(path, {cache:'no-store'})
@@ -14,19 +25,31 @@ async function fetchFile(path) {
 
 function controls() {
   install.disabled = busy || !match.checked || !navigator.serial
-  match.disabled = busy
+  for (const action of ['erase','dfu']) {
+    byId(action).hidden = esp()
+    byId(action).disabled = install.disabled || esp()
+  }
+  install.textContent = mode.value === 'new' ? 'Erase and flash' : 'Flash'
+  mode.disabled = busy
+  match.disabled = busy || (esp() && !mode.value)
   document.querySelector('fieldset').disabled = busy
-  download.hidden = busy
+  download.hidden = busy || esp()
 }
 
 function select(id, name) {
   selected = id
   match.checked = false
-  byId('setup').hidden = !release
+  mode.value = ''
+  byId('setup').hidden = !release || !release.files[id + (esp() ? '.bin' : '.zip')]
+  byId('esp').hidden = !esp()
+  byId('nordic').hidden = byId('uf2').hidden = esp()
+  byId('tracker').hidden = id !== 'sensecap_t1000e'
+  byId('reset').hidden = id === 'sensecap_t1000e'
+  byId('warning').hidden = true
   byId('confirm').querySelector('span').textContent = 'I checked the model. My radio is a ' + name + '.'
   download.href = release ? '/firmware/' + release.version + '/' + id + '.uf2' : '#'
   download.download = id + '-' + release?.version + '-rdumesh.uf2'
-  status.textContent = navigator.serial ? 'Use Chrome or Edge on a computer.' : 'USB flashing needs desktop Chrome or Edge. You can also install by copying the UF2 file from a computer.'
+  status.textContent = navigator.serial ? 'Use Chrome or Edge on a computer.' : esp() ? 'Use desktop Chrome or Edge to flash this ESP32 board.' : 'USB flashing needs desktop Chrome or Edge. You can also install by copying the UF2 file from a computer.'
   progress.hidden = true
   controls()
 }
@@ -55,39 +78,95 @@ match.onchange = controls
 window.addEventListener('beforeunload', e => {
   if (busy) { e.preventDefault(); e.returnValue = true }
 })
-install.onclick = async () => {
+byId('dfu').onclick = async () => {
+  if (busy || esp() || !match.checked) return
+  busy = true
+  controls()
+  progress.hidden = true
+  try {
+    await Dfu.forceDfuMode(await navigator.serial.requestPort())
+    status.textContent = 'Look for the radio’s USB drive. When it appears, choose Flash or Erase.'
+  } catch (error) {
+    status.textContent = error.name === 'NotFoundError' ? 'No port selected.' : 'Couldn’t start DFU. Close other serial apps or enter DFU manually.'
+  } finally {
+    busy = false
+    controls()
+  }
+}
+
+async function verifiedBlob(url, expected) {
+  const blob = await (await fetchFile(url)).blob()
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()))
+  const digest = Array.from(hash, b => b.toString(16).padStart(2,'0')).join('')
+  if (digest !== expected) throw Error('Checksum mismatch')
+  if (!esp()) {
+    const images = await readDfuPackage(blob)
+    if (images.length !== 1 || images[0].mode !== DfuMode.APPLICATION) throw Error('Invalid package')
+  }
+  return blob
+}
+
+install.onclick = () => transfer(false)
+byId('erase').onclick = () => transfer(true)
+async function transfer(eraseOnly) {
   if (busy || !match.checked || !release) return
+  if (eraseOnly && esp()) return
+  if (eraseOnly || mode.value === 'new') {
+    const name = document.querySelector('.board:has(:checked) b').textContent
+    if (!confirm('Erase ' + name + '? This permanently removes your identity, contacts and settings. Make sure you have a backup.')) return
+  }
   busy = true
   controls()
   let writing = false
   try {
-    status.textContent = 'Select your radio’s USB bootloader port.'
+    status.textContent = 'Select your radio’s USB serial port.'
     const port = await navigator.serial.requestPort()
     status.textContent = 'Checking firmware…'
-    const file = selected + '.zip'
-    const blob = await (await fetchFile('/firmware/' + release.version + '/' + file)).blob()
-    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()))
-    const digest = Array.from(hash, b => b.toString(16).padStart(2,'0')).join('')
-    if (digest !== release.files[file]) throw Error('Checksum mismatch')
-    const images = await readDfuPackage(blob)
-    if (images.length !== 1 || images[0].mode !== DfuMode.APPLICATION) throw Error('Invalid package')
+    const erase = mode.value === 'new'
+    const file = selected + (esp() ? (erase ? '-merged.bin' : '.bin') : '.zip')
+    let blob = await verifiedBlob('/firmware/' + release.version + '/' + file, release.files[file])
+    if (eraseOnly) {
+      const version = ['sensecap_t1000e','meshtracker_x1'].includes(selected) ? 'v7' : 'v6'
+      const hashes = await (await fetchFile('/erasers.json')).json()
+      blob = await verifiedBlob('/FLASH_ERASE_nrf52_softdevice_' + version + '.zip', hashes[version])
+    }
     progress.value = 0
     progress.hidden = false
     writing = true
-    status.textContent = 'Installing firmware. Keep your radio connected.'
-    await new Dfu(port).dfuUpdate(blob, n => { progress.value = n })
-    status.textContent = 'Transfer complete. Wait for your radio to restart, then pair your phone.'
+    status.textContent = eraseOnly ? 'Sending erase utility. Keep your radio connected.' : 'Installing firmware. Keep your radio connected.'
+    if (esp()) await flashEsp(port, blob, erase)
+    else await new Dfu(port).dfuUpdate(blob, n => { progress.value = n })
+    status.textContent = eraseOnly ? 'Erase utility sent. Wait for the restart. If the drive is missing, enter DFU again. Then choose Flash.' : 'Transfer complete. Wait for your radio to restart, then pair your phone.'
   } catch (error) {
     progress.hidden = true
     status.textContent = writing
-      ? 'Transfer failed. Check the cable, close other serial apps and enter bootloader mode again. You can also use the UF2 file.'
+      ? esp() ? 'V4 transfer failed. Check the board, close other serial apps and retry in BOOT mode.' : 'Transfer failed. Check the cable, close other serial apps and enter bootloader mode again. You can also use the UF2 file.'
       : error.name === 'NotFoundError' ? 'No port selected. Your radio is unchanged.'
       : error.name === 'SecurityError' ? 'USB access blocked. Allow serial access or use the UF2 file.'
       : 'Couldn’t verify the firmware. Nothing was written. Reload the page before trying again.'
   } finally {
-    match.checked = false
+    if (!eraseOnly) match.checked = false
     busy = false
     controls()
   }
 }
 init().catch(() => { byId('version').textContent = 'Couldn’t load the device list. Please reload.' })
+
+async function flashEsp(port, blob, eraseAll) {
+  const {Transport, ESPLoader} = await import('./lib/esp32.js')
+  const transport = new Transport(port, true)
+  const loader = new ESPLoader({transport, baudrate:115200, romBaudrate:115200})
+  try {
+    await loader.main()
+    if (loader.chip.CHIP_NAME !== 'ESP32-S3') throw Error('Wrong chip')
+    await loader.flashId()
+    await loader.writeFlash({
+      fileArray:[{address:eraseAll ? 0 : 0x10000, data:new Uint8Array(await blob.arrayBuffer())}],
+      eraseAll, compress:true, flashSize:'keep', flashMode:'keep', flashFreq:'keep',
+      reportProgress:(_, written, total) => { progress.value = 100 * written / total }
+    })
+    await loader.after('hard_reset')
+  } finally {
+    await transport.disconnect()
+  }
+}

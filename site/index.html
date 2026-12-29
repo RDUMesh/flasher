@@ -16,20 +16,34 @@
 <h2>02 &nbsp; Install firmware</h2>
 <p id="version" role="status">Checking for a release…</p>
 <div class="defaults"><span>US · 910.525 MHz</span><span>Scope · us-nc</span><span>Path hash · 2 bytes</span></div>
-<p>These defaults apply to a fresh radio. Updates keep saved settings. This community build is experimental and hasn’t been tested on physical radios.</p>
+<p>Fresh installs also include <b>#test</b> and <b>#rdumesh</b>. Updates keep saved settings. This community build is experimental and hasn’t been tested on physical radios.</p>
 <div id="setup" hidden>
-<details><summary>First install or switching firmware?</summary>
-<p>Back up your identity and settings first. Erasing removes them. Use <a href="https://flasher.meshcore.io/" target="_blank" rel="noopener">MeshCore’s flasher ↗</a> to erase the exact model, then return here. Skip erasing for an update.</p></details>
-<p>Connect only this radio with a USB data cable. Enter bootloader mode (usually two quick presses of Reset). Look for a USB drive. Close other flashers.</p>
+<div id="nordic">
+<p>Connect one radio with a USB data cable. Choose <b>Enter DFU</b>. If its USB drive is already visible, you’re ready.</p>
+<p><b>Update</b> · Flash directly to keep your settings.<br>
+<b>Clean start</b> · Back up first. Choose <b>Erase</b>, wait for the radio to restart, then <b>Flash</b>. Erase before switching from Meshtastic or whenever you want to start over. This clears your identity, contacts and settings.</p>
+<details id="reset"><summary>Can’t enter DFU?</summary><p>Close other serial apps. If your radio has a Reset button, press it twice quickly and look for a USB drive.</p></details>
+</div>
+<p id="tracker" hidden><strong>Mesh T1000-E only. Flashing a LoRaWAN tracker can permanently damage it.</strong> For manual DFU, hold the button and quickly connect the magnetic charging cable twice. Look for a steady green light. <a href="https://wiki.seeedstudio.com/sensecap_t1000_e_meshcore/" target="_blank" rel="noopener">Seeed instructions ↗</a></p>
+<div id="esp" hidden>
+<p><strong>Standard Heltec V4 only.</strong> R8 and touchscreen variants need different firmware. Choose a fresh install for a clean start, or update without erasing. Connect over USB. If the board won’t connect, hold BOOT, tap RESET, then release BOOT.</p>
+<label>Installation
+<select id="mode">
+<option value="">Choose an installation type</option>
+<option value="new">Fresh install · erase all data</option>
+<option value="update">Update RDUMesh V4 firmware</option>
+</select></label>
+<p id="warning" hidden>Erasing permanently removes your identity, contacts and settings. Back up before continuing.</p>
+</div>
 <label id="confirm"><input type="checkbox" id="match"><span></span></label>
-<div class="actions"><button id="install" disabled>Flash over USB</button><a id="download" download>Download UF2</a></div>
+<div class="actions"><button id="dfu" disabled>Enter DFU</button><button id="erase" disabled>Erase</button><button id="install" disabled>Flash</button></div>
 <progress hidden max="100" value="0"></progress>
 <p role="status" id="status"></p>
-<details><summary>Using the UF2 file?</summary><p>Copy the file to the radio’s bootloader drive. Wait for the drive to disappear and the radio to restart before unplugging.</p></details>
+<details id="uf2"><summary>Using the UF2 file?</summary><p><a id="download" download>Download UF2</a> and copy the file to the radio’s bootloader drive. Wait for the drive to disappear and the radio to restart before unplugging.</p></details>
 </div>
 </section>
 <section><h2>03 &nbsp; Pair your phone</h2>
-<p>Open MeshCore, connect to your radio and choose a name. If prompted, select the US preset. Check <b>us-nc</b> and <b>2 bytes</b> in Settings. Add <b>#test</b> and send <code>/test</code>.</p>
+<p>Open MeshCore, connect to your radio and choose a name. Open <b>#test</b> and send <code>/test</code>. <a href="https://meshomatic.net" target="_blank" rel="noopener">MeshOMatic ↗</a> should reply within a minute. Say hello in <b>#rdumesh</b>.</p>
 </section>
 <footer>RDUMesh community firmware · <a href="https://github.com/RDUMesh/flasher" target="_blank" rel="noopener">Source ↗</a> · <a href="https://meshcore.io/" target="_blank" rel="noopener">MeshCore ↗</a></footer>
 </main><script type="module" src="/app.js"></script></html>
