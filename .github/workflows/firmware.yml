@@ -1,0 +1,93 @@
+name: Companion releases
+on:
+  schedule:
+    - cron: '13,43 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/**', 'site/boards.json', '.github/workflows/firmware.yml']
+permissions:
+  contents: read
+concurrency: companion-releases
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.find.outputs.tag }}
+      commit: ${{ steps.find.outputs.commit }}
+      targets: ${{ steps.find.outputs.targets }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api 'repos/meshcore-dev/MeshCore/releases?per_page=100' > releases.json
+          gh api 'repos/RDUMesh/flasher/releases?per_page=100' > ours.json
+          tag=$(python3 scripts/next.py)
+          if [ -z "$tag" ]; then echo "Already up to date"; exit 0; fi
+          sha=$(gh api "repos/meshcore-dev/MeshCore/commits/$tag" --jq .sha)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "commit=$sha" >> "$GITHUB_OUTPUT"
+          echo "targets=$(jq -c 'keys' site/boards.json)" >> "$GITHUB_OUTPUT"
+  build:
+    needs: check
+    if: needs.check.outputs.tag != ''
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        board: ${{ fromJSON(needs.check.outputs.targets) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: meshcore-dev/MeshCore
+          ref: ${{ needs.check.outputs.commit }}
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - env:
+          BOARD: ${{ matrix.board }}
+          TAG: ${{ needs.check.outputs.tag }}
+        run: |
+          set -euo pipefail
+          pip install platformio
+          target="$(jq -er --arg b "$BOARD" '.[$b][2]' site/boards.json)_companion_radio_ble"
+          cd upstream
+          python3 ../scripts/regional.py
+          FIRMWARE_VERSION="${TAG#companion-}-rdu" bash build.sh build-firmware "$target"
+          mkdir ../packages
+          for ext in zip uf2; do cp out/"$target"-*."$ext" "../packages/$BOARD.$ext"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.board }}
+          path: packages/
+          if-no-files-found: error
+  publish:
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check.outputs.tag }}
+          UPSTREAM: ${{ needs.check.outputs.commit }}
+        run: |
+          python3 scripts/package.py "$TAG" "$UPSTREAM"
+          gh release create "rdu-$TAG" out/* --target "$GITHUB_SHA" --title "RDUMesh · $TAG" --notes "Experimental Bluetooth companions built from https://github.com/meshcore-dev/MeshCore/commit/$UPSTREAM with US settings, us-nc and two-byte hashes. Hardware testing pending. Back up before use."

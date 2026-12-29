@@ -1,0 +1,5 @@
+out/
+__pycache__/
+.env
+site/firmware/
+site/manifest.json

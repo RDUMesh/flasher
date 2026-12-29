@@ -1,0 +1,6 @@
+{
+  "meshtracker_x1": ["SenseCAP MeshTracker X1", "Seeed Studio", "MeshTracker_X1"],
+  "heltec_t096": ["Mesh Node T096", "Heltec", "Heltec_t096"],
+  "rak_4631": ["RAK4631", "RAK WisBlock", "RAK_4631"],
+  "rak_wismesh_tag": ["WisMesh Tag", "RAK", "RAK_WisMesh_Tag"]
+}
