@@ -4,19 +4,26 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Companion flasher · RDUMesh</title>
 <link rel="stylesheet" href="/style.css">
-<header><nav><a class="brand" href="https://rdumesh.brandyapple.com/" target="_blank" rel="noopener"><img src="img/nc.png" alt="">RDUMesh</a>
+<a class="skip" href="#main">Skip to setup</a><header><nav><a class="brand" href="https://rdumesh.brandyapple.com/" target="_blank" rel="noopener"><img src="img/nc.png" alt="">RDUMesh</a>
 <a href="https://github.com/RDUMesh/flasher/releases" target="_blank" rel="noopener">Releases ↗</a></nav></header>
-<main>
+<main id="main">
 <div class="intro"><small>North Carolina &nbsp; / &nbsp; Bluetooth companion</small>
 <h1>Flash your radio</h1>
-<p>Pick your exact model. Install over USB, then pair with your phone.</p>
+<p>Every new companion starts with Public, <b>#test</b> and <b>#rdumesh</b>.</p>
 </div>
-<fieldset><legend>01 &nbsp; Choose a radio</legend><div id="choices"></div></fieldset>
 <section>
+<h2>01 &nbsp; Choose a radio</h2>
+<div id="picker">
+<input type="search" id="model" aria-label="Search radios by maker or model" placeholder="Search by maker or model" aria-controls="choices">
+<div id="choices"></div>
+<div id="count" role="status"></div>
+</div>
+<button id="change" hidden><img alt=""><span></span><b>Change</b></button>
+</section>
+<section id="installation" hidden>
 <h2>02 &nbsp; Install firmware</h2>
 <p id="version" role="status">Checking for a release…</p>
-<div class="defaults"><span>US · 910.525 MHz</span><span>Scope · us-nc</span><span>Path hash · 2 bytes</span></div>
-<p>Fresh installs also include <b>#test</b> and <b>#rdumesh</b>. Updates keep saved settings. This community build is experimental and hasn’t been tested on physical radios.</p>
+<p id="validation"></p>
 <div id="setup" hidden>
 <div id="nordic">
 <p>Connect one radio with a USB data cable. Choose <b>Enter DFU</b>. If its USB drive is already visible, you’re ready.</p>
@@ -41,9 +48,24 @@
 <p role="status" id="status"></p>
 <details id="uf2"><summary>Using the UF2 file?</summary><p><a id="download" download>Download UF2</a> and copy the file to the radio’s bootloader drive. Wait for the drive to disappear and the radio to restart before unplugging.</p></details>
 </div>
+<details><summary>Firmware defaults</summary>
+<p>Fresh installs use the US preset (910.525 MHz), <b>us-nc</b> scope and two-byte path hashes. Updates keep your saved settings and channels.</p></details>
 </section>
-<section><h2>03 &nbsp; Pair your phone</h2>
+<section id="pair" hidden><h2>03 &nbsp; Pair your phone</h2>
 <p>Open MeshCore, connect to your radio and choose a name. Open <b>#test</b> and send <code>/test</code>. <a href="https://meshomatic.net" target="_blank" rel="noopener">MeshOMatic ↗</a> should reply within a minute. Say hello in <b>#rdumesh</b>.</p>
+</section>
+<section><details id="directory">
+<summary>Find more channels</summary>
+<p>In the MeshCore app, open Channels and add a hashtag channel using the name below.</p>
+<input type="search" id="area" aria-label="Find channels by town, county or interest" placeholder="Town, county or interest" aria-controls="groups">
+<div id="groups">
+<p><b>Wake County</b> #raleigh · #cary · #apex</p>
+<p><b>Durham County</b> #durham · #bullcity</p>
+<p><b>Special interests</b> #hamradio · #2600</p>
+<p><b>Emergencies</b> #emergency · Real emergencies only. Never test or chat here.</p>
+</div>
+<div id="matches" role="status"></div>
+</details>
 </section>
 <footer>RDUMesh community firmware · <a href="https://github.com/RDUMesh/flasher" target="_blank" rel="noopener">Source ↗</a> · <a href="https://meshcore.io/" target="_blank" rel="noopener">MeshCore ↗</a></footer>
 </main><script type="module" src="/app.js"></script></html>

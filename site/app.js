@@ -12,7 +12,7 @@ function confirmModel() {
   byId('warning').hidden = mode.value !== 'new'
   byId('confirm').querySelector('span').textContent = mode.value === 'new'
     ? 'I have a standard Heltec V4 and agree to erase all its data.'
-    : 'I checked the model. My radio is a ' + document.querySelector('.board:has(:checked) b').textContent + '.'
+    : 'I checked the model. My radio is a ' + byId('change').querySelector('span').textContent + '.'
   controls()
 }
 mode.onchange = confirmModel
@@ -32,11 +32,49 @@ function controls() {
   install.textContent = mode.value === 'new' ? 'Erase and flash' : 'Flash'
   mode.disabled = busy
   match.disabled = busy || (esp() && !mode.value)
-  document.querySelector('fieldset').disabled = busy
+  byId('change').disabled = busy
   download.hidden = busy || esp()
 }
 
+function filter(search, list, results) {
+  const normalize = text => text.toLowerCase().replace(/[^a-z0-9]/g, '')
+  function update() {
+    const terms = search.value.split(/\s+/).map(normalize)
+    let count = 0
+    for (const row of list.children) {
+      const text = normalize(row.textContent + (row.value || ''))
+      row.hidden = !terms.every(term => text.includes(term))
+      if (!row.hidden) count++
+    }
+    results.textContent = !count ? 'No matches. Try another search.' :
+      search.value ? count + (count === 1 ? ' match' : ' matches') : ''
+    list.scrollTop = 0
+  }
+  search.oninput = update
+  update()
+}
+filter(byId('area'), byId('groups'), byId('matches'))
+const change = byId('change')
+change.onclick = () => {
+  if (busy) return
+  match.checked = false
+  change.hidden = byId('pair').hidden = byId('installation').hidden = true
+  byId('picker').hidden = false
+  byId('model').value = ''
+  byId('model').oninput()
+  byId('model').focus()
+}
+
 function select(id, name) {
+  if (busy) return
+  byId('picker').hidden = true
+  byId('pair').hidden = byId('installation').hidden = change.hidden = false
+  change.querySelector('img').src = '/img/' + id + '.svg'
+  change.querySelector('span').textContent = name
+  change.focus()
+  byId('validation').textContent = id === 'rak_4631' ?
+    'RAK4631 · Regional defaults confirmed on hardware.' :
+    'Experimental · Awaiting hardware testing on this model.'
   selected = id
   match.checked = false
   mode.value = ''
@@ -63,16 +101,17 @@ async function init() {
     byId('version').textContent = 'Firmware unavailable. Please check back after the next successful build.'
   }
   for (const [id, [name, maker]] of Object.entries(boards)) {
-    const label = document.createElement('label')
+    const label = document.createElement('button')
     label.className = 'board'
-    label.innerHTML = '<input type="radio" name="board"><img alt=""><span></span><b></b>'
-    label.querySelector('input').value = id
+    label.innerHTML = '<img alt=""><span></span><b></b>'
+    label.value = id
     label.querySelector('img').src = '/img/' + id + '.svg'
     label.querySelector('span').textContent = maker
     label.querySelector('b').textContent = name
-    label.addEventListener('change', () => select(id, name))
+    label.addEventListener('click', () => select(id, name))
     choices.append(label)
   }
+  filter(byId('model'), choices, byId('count'))
 }
 match.onchange = controls
 window.addEventListener('beforeunload', e => {
@@ -112,7 +151,7 @@ async function transfer(eraseOnly) {
   if (busy || !match.checked || !release) return
   if (eraseOnly && esp()) return
   if (eraseOnly || mode.value === 'new') {
-    const name = document.querySelector('.board:has(:checked) b').textContent
+    const name = byId('change').querySelector('span').textContent
     if (!confirm('Erase ' + name + '? This permanently removes your identity, contacts and settings. Make sure you have a backup.')) return
   }
   busy = true

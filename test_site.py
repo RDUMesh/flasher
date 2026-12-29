@@ -17,6 +17,11 @@ with sync_playwright() as pw:
     """)
     page.on('pageerror',lambda error:print('JS error',error))
     page.on('console',lambda msg:print(msg.text[:170]) if msg.type=='error' else None)
+    if '--preview' in sys.argv:
+        from pathlib import Path
+        for filename in ('index.html','app.js','style.css'):
+            page.route(url + ('/' if filename=='index.html' else '/'+filename),
+                       lambda route,req,file=filename:route.fulfill(path=Path('site')/file))
     page.goto(url)
     page.wait_for_selector('.board')
     page.evaluate("""async () => {
@@ -41,7 +46,23 @@ with sync_playwright() as pw:
       }
     }""")
     manifest = page.request.get(url + '/manifest.json').json()
-    assert page.locator('.board').count() == 6
+    assert page.locator('.board').count() == len(page.request.get(url+'/boards.json').json())
+    page.fill('#model','t1000e')
+    assert page.locator('.board:visible').count()==1
+    page.fill('#model','unknown')
+    assert 'No matches' in page.inner_text('#count')
+    page.fill('#model','rak 4631')
+    page.keyboard.press('Tab')
+    page.keyboard.press('Enter')
+    assert 'RAK4631' in page.inner_text('#change')
+    assert not page.is_visible('#picker')
+    page.click('#directory summary')
+    page.fill('#area','wake')
+    assert '#cary' in page.inner_text('#groups') and '#durham' not in page.inner_text('#groups')
+    page.fill('#area','bullcity')
+    assert '#bullcity' in page.inner_text('#groups')
+    page.click('#directory summary')
+    page.click('#change')
     assert page.evaluate("Array.from(document.links).every(a=>a.origin===location.origin||a.target==='_blank')")
     for name, digest in manifest['files'].items():
         if name.endswith('.uf2') or name.endswith('-merged.bin'):
@@ -56,8 +77,9 @@ with sync_playwright() as pw:
         for channel in [b'#test',b'#rdumesh']:
             assert channel in payload and base64.b64encode(hashlib.sha256(channel).digest()[:16]) in payload, name
     for i, card in enumerate(page.locator('.board').all()):
+        if i: page.click('#change')
         card.click()
-        board = card.locator('input').get_attribute('value')
+        board = card.get_attribute('value')
         assert page.is_disabled('#install')
         assert card.locator('img').evaluate('i=>i.naturalWidth>0')
         for width in (320, 390, 768, 1280):
@@ -101,6 +123,7 @@ with sync_playwright() as pw:
         if i > 1:
             assert page.evaluate('window.erased') == 0
         print(board, 'verified UF2 and decoded DFU')
+    page.click('#change')
     page.locator('.board').first.click()
     page.evaluate('window.cancelPort = true')
     page.check('#match')
