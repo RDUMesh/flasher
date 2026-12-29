@@ -73,6 +73,7 @@ function select(id, name) {
   change.focus()
   byId('validation').textContent = id === 'rak_4631' ?
     'RAK4631 · Regional defaults confirmed on hardware.' :
+    id === 'pocket_ranger' ? 'Standard Ranger · Button gestures confirmed on hardware. PRO untested.' :
     'Experimental · Awaiting hardware testing on this model.'
   selected = id
   match.checked = false

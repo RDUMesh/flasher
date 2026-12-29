@@ -7,7 +7,7 @@ def versions(path, prefix):
         if match and not item["draft"] and not item["prerelease"]:
             yield tuple(map(int, match.groups()))
 
-done = max(versions("ours.json", "rdu4-"), default=(1, 18, 99999))
+done = max(versions("ours.json", "rdu5-"), default=(1, 18, 99999))
 pending = sorted(v for v in versions("releases.json", "") if v > done)
 if pending:
     print("companion-v" + ".".join(map(str, pending[0])))
