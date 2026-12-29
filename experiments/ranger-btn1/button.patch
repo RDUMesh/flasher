@@ -1,0 +1,136 @@
+--- a/examples/companion_radio/main.cpp
++++ b/examples/companion_radio/main.cpp
+@@ -366,7 +366,9 @@
+ 
+   if (!the_mesh.hasPendingWork()) {
+ #if defined(NRF52_PLATFORM)
+-    board.sleep(0); // nrf ignores seconds param, sleeps whenever possible
++    extern bool rangerPolling();
++    if (rangerPolling()) delay(2);
++    else board.sleep(0);
+ #endif
+   }
+ 
+--- a/src/helpers/ui/companion-new/UITask.cpp
++++ b/src/helpers/ui/companion-new/UITask.cpp
+@@ -860,6 +860,17 @@
+   }
+ };
+ 
++// Wake on both edges. Keep radio and button handling out of the ISR.
++static volatile bool rangerEdge = false;
++static uint32_t rangerLastEdge;
++static uint32_t rangerFeedback;
++static bool rangerPressed;
++static void rangerWake() { rangerEdge = true; }
++bool rangerPolling() {
++  return rangerEdge || rangerPressed || millis() - rangerLastEdge < 400 ||
++         rangerFeedback != 0;
++}
++
+ void UITask::begin(DisplayDriver* display, SensorManager* sensors, NodePrefs* node_prefs, MultiSerialInterface* serial,
+                    BaseChatMesh* mesh, uint32_t ble_pin, const char* ver, const char* build_date)
+ {
+@@ -871,6 +882,10 @@
+ 
+ #if defined(PIN_USER_BTN)
+   user_btn.begin();
++  pinMode(PIN_LED1, OUTPUT);
++  digitalWrite(PIN_LED1, HIGH);
++  rangerFeedback = millis() + 500;
++  attachInterrupt(digitalPinToInterrupt(PIN_USER_BTN), rangerWake, CHANGE);
+ #endif
+ #if defined(PIN_USER_BTN_ANA)
+   analog_btn.begin();
+@@ -1075,73 +1090,24 @@
+ void UITask::loop() {
+   char c = 0;
+   extern void rangerAdvert(bool flood);
+-  switch (user_btn.check()) {
+-    case BUTTON_EVENT_CLICK: rangerAdvert(false); break;
+-    case BUTTON_EVENT_DOUBLE_CLICK: rangerAdvert(true); break;
+-    case BUTTON_EVENT_TRIPLE_CLICK: if (sensors.isGPSDetected()) toggleGPS(); break;
+-    case BUTTON_EVENT_LONG_PRESS: toggleBuzzer(); break;
+-  }
+-#if 0
+-  int ev = user_btn.check();
+-  if (_locked) ev = handleLocked(ev, KEY_ENTER);
+-  if (ev == BUTTON_EVENT_CLICK) {
+-    c = checkDisplayOn(KEY_ENTER);
+-  } else if (ev == BUTTON_EVENT_LONG_PRESS) {
+-    c = handleLongPress(KEY_ENTER);  // REVISIT: could be mapped to different key code
+-  }
+-  ev = joystick_left.check();
+-  if (_locked) ev = handleLocked(ev, KEY_LEFT);
+-  if (ev == BUTTON_EVENT_CLICK) {
+-    c = checkDisplayOn(KEY_LEFT);
+-  } else if (ev == BUTTON_EVENT_LONG_PRESS) {
+-    c = handleLongPress(KEY_LEFT);
+-  }
+-  ev = joystick_right.check();
+-  if (_locked) ev = handleLocked(ev, KEY_RIGHT);
+-  if (ev == BUTTON_EVENT_CLICK) {
+-    c = checkDisplayOn(KEY_RIGHT);
+-  } else if (ev == BUTTON_EVENT_LONG_PRESS) {
+-    c = handleLongPress(KEY_RIGHT);
+-  }
+-  ev = back_btn.check();
+-  if (_locked && ev != BUTTON_EVENT_NONE
+-      && ev != BUTTON_EVENT_TRIPLE_CLICK) {   // buzzer toggle still works while locked
+-    checkDisplayOn(0);
+-    if (ev == BUTTON_EVENT_DOUBLE_CLICK) {   // unlock needs a joystick press within 3 sec
+-      _unlock_until = millis() + 3000;
+-      showAlert("Now press joystick", 3000);
+-    } else {
+-      showAlert("Locked: Menu x2", 1200);
+-    }
+-  } else if (ev == BUTTON_EVENT_DOUBLE_CLICK) {
+-    lockButtons(true);
+-  } else if (ev == BUTTON_EVENT_TRIPLE_CLICK) {
+-    c = handleTripleClick(KEY_SELECT);
+-  }
+-#elif 0
+-  int ev = user_btn.check();
+-  #ifdef UI_HAS_NAV_INPUT
+-  if (ev == BUTTON_EVENT_CLICK) {
+-    c = checkDisplayOn(KEY_ENTER);
+-  } else if (ev == BUTTON_EVENT_LONG_PRESS) {
+-    display.turnOff(true);
+-  } else if (ev == BUTTON_EVENT_DOUBLE_CLICK) {
+-    c = handleDoubleClick(KEY_SELECT);
+-  } else if (ev == BUTTON_EVENT_TRIPLE_CLICK) {
+-    c = handleTripleClick(KEY_SELECT);
+-  }
+-  #else
+-  if (ev == BUTTON_EVENT_CLICK) {
+-    c = checkDisplayOn(KEY_NEXT);
+-  } else if (ev == BUTTON_EVENT_LONG_PRESS) {
+-    c = handleLongPress(KEY_ENTER);
+-  } else if (ev == BUTTON_EVENT_DOUBLE_CLICK) {
+-    c = handleDoubleClick(KEY_PREV);
+-  } else if (ev == BUTTON_EVENT_TRIPLE_CLICK) {
+-    c = handleTripleClick(KEY_SELECT);
+-  }
+-  #endif  
+-#endif
++  if (rangerEdge) {
++    rangerEdge = false;
++    rangerLastEdge = millis();
++  }
++  const uint32_t now = millis();
++  if (now - rangerLastEdge >= 18) {
++    rangerPressed = user_btn.isPressed();
++    const int action = user_btn.check();
++    switch (action) {
++      case BUTTON_EVENT_CLICK: rangerAdvert(false); break;
++      case BUTTON_EVENT_DOUBLE_CLICK: rangerAdvert(true); break;
++      case BUTTON_EVENT_TRIPLE_CLICK: if (sensors.isGPSDetected()) toggleGPS(); break;
++      case BUTTON_EVENT_LONG_PRESS: toggleBuzzer(); break;
++    }
++    if (action != BUTTON_EVENT_NONE) rangerFeedback = now + 180;
++  }
++  if (rangerFeedback && (int32_t)(now - rangerFeedback) >= 0) rangerFeedback = 0;
++  digitalWrite(PIN_LED1, rangerPressed || rangerFeedback != 0);
+ #if defined(UI_HAS_ROTARY_INPUT)
+   RotaryInputEvent rotaryEv = rotary_input.poll();
+   if (c == 0 && _display != NULL) {
