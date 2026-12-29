@@ -42,7 +42,7 @@ function filter(search, list, results) {
     const terms = search.value.split(/\s+/).map(normalize)
     let count = 0
     for (const row of list.children) {
-      const text = normalize(row.textContent + (row.value || ''))
+      const text = normalize(row.textContent + row.title + row.value)
       row.hidden = !terms.every(term => text.includes(term))
       if (!row.hidden) count++
     }
@@ -99,11 +99,17 @@ async function init() {
   } catch {
     byId('version').textContent = 'Firmware unavailable. Please check back after the next successful build.'
   }
-  for (const [id, [name, maker]] of Object.entries(boards)) {
+  const order = new Intl.Collator('en', {numeric:true, sensitivity:'base'})
+  const devices = Object.entries(boards).map(([id, [name, maker]]) => ({
+    id, name, maker: maker === 'RAK WisBlock' ? 'RAK' : maker
+  }))
+  devices.sort((a,b) => order.compare(a.maker,b.maker) || order.compare(a.name,b.name))
+  for (const {id, name, maker} of devices) {
     const label = document.createElement('button')
     label.className = 'board'
     label.innerHTML = '<img alt=""><span></span><b></b>'
     label.value = id
+    if (boards[id][1] === 'RAK WisBlock') label.title = 'WisBlock'
     label.querySelector('img').src = '/img/' + id + '.svg'
     label.querySelector('span').textContent = maker
     label.querySelector('b').textContent = name

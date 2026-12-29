@@ -47,6 +47,12 @@ with sync_playwright() as pw:
     }""")
     manifest = page.request.get(url + '/manifest.json').json()
     assert page.locator('.board').count() == len(page.request.get(url+'/boards.json').json())
+    def visible_ids():
+        return page.locator('.board:visible').evaluate_all('rows => rows.map(row => row.value)')
+    expected = ['heltec_v4','heltec_t096','rak_4631','rak_wismesh_tag','meshtracker_x1','sensecap_t1000e']
+    assert [b for b in visible_ids() if b in expected] == expected
+    page.fill('#model','rak')
+    assert visible_ids() == ['rak_4631','rak_wismesh_tag']
     page.fill('#model','t1000e')
     assert page.locator('.board:visible').count()==1
     page.fill('#model','unknown')
@@ -71,6 +77,7 @@ with sync_playwright() as pw:
         assert b'us-nc' in payload, name
         for channel in [b'#test',b'#rdumesh']:
             assert channel in payload and base64.b64encode(hashlib.sha256(channel).digest()[:16]) in payload, name
+    transfers = 0
     for i, card in enumerate(page.locator('.board').all()):
         if i: page.click('#change')
         card.click()
@@ -107,19 +114,20 @@ with sync_playwright() as pw:
         page.once('dialog', lambda d:d.dismiss())
         page.click('#erase')
         assert page.evaluate('window.erased') == 0
-        if i in [0,1]:
+        if board in ('meshtracker_x1','heltec_t096'):
             page.once('dialog',lambda d:d.accept())
             page.click('#erase')
             page.wait_for_selector('text=Erase utility sent')
             assert page.evaluate('window.erased') > 0
         page.click('#install')
         page.wait_for_function("document.querySelector('#status').innerText.startsWith('Transfer complete')")
-        assert page.evaluate('writes') == i + 1
-        if i > 1:
+        transfers += 1
+        assert page.evaluate('writes') == transfers
+        if board not in ('meshtracker_x1','heltec_t096'):
             assert page.evaluate('window.erased') == 0
         print(board, 'verified UF2 and decoded DFU')
     page.click('#change')
-    page.locator('.board').first.click()
+    page.locator('.board[value="meshtracker_x1"]').click()
     page.evaluate('window.cancelPort = true')
     page.check('#match')
     page.click('#install')
