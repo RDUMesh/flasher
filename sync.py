@@ -16,12 +16,12 @@ current = site / "manifest.json"
 if current.exists() and current.read_bytes() == raw:
     raise SystemExit(0)
 boards = json.loads((site / "boards.json").read_text())
-if set(manifest["files"]) != {b + ext for b in boards for ext in (".zip", ".uf2")}:
+if set(manifest["files"]) != {b + ext for b in boards for ext in ((".bin", "-merged.bin") if b=="heltec_v4" else (".zip", ".uf2"))}:
     raise ValueError("Missing or unknown hardware target")
 folder = site / "firmware" / version
 folder.mkdir(parents=True, exist_ok=True)
 for name, digest in manifest["files"].items():
-    data = get(base + "download/rdu-" + version + "/" + name)
+    data = get(base + "download/rdu2-" + version + "/" + name)
     if hashlib.sha256(data).hexdigest() != digest:
         raise ValueError("Download failed verification: " + name)
     with tempfile.NamedTemporaryFile(dir=folder, delete=False) as temp:

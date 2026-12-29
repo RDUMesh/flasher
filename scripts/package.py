@@ -5,6 +5,14 @@ out = Path("out")
 boards = json.loads(Path("site/boards.json").read_text())
 manifest = dict(version=sys.argv[1], upstream=sys.argv[2], files={})
 for board in boards:
+    if board == "heltec_v4":
+        app = (out / (board + ".bin")).read_bytes()
+        merged = (out / (board + "-merged.bin")).read_bytes()
+        if len(app) < 65536 or app[0] != 0xe9 or merged[0] != 0xe9 or merged[0x10000:0x10000+len(app)] != app:
+            raise ValueError("Unexpected ESP32-S3 merged image layout")
+        manifest["files"][board+".bin"] = hashlib.sha256(app).hexdigest()
+        manifest["files"][board+"-merged.bin"] = hashlib.sha256(merged).hexdigest()
+        continue
     with zipfile.ZipFile(out / (board + ".zip")) as z:
         app = json.loads(z.read("manifest.json"))["manifest"]
         if set(app) - {"dfu_version"} != {"application"}:
