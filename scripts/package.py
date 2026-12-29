@@ -7,7 +7,7 @@ manifest = dict(version=sys.argv[1], upstream=sys.argv[2], files={})
 for board in boards:
     with zipfile.ZipFile(out / (board + ".zip")) as z:
         app = json.loads(z.read("manifest.json"))["manifest"]
-        if set(app) != {"application"}:
+        if set(app) - {"dfu_version"} != {"application"}:
             raise ValueError("Expected application only")
         image = app["application"]
         assert len(z.read(image["bin_file"])) > 65536 and z.read(image["dat_file"])
