@@ -56,12 +56,7 @@ with sync_playwright() as pw:
     page.keyboard.press('Enter')
     assert 'RAK4631' in page.inner_text('#change')
     assert not page.is_visible('#picker')
-    page.click('#directory summary')
-    page.fill('#area','wake')
-    assert '#cary' in page.inner_text('#groups') and '#durham' not in page.inner_text('#groups')
-    page.fill('#area','bullcity')
-    assert '#bullcity' in page.inner_text('#groups')
-    page.click('#directory summary')
+    assert page.locator("#directory, #area").count() == 0
     page.click('#change')
     assert page.evaluate("Array.from(document.links).every(a=>a.origin===location.origin||a.target==='_blank')")
     for name, digest in manifest['files'].items():

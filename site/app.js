@@ -53,7 +53,6 @@ function filter(search, list, results) {
   search.oninput = update
   update()
 }
-filter(byId('area'), byId('groups'), byId('matches'))
 const change = byId('change')
 change.onclick = () => {
   if (busy) return
