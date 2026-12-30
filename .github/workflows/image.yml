@@ -8,6 +8,9 @@ on:
       - sync_catalog.py
       - Dockerfile
       - image_site.py
+      - evidence.py
+      - test_evidence.py
+      - export_catalog.mjs
       - site_metadata.py
       - sitemap.py
       - test_site_metadata.py
@@ -35,15 +38,21 @@ jobs:
         run: |
           revision=$(python3 sync_catalog.py --verify-source)
           echo "CATALOG_SHA=$revision" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
       - name: Verify both upstream releases
         id: assemble
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python3 -m unittest test_site_metadata test_image_site test_candidates test_releases test_sync_pairing
+          python3 -m unittest test_evidence test_site_metadata test_image_site test_candidates test_releases test_sync_pairing
           python3 fetch_erasers.py
           python3 -u image_site.py
           python3 site_metadata.py
+          python3 evidence.py
+          node export_catalog.mjs
+          node test_location.mjs
       - name: Generate sitemap and robots.txt
         run: python3 sitemap.py
       - name: Build and test
@@ -52,7 +61,7 @@ jobs:
           docker run -d -p 127.0.0.1:8080:80 "$IMAGE:candidate"
           curl --retry 6 --retry-all-errors -fsS http://127.0.0.1:8080/manifest.json -o served.json
           cmp served.json site/manifest.json
-          for file in sitemap.xml robots.txt; do
+          for file in sitemap.xml robots.txt data/v1/{manifest,hardware,releases,evidence}.json; do
             curl -fsS "http://127.0.0.1:8080/$file" | cmp - "site/$file"
           done
           python3 -c "import xml.etree.ElementTree as ET; assert ET.parse('site/sitemap.xml').findtext('{*}url/{*}loc') == 'https://flasher.rdumesh.org/'"
