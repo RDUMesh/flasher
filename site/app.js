@@ -21,7 +21,11 @@ const families = repeater ? [
   {id:'cascade',name:'KeyMind Cascade',path:'/repeater.json',prefix:'repeater-',description:'KeyMind Cascade'}
 ] : [
   {id:'meshcore',name:'MeshCore', path:'/manifest.json', prefix:'companion-', description:'Start here for simple messaging on your phone.'},
-  {id:'cascade',name:'KeyMind Cascade', path:'/cascade.json', prefix:'cascade-', description:'Choose this companion for more control over power and alerts. Useful for experienced users and repeater operators.'}
+  {id:'cascade',name:'KeyMind Cascade', path:'/cascade.json', prefix:'cascade-', description:'Choose this companion for more control over power and alerts. Useful for experienced users and repeater operators.'},
+  {id:'mishmesh',name:'MishMesh',path:'/mishmesh.json',prefix:'mishmesh-',description:'Read messages and send quick replies using the controls on your radio.'},
+  {id:'wadamesh',name:'Wadamesh',path:'/wadamesh.json',prefix:'wadamesh-',description:'Chat and browse contacts with the keyboard or touchscreen on your radio.'},
+  {id:'squatch',name:'Squatch Mesh',path:'/squatch.json',prefix:'squatch-',description:'Type messages and reply on the radio without a phone.'},
+  {id:'solo',name:'MeshCore Solo',path:'/solo.json',prefix:'solo-',description:'Read messages on the screen and reply using your KeyShield keypad.'}
 ]
 const mode = byId('mode')
 const pair = byId('pair')
@@ -157,7 +161,7 @@ function configureModel(id, name) {
   hardware.hidden = !options
   variant.replaceChildren()
   if (!options) return select(id, name)
-  const rak = id.startsWith('rak_')
+  const rak = repeater && id.startsWith('rak_')
   hardware.open = !rak
   byId('hardware-title').textContent = rak ? 'Special hardware or existing installation' : 'Hardware version'
   byId('variant-help').textContent = rak
@@ -237,7 +241,9 @@ function select(id, name, model = id) {
     const copy = document.createElement('span')
     const title = document.createElement('strong')
     title.textContent = family.name + ' ' + family.release.version.slice(family.prefix.length).split('-')[0]
-    copy.append(title, document.createElement('br'), family.description)
+    const optional = finishProfile(id, family) === 'radio-phone'
+    copy.append(title, document.createElement('br'), family.description +
+      (optional ? ' You can also use your phone.' : ''))
     if (family === recommended) {
       const reason = document.createElement('small')
       reason.textContent = 'Recommended · ' + (preferred ? boards[id].reason :
@@ -247,7 +253,7 @@ function select(id, name, model = id) {
     label.append(radio, copy)
     options.append(label)
   }
-  retry.hidden = !!initial && families.every(item => item.release)
+  retry.hidden = !!initial && families.every(item => !boards[id][item.id] || item.release)
   chooseFirmware(id, name, initial)
   if (!initial && available.length) byId('version').textContent = saved ?
     'Your previous choice is unavailable. Choose a build to continue.' :
@@ -299,8 +305,17 @@ function chooseFirmware(id, name, family) {
 
 async function init() {
   if (repeater) provisioning = await import('./repeater.js?v=7')
-  else boards = await (await fetchFile('/boards.json')).json()
+  else {
+    boards = await (await fetchFile('/boards.json')).json()
+    for (const [id, board] of Object.entries(boards)) {
+      if (!board.parent || !boards[board.parent] || !board.accessory) continue
+      models[board.parent] ??= {[board.parent]: 'Standard'}
+      models[board.parent][id] = board.accessory
+      grouped.add(id)
+    }
+  }
   await Promise.allSettled(families.map(async family => {
+    if (!repeater && !Object.values(boards).some(board => board[family.id])) return
     const data = await (await fetchFile(family.path)).json()
     if (data.version.startsWith(family.prefix) && /^[a-zA-Z0-9.-]+$/.test(data.version)
         && (!data.folder || /^rdu[0-9]+-[a-zA-Z0-9.-]+$/.test(data.folder)))
