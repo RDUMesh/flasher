@@ -1,4 +1,4 @@
-"""Select the next published upstream release per target for compile-only CI."""
+"""Select the next published upstream release per target for automated publication."""
 import base64
 import json
 import os
@@ -54,7 +54,8 @@ def upstream(source):
 
 
 def matrix(discover, completed, family_filter="all"):
-    inputs = ['scripts/candidates.py','scripts/package.py','.github/workflows/candidates.yml']
+    inputs = ['scripts/candidates.py','scripts/package.py','.github/workflows/candidates.yml',
+              'scripts/stage_standalone.py']
     revision = sha256(b''.join(Path(p).read_bytes() for p in inputs)).hexdigest()[:16]
     include, errors = [], []
     for source, (repo, baseline, pinned) in SOURCES.items():
@@ -72,7 +73,11 @@ def matrix(discover, completed, family_filter="all"):
                 prefix = f'checked-{revision}-{board}-'
                 history = [version(source, name[len(prefix):]) for name in completed if name.startswith(prefix)]
                 last = max(filter(None, history), default=())
-                pending = [tag for number, tag in releases if number > last]
+                # A new recipe rebuilds the most recently shipped version, never an older baseline.
+                shipped = [version(source, name.split('-'+board+'-',1)[1]) for name in completed
+                           if '-'+board+'-' in name]
+                floor = max(filter(None, shipped), default=())
+                pending = [tag for number, tag in releases if number > last and number >= floor]
                 if not pending:
                     continue
                 tag = pending[0]
@@ -93,9 +98,10 @@ if __name__ == '__main__':
     completed = set()
     if discover:
         repo = os.environ['GITHUB_REPOSITORY']
-        records = api(f'repos/{repo}/actions/artifacts?per_page=100')
-        completed = {a['name'] for a in records['artifacts'] if not a['expired']
-                     and a.get('workflow_run',{}).get('head_branch') == 'main'}
+        records = subprocess.check_output(['gh','api','--paginate',f'repos/{repo}/releases?per_page=100',
+            '--jq','.[] | select(.draft == false and .prerelease == false) | .tag_name'],text=True)
+        completed = {tag.removeprefix('rdu-auto-').rsplit('-',1)[0] for tag in records.splitlines()
+                     if re.fullmatch(r'rdu-auto-checked-.+-[a-f0-9]{64}',tag)}
     rows, errors = matrix(discover, completed, os.getenv('WATCH_FAMILY', 'all'))
     if not rows and not errors:
         print('Already up to date', file=sys.stderr)

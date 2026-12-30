@@ -1,0 +1,27 @@
+name: Publish standalone packages
+on:
+  workflow_call:
+    inputs:
+      targets:
+        type: string
+        required: true
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: checked-*
+      - name: Verify and publish each complete target
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED: ${{ inputs.targets }}
+        run: python3 scripts/promote.py

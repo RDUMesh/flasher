@@ -4,13 +4,22 @@ on:
     - cron: '47 10 * * *'
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   actions: read
 concurrency:
   group: wadamesh-releases-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
   check:
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/candidates.yml
     with:
       family: wadamesh
+  publish:
+    needs: check
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.check.outputs.targets != '' && needs.check.outputs.targets != '[]' }}
+    uses: ./.github/workflows/publish-standalone.yml
+    with:
+      targets: ${{ needs.check.outputs.targets }}

@@ -5,6 +5,11 @@ on:
       - scripts/candidates.py
       - scripts/watch_candidates.py
       - scripts/package.py
+      - scripts/promote.py
+      - scripts/stage_standalone.py
+      - scripts/standalone_sync.py
+      - test_sync_pairing.py
+      - .github/workflows/publish-standalone.yml
       - test_candidates.py
       - .github/workflows/*candidates.yml
       - .github/workflows/mishmesh.yml
