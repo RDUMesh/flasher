@@ -76,6 +76,10 @@ def regional(source, family):
 
 
 def patch(root, family):
+    if family in ('pager','m9','mishmesh'):
+        ini = root / ('variants/wio-tracker-l2/platformio.ini' if family == 'mishmesh' else 'platformio.ini')
+        ini.write_text(once(ini.read_text(), 'lovyan03/LovyanGFX @ 1.2.30',
+                            'https://github.com/lovyan03/LovyanGFX.git#3527e99d4635bd3ddce7c5c312e98f6e613f93ab'))
     if family in ('pager','m9'):
         path = root / 'tools/patch_meshcore.py'
         marker = 'def patch_mymesh(src):'
