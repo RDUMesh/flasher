@@ -102,6 +102,6 @@ jobs:
           TAG: ${{ needs.check.outputs.tag }}
           UPSTREAM: ${{ needs.check.outputs.commit }}
         run: |
-          gh release create "rdu7-$TAG" out/* --latest --target "$GITHUB_SHA" \
+          gh release create "rdu8-$TAG" out/* --latest --target "$GITHUB_SHA" \
             --title "RDUMesh · MeshCore $TAG" \
             --notes "Regional Bluetooth companions from https://github.com/meshcore-dev/MeshCore/commit/$UPSTREAM. Check the exact model and back up before flashing. Packages validated in CI. Hardware coverage varies."

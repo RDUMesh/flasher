@@ -104,6 +104,6 @@ jobs:
           TAG: ${{ needs.check.outputs.tag }}
           UPSTREAM: ${{ needs.check.outputs.commit }}
         run: |
-          gh release create "rdu2-cascade-$TAG" out/* --latest=false --target "$GITHUB_SHA" \
+          gh release create "rdu3-cascade-$TAG" out/* --latest=false --target "$GITHUB_SHA" \
             --title "RDUMesh · KeyMind Cascade $TAG" \
             --notes "Regional Bluetooth companions from https://github.com/mikecarper/MeshCore/commit/$UPSTREAM. Check the exact model and back up before flashing. Packages validated in CI. Hardware coverage varies."

@@ -54,7 +54,7 @@ def upstream(source):
 
 
 def matrix(discover, completed, family_filter="all"):
-    inputs = ['scripts/candidates.py','scripts/package.py','.github/workflows/candidates.yml',
+    inputs = ['scripts/ble_prefix.py','scripts/candidates.py','scripts/package.py','.github/workflows/candidates.yml',
               'scripts/stage_standalone.py']
     revision = sha256(b''.join(Path(p).read_bytes() for p in inputs)).hexdigest()[:16]
     include, errors = [], []
