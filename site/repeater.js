@@ -170,9 +170,9 @@ const preset = fields.join(',')
 
 // Cascade stores frequency as a float. Its CLI can print 910.5250244 MHz.
 export function matchesPreset(value) {
- const fields = value.split(',')
- if (fields.length !== 4 || !fields.every(field => /^\d+(?:\.\d+)?$/.test(field.trim()))) return false
- const [frequency, bandwidth, sf, cr] = fields.map(Number)
+ const received = value.split(',')
+ if (received.length !== 4 || !received.every(field => /^\d+(?:\.\d+)?$/.test(field.trim()))) return false
+ const [frequency, bandwidth, sf, cr] = received.map(Number)
  return Math.fround(frequency) === Math.fround(fields[0]) && bandwidth === fields[1] && sf === fields[2] && cr === fields[3]
 }
 
