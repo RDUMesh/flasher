@@ -31,9 +31,10 @@ with sync_playwright() as pw:
 
     for role in ('companion','repeater'):
         page.goto(base+'/?role='+role)
-        page.wait_for_function('navigator.modelContextTesting?.listTools().length===4',timeout=15000)
         info = page.request.get(base+'/agents/capabilities.json').json()
         context = next(c for c in info['contexts'] if c['role']==role)
+        page.wait_for_function('count=>navigator.modelContextTesting?.listTools().length>=count',
+                               arg=len(context['tools']),timeout=15000)
         native = page.evaluate('navigator.modelContextTesting.listTools()')
         for tool in native:
             tool['inputSchema'] = json.loads(tool['inputSchema'])
