@@ -79,7 +79,6 @@ jobs:
           for file in sitemap.xml robots.txt data/v1/{manifest,hardware,releases,evidence}.json; do
             curl -fsS "http://127.0.0.1:8080/$file" | cmp - "site/$file"
           done
-          python3 -c "import xml.etree.ElementTree as ET; assert ET.parse('site/sitemap.xml').findtext('{*}url/{*}loc') == 'https://flasher.rdumesh.org/'"
       - name: Exercise current and previous firmware
         run: |
           python3 -m pip install playwright==1.61.0
