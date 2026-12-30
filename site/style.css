@@ -77,3 +77,6 @@ select{font:inherit;padding:8px;max-width:100%}
 #revision-label{gap:.35rem .75rem;margin:.75rem 0;font-weight:600}
 #revision{min-width:0;font-weight:400}
 @media(max-width:420px){#revision{width:100%}}
+
+.reference ul{padding-left:1.2rem;columns:21rem;column-gap:2rem;font-size:.94rem}
+.reference li{break-inside:avoid;margin-bottom:.6rem;overflow-wrap:anywhere}

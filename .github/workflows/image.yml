@@ -6,6 +6,8 @@ on:
       - 'site/**'
       - Dockerfile
       - image_site.py
+      - site_metadata.py
+      - test_site_metadata.py
       - .github/workflows/image.yml
   workflow_dispatch:
   schedule:
@@ -31,9 +33,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python3 -m unittest test_image_site test_candidates test_releases test_sync_pairing
+          python3 -m unittest test_site_metadata test_image_site test_candidates test_releases test_sync_pairing
           python3 fetch_erasers.py
           python3 -u image_site.py
+          python3 site_metadata.py
       - name: Build and test
         run: |
           docker build --provenance=false --label "org.opencontainers.image.source=https://github.com/RDUMesh/flasher" --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$IMAGE:candidate" .
