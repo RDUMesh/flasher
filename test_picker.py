@@ -94,5 +94,43 @@ with sync_playwright() as pw:
     pick()
     assert page.locator('#options input').count() == 0
     assert not page.is_visible('#setup')
+    # Synthetic catalog only. Never make unqualified images available on the host.
+    import copy
+    original = json.loads((root / 'boards.json').read_text())
+    page.evaluate('sessionStorage.clear()')
+    for base, variant, family, label in [
+        ('lilygo_t_echo_lite','techo_lite_keyshield','solo','KeyShield'),
+        ('heltec_v4','v4_tft_chsc6x','wadamesh','TFT with CHSC6x'),
+        ('gat562_30s_mesh_kit','gat562_30s_joystick_buzzer','mishmesh','Joystick and buzzer'),
+        ('wiotrackerl1','l1_pro','mishmesh',None),
+        ('wiotrackerl1eink','l1_eink','mishmesh',None),
+        ('heltec_v4','l2_pro','mishmesh',None),
+        ('heltec_v4','tdeck','wadamesh',None),
+        ('heltec_v4','tdeck_plus','wadamesh',None),
+        ('heltec_v4','m9_lr1110','squatch',None),
+        ('heltec_v4','pager_sx1262','squatch',None),
+    ]:
+        board = copy.deepcopy(original[base])
+        for key in ('meshcore','cascade'):
+            del board[key]
+        board.update(preferred=family, reason='Test controls', finish={family:'radio'},
+                     radioHelp={family:'Try a reply on the radio.'})
+        board[family] = 'fixture'
+        if label:
+            board.update(parent=base, accessory=label)
+        boards[variant] = board
+        suffixes = ['.zip','.uf2'] if board['chip']=='nrf52' else ['.bin','-merged.bin']
+        fixtures[family+'.json'] = dict(version=family+'-v1',files={variant+ext:'a'*64 for ext in suffixes})
+        pick(base if label else variant)
+        if label:
+            assert not page.locator('#options input').count()
+            page.select_option('#variant',variant)
+        assert checked.input_value() == family
+        assert page.locator('#options small').count() == 1
+        assert page.locator('#options label').inner_text().splitlines()[1].strip()
+        if label:
+            page.select_option('#variant',base)
+            assert not page.is_visible('#setup')
+            assert not page.is_visible('#on-radio')
     browser.close()
     print('Picker keyboard, restore, fallback, variant and package checks passed')

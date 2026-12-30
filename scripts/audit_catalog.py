@@ -9,8 +9,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def preferences(boards):
     errors = []
+    known = ('meshcore', 'cascade', 'mishmesh', 'wadamesh', 'squatch', 'solo')
     for key, board in boards.items():
-        for name in ('meshcore', 'cascade'):
+        if 'parent' in board or 'accessory' in board:
+            parent = boards.get(board.get('parent'))
+            if not parent or parent is board or 'parent' in parent or not board.get('accessory'):
+                errors.append('Invalid accessory mapping: ' + key)
+        for name in known:
             if not board.get(name):
                 continue
             profile = board.get('finish', {}).get(name)
@@ -18,7 +23,7 @@ def preferences(boards):
             if profile not in allowed or (profile.startswith('radio') and not board.get('radioHelp', {}).get(name)):
                 errors.append('Missing or invalid finish instructions: ' + key + '/' + name)
         family = board.get('preferred')
-        if family not in ('meshcore', 'cascade') or not board.get(family):
+        if family not in known or not board.get(family):
             errors.append('Incompatible preference: ' + key)
         if not board.get('reason', '').strip():
             errors.append('Missing recommendation reason: ' + key)
