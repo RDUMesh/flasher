@@ -90,7 +90,7 @@ function confirmModel() {
   match.checked = false
   byId('warning').hidden = mode.value !== 'new'
   byId('confirm').querySelector('span').textContent = mode.value === 'new'
-    ? 'I checked the model and agree to erase all data on my ' + boards[selected].name + '.'
+    ? 'I checked the model and agree to erase all data on my ' + byId('change').querySelector('span').textContent + '.'
     : 'I checked the model. My radio is a ' + byId('change').querySelector('span').textContent + '.'
   controls()
 }
@@ -171,11 +171,14 @@ function configureModel(id, name) {
   byId('variant-help').textContent = rak
     ? 'For a new repeater, use Standard (Unified). ' + (id === 'rak_4631' ? 'Choose Ethernet only with a RAK13800. ' : '') + 'For an existing installation, match its current OTA target.'
     : 'Check the hardware version on your radio before flashing.'
+  if (boards[id].radios) byId('variant-help').textContent =
+    'Both use the same firmware. The Pager detects its radio at startup. Choose 915 MHz hardware for RDUMesh.'
   for (const [target, label] of Object.entries(options)) variant.add(new Option(label, target))
   variant.onchange = () => {
     const label = options[variant.value]
     const title = rak && variant.selectedIndex === 0 ? name : name + ' · ' + label
-    select(variant.value, title, id)
+    // One auto-detecting image can cover multiple radio modules on the same board.
+    select(boards[id].radios ? id : variant.value, title, id)
   }
   variant.onchange()
 }
@@ -223,7 +226,7 @@ function select(id, name, model = id) {
   const available = families.filter(item => supported(id, item))
   const preferred = available.find(item => item.id === boards[id].preferred)
   const recommended = preferred || available.find(item => item.id === 'meshcore')
-  const key = 'companion-choice:' + id + ':' + boards[id].chip
+  const key = 'companion-choice:' + id + ':' + boards[id].chip + (boards[id].radios ? ':'+variant.value : '')
   let saved
   try { if (!repeater) saved = sessionStorage.getItem(key) } catch {}
   const initial = repeater ? available[0] : saved ?
@@ -244,7 +247,7 @@ function select(id, name, model = id) {
     }
     const copy = document.createElement('span')
     const title = document.createElement('strong')
-    title.textContent = family.name + ' ' + releaseFor(id, family).version.slice(family.prefix.length).split('-')[0]
+    title.textContent = family.name + ' ' + releaseFor(id, family).version.slice(family.prefix.length).replace(/^mishmesh-|^m9-/, '').split('-')[0]
     const optional = finishProfile(id, family) === 'radio-phone'
     copy.append(title, document.createElement('br'), family.description +
       (optional ? ' You can also use your phone.' : ''))
@@ -270,7 +273,28 @@ function chooseFirmware(id, name, family) {
   if (busy) return
   release = family && releaseFor(id, family)
   byId('version').textContent = family?.name || 'No verified firmware available for this radio.'
-  byId('validation').textContent = !release ? '' : family.id !== 'meshcore' ?
+  const standalone = release?.qualified === false
+  const assets = byId('package-links')
+  assets.hidden = !standalone
+  assets.open = false
+  const links = byId('package-list')
+  links.replaceChildren()
+  if (standalone) {
+    const packages = esp(id) ? [['Update BIN', id+'.bin'], ['Full install BIN (erases data)',id+'-merged.bin']] :
+      [['DFU ZIP',id+'.zip'], ['UF2',id+'.uf2']]
+    for (const [label,file] of [...packages, ['Checksums','report.json'], ['Source','source.tar.gz'],
+                                 ['Regional changes','regional.patch'], ['Notices','NOTICES.txt']]) {
+      const link = document.createElement('a')
+      link.textContent = label
+      link.href = '/firmware/'+release.folder+'/'+file
+      link.download = file
+      const row = document.createElement('li')
+      row.append(link)
+      links.append(row)
+    }
+  }
+  byId('validation').textContent = !release ? '' : standalone ?
+    'Back up your identity and channels before switching firmware. Check the hardware version before flashing.' : family.id !== 'meshcore' ?
     'Experimental · Back up first. Hardware and migration testing pending.' :
     id === 'rak_4631' ?
     'RAK4631 · Regional defaults confirmed on hardware.' :
@@ -307,10 +331,37 @@ function chooseFirmware(id, name, family) {
   controls()
 }
 
+async function loadStandalone() {
+  // Only the test deployment has a staged catalog. Production approval stays independent.
+  if (location.hostname !== 'flasher.brandyapple.com') return
+  const staged = await (await fetchFile('/standalone.json')).json()
+  for (const [id, entry] of Object.entries(staged)) {
+    const {hardware, family, target, reason, help, release: image} = entry
+    const item = families.find(f => f.id === family)
+    if (!item || ['meshcore','cascade'].includes(family) || !/^[a-z0-9_]+$/.test(id) ||
+        image.board !== id || !target || image.target !== target || image.qualified !== false ||
+        !image.version.startsWith(item.prefix) || !/^standalone-[a-z0-9_]+-[0-9a-f]{20}$/.test(image.folder)) continue
+    const board = boards[id] || hardware
+    if (!board.chip || (board.parent && !boards[board.parent])) continue
+    const suffixes = board.chip === 'nrf52' ? ['.zip','.uf2'] : ['.bin','-merged.bin']
+    if (!suffixes.every(ext => /^[a-f0-9]{64}$/.test(image.files?.[id+ext]))) continue
+    boards[id] = board
+    if (board.radios) models[id] = board.radios
+    board[family] = target
+    board.preferred = family
+    board.reason = reason
+    board.finish = {...board.finish, [family]:'radio'}
+    board.radioHelp = {...board.radioHelp, [family]:help}
+    item.byBoard ??= new Map()
+    item.byBoard.set(id, image)
+  }
+}
+
 async function init() {
   if (repeater) provisioning = await import('./repeater.js?v=8')
   else {
     boards = await (await fetchFile('/boards.json')).json()
+    await loadStandalone().catch(error => console.warn('Standalone packages unavailable',error))
     for (const [id, board] of Object.entries(boards)) {
       if (!board.parent || !boards[board.parent] || !board.accessory) continue
       models[board.parent] ??= {[board.parent]: 'Standard'}
@@ -321,7 +372,7 @@ async function init() {
   await Promise.allSettled(families.map(async family => {
     if (!repeater && !Object.values(boards).some(board => board[family.id])) return
     if (!repeater && !['meshcore','cascade'].includes(family.id)) {
-      family.byBoard = new Map()
+      family.byBoard ??= new Map()
       await Promise.allSettled(Object.entries(boards).map(async ([id, board]) => {
         if (!board[family.id] || !board.approved?.[family.id] || !/^[a-z0-9_]+$/.test(id)) return
         const data = await (await fetchFile('/' + family.id + '-' + id + '.json')).json()
@@ -339,6 +390,15 @@ async function init() {
       family.release = data
   }))
   if (repeater) boards = families[0].release.boards
+  // The companion and repeater catalogs use the same physical model IDs.
+  const radios = {
+    sensecap_t1000e:'LR1110', thinknode_m3:'LR1110', thinknode_m4:'LR1110',
+    thinknode_m7:'LR1110', thinknode_m9:'LR1110', minewsemi_me25ls01:'LR1110',
+    wio_wm1110:'LR1110', muzi_base_duo:'LR1121'
+  }
+  for (const [id, radio] of Object.entries(radios)) {
+    if (boards[id] && !boards[id].name.includes(radio)) boards[id].name += ' ('+radio+')'
+  }
   const order = new Intl.Collator('en', {numeric:true, sensitivity:'base'})
   const devices = Object.entries(boards).filter(([id]) => {
     if (grouped.has(id) && !models[id]) return false

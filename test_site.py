@@ -22,7 +22,7 @@ with sync_playwright() as pw:
         local = json.loads(Path('site/boards.json').read_text())
         published = page.request.get(url+'/boards.json').json()
         page.route(url+'/boards.json',lambda route:route.fulfill(json={k: local[k] for k in published}))
-        for filename in ('index.html','app.js','style.css'):
+        for filename in ('index.html','app.js','style.css','img/standalone.svg'):
             page.route(url + ('/' if filename=='index.html' else '/'+filename+'*'),
                        lambda route,req,file=filename:route.fulfill(path=Path('site')/file))
     page.goto(url)
@@ -52,10 +52,16 @@ with sync_playwright() as pw:
         report(image.firmware.length)
       }
     }""")
+    if '--standalone' in sys.argv:
+        from test_standalone import exercise
+        exercise(page, url)
+        browser.close()
+        sys.exit(0)
     cascade = '--cascade' in sys.argv
     manifest = page.request.get(url + ('/cascade.json' if cascade else '/manifest.json')).json()
     boards = {k:local[k] for k in published} if '--preview' in sys.argv else page.request.get(url+'/boards.json').json()
-    assert page.locator('.board').count() == len(boards)
+    cards = [card for card in page.locator('.board').all() if card.get_attribute('value') in boards]
+    assert len(cards) == len(boards)
     assert not page.is_visible('#pair') and not page.is_visible('#installation')
     def visible_ids():
         return page.locator('.board:visible').evaluate_all('rows => rows.map(row => row.value)')
@@ -88,7 +94,7 @@ with sync_playwright() as pw:
         for channel in [b'#test',b'#rdumesh']:
             assert channel in payload and base64.b64encode(hashlib.sha256(channel).digest()[:16]) in payload, name
     transfers = 0
-    for i, card in enumerate(page.locator('.board').all()):
+    for i, card in enumerate(cards):
         if i: page.click('#change')
         card.click()
         board = card.get_attribute('value')
@@ -96,6 +102,9 @@ with sync_playwright() as pw:
         esp = chip.startswith('ESP32')
         manual = chip == 'uf2'
         assert not page.is_visible('#pair')
+        if page.locator('#options input[value=mishmesh]').count():
+            assert page.input_value('#options input:checked') == 'mishmesh'
+            page.check('#options input[value=meshcore]')
         assert page.input_value('#firmware input:checked') == 'meshcore'
         assert page.locator('#options small').count() == 1
         assert page.locator('#alternate').count() == 0
@@ -103,7 +112,7 @@ with sync_playwright() as pw:
             if esp:
                 page.select_option('#mode','update')
             if not manual: page.check('#match')
-            assert page.locator('#firmware input').count() == 2
+            assert page.locator('#firmware input[value=meshcore], #firmware input[value=cascade]').count() == 2
             page.check('#firmware input[value=cascade]')
             assert page.input_value('#firmware input:checked') == 'cascade'
             assert not page.is_checked('#match') and not page.input_value('#mode')
