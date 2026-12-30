@@ -15,7 +15,7 @@ SOURCES = {
     'solo': ('MarekZegare4/MeshCore-Solo','v2.5.2','db65a7eae0b1153da62f9a6897e6d8cf742aa8e8'),
     'wadamesh': ('ALLFATHER-BV/wadamesh','beta_116','02f9e6bedb805ddd15e26830ca990c36d333be8a'),
     'pager': ('BamBam1121/inw-mesh','v1.2.21','5acff213e6afe3daa67b861df8209f5136495cea'),
-    'm9': ('BamBam1121/inw-mesh','m9-v1.2.7','d9a83497ed794852217104f7a67cf0250ffec9ac'),
+    'm9': ('BamBam1121/inw-mesh','m9-v1.2.8','f77c243fcfbc39d4845518bceb0c911352a57c8c'),
 }
 TARGETS = {
     'l1_pro': ('mishmesh','WioTrackerL1_companion_radio_ble_mishmesh','v7'),
@@ -93,9 +93,13 @@ def patch(root, family):
         path.write_text(regional(path.read_text(), family))
 
 
-def build(board):
+def build(board, tag, sha):
     family, target, softdevice = TARGETS[board]
-    repo, tag, sha = SOURCES[family]
+    from watch_candidates import version
+    import re
+    repo = SOURCES[family][0]
+    if not version(family, tag) or not re.fullmatch('[a-f0-9]{40}', sha):
+        raise ValueError('Invalid source selection')
     root = Path('upstream')
     subprocess.run(['git','clone','--depth','1','--branch',tag,'https://github.com/'+repo+'.git',root],check=True)
     if subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip() != sha:
@@ -129,6 +133,7 @@ def build(board):
     report = dict(board=board,target=target,repo=repo,tag=tag,commit=sha,
                   patch=hashlib.sha256(diff).hexdigest(),qualified=False,
                   files={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in folder.iterdir()})
+    Path('report.json').write_text(json.dumps(report,indent=2))
     print(json.dumps(report,indent=2))
 
 
@@ -136,4 +141,4 @@ if __name__ == '__main__':
     if sys.argv[1] == 'matrix':
         print(json.dumps(list(TARGETS)))
     else:
-        build(sys.argv[1])
+        build(*sys.argv[1:])

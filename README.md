@@ -41,3 +41,11 @@ Board drawings, ESP flashing, serial DFU and bundled ZIP support come from [the 
 Before a non-erasing ESP32 write the flasher compares the installed partition table with the selected merged image. If they differ, back up and use a fresh install. The flasher never changes an update to an erase automatically.
 
 Step 03 depends on the exact board and family. Set finish for each mapping to phone for a pairing companion, manual for a UF2-only target, radio for on-device messaging or radio-phone for verified optional pairing. Supply radioHelp for both radio profiles with tested control and reply instructions. A download cannot confirm installation. Erase, cancellation and failed transfers never advance the step. Repeater verification remains separate.
+
+## Standalone release watch
+
+Standalone compile checks run at 10:17 UTC daily or via workflow dispatch on main. The watcher queries published GitHub releases, not raw Git tags. It ignores drafts and prereleases except for Squatch M9, where the upstream tools/m9_stable.txt pointer selects the designated release. Wadamesh uses stable releases named beta_N. MishMesh, Solo and Squatch Pager each have their own version patterns.
+
+Each target builds its next eligible version from the pinned baseline forward. A successful main run stores only report.json with source, patch and file digests. A failed target retries on the next run. Other targets advance independently. Changing the build recipe or losing retained records can trigger a rebuild. PRs use the pinned baseline and do not advance main. Run python3 test_candidates.py to check discovery and python3 scripts/watch_candidates.py to print the offline matrix.
+
+No standalone images are published by the watcher. Keep the public companion manifests and sync jobs unchanged until a pairing is qualified. See inventory.md for scope and evidence gaps.

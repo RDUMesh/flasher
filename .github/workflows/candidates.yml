@@ -1,31 +1,48 @@
 name: Standalone compile checks
 on:
+  schedule:
+    - cron: '17 10 * * *'
   workflow_dispatch:
   pull_request:
     paths:
       - scripts/candidates.py
+      - scripts/watch_candidates.py
+      - test_candidates.py
       - .github/workflows/candidates.yml
 permissions:
   contents: read
+  actions: read
 jobs:
   catalog:
     runs-on: ubuntu-latest
     outputs:
+      errors: ${{ steps.list.outputs.errors }}
       targets: ${{ steps.list.outputs.targets }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - run: python3 test_candidates.py
       - id: list
-        run: echo "targets=$(python3 scripts/candidates.py matrix)" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/watch_candidates.py >> "$GITHUB_OUTPUT"
+  discovery-errors:
+    needs: catalog
+    if: needs.catalog.outputs.errors != '[]'
+    runs-on: ubuntu-latest
+    steps:
+      - run: exit 1
   compile:
+    if: needs.catalog.outputs.targets != '[]'
+    name: compile (${{ matrix.board }})
     needs: catalog
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        board: ${{ fromJSON(needs.catalog.outputs.targets) }}
+        include: ${{ fromJSON(needs.catalog.outputs.targets) }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,4 +53,13 @@ jobs:
       - run: python -m pip install platformio==6.1.18
       - env:
           BOARD: ${{ matrix.board }}
-        run: python scripts/candidates.py "$BOARD"
+          TAG: ${{ matrix.tag }}
+          COMMIT: ${{ matrix.sha }}
+        run: python scripts/candidates.py "$BOARD" "$TAG" "$COMMIT"
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          name: ${{ matrix.record }}
+          path: report.json
+          if-no-files-found: error
+          retention-days: 90
