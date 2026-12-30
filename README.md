@@ -32,7 +32,21 @@ The image build checks the upstream release lists against the verified GitHub pa
 
 Missing packages block image publication. After both the Docker archive and GHCR image publish, a separate cleanup job rechecks the release inventory and removes superseded BIN, UF2 and DFU ZIP assets within recognized families. It preserves sources, reports, notices, metadata, unrelated releases and newer uploads. If the inventory changes, retry the image workflow. Temporary firmware job artifacts expire after two days and the downloadable Docker archive after seven.
 
-On saru in ~/docker-compose/rdumesh-flasher, install compose.yaml and run `docker compose pull site && docker compose up -d site` with registry read access. If the registry cannot be accessed on the host, load the seven-day flasher artifact from a successful main run with `docker load -i flasher.tar.gz` and run `docker compose up -d --pull never site`. Check the served manifests and run the browser tests below. Keep the prior local image ID until verification completes. To roll back, retag that image locally as ghcr.io/rdumesh/flasher:latest and recreate with --pull never.
+### Run your own copy
+
+The Linux amd64 image is public. Run the following command and open http://localhost:8080. For remote browser flashing, serve it over HTTPS.
+
+```sh
+docker run --rm -p 127.0.0.1:8080:80 ghcr.io/rdumesh/flasher:latest
+```
+
+### Production updates
+
+[flasher.rdumesh.org](https://flasher.rdumesh.org) runs on Yonderway. Its host-specific Compose project has separate flasher and Traefik services. The repository root Compose file is for the saru preview.
+
+Install deploy/update-flasher.sh beside the production compose.yaml. Cron runs it every five minutes as the deployment user. It pulls anonymously and compares the image ID with the running container. A changed image must serve the page and catalogs on a loopback port before Compose replaces just the flasher. The script compares production HTTPS responses against the candidate and restores the previous image on failure. Traefik stays up. The local rollback tag keeps one prior deployment.
+
+Run `./update-flasher.sh --verify` to check the registry and exercise preflight even when unchanged. Check logs with `journalctl -t rdumesh-flasher-update`. Pause the cron entry before manual rollback. Tag ghcr.io/rdumesh/flasher:rollback as ghcr.io/rdumesh/flasher:latest and run `docker compose up -d --no-deps --pull never flasher`. Resume polling after publishing a corrected image.
 
 ## Verification
 
