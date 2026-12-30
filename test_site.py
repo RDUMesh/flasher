@@ -54,7 +54,7 @@ with sync_playwright() as pw:
     }""")
     if '--standalone' in sys.argv:
         from test_standalone import exercise
-        exercise(page, url)
+        exercise(page, url, previous='--previous' in sys.argv)
         browser.close()
         sys.exit(0)
     cascade = '--cascade' in sys.argv

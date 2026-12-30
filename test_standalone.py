@@ -2,7 +2,7 @@
 from hashlib import sha256
 
 
-def exercise(page, url):
+def exercise(page, url, previous=False):
     catalog = page.request.get(url+'/standalone.json').json()
     assert len(catalog) == 10
     page.fill('#model','LR1110')
@@ -10,6 +10,11 @@ def exercise(page, url):
         'sensecap_t1000e','thinknode_m3','thinknode_m4','m9_lr1110'}
     page.fill('#model','')
     for key, entry in catalog.items():
+        release = entry['release']
+        if previous and 'previous' not in release:
+            continue
+        if previous:
+            release = release['previous']
         parent = entry['hardware'].get('parent')
         if key == 'tlora_pager':
             page.fill('#model','LR1121')
@@ -23,6 +28,8 @@ def exercise(page, url):
         assert 'experimental' not in page.inner_text('#installation').lower()
         assert not page.is_visible('#on-radio')
         page.set_viewport_size({'width':320,'height':800})
+        if previous:
+            page.select_option('#revision', 'previous')
         page.click('#package-links summary')
         assert page.evaluate('document.body.scrollWidth') == 320
         hrefs = page.locator('#package-list a').evaluate_all('els=>els.map(el=>el.href)')
@@ -32,7 +39,6 @@ def exercise(page, url):
             assert not page.is_visible('#hardware') and page.locator('#variant option').count()==0
             assert 'automatically detects' in page.inner_text('#validation')
             assert '915 MHz' in page.inner_text('#validation')
-        release = entry['release']
         prefix = url+'/firmware/'+release['folder']+'/'
         assert all(href.startswith(prefix) for href in hrefs)
         report = page.request.get(prefix+'report.json').json()

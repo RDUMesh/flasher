@@ -76,7 +76,10 @@ with sync_playwright() as p:
     browser=p.chromium.launch()
     page=browser.new_page()
     page.set_default_timeout(16000)
-    version = page.request.get(url+'/repeater.json').json()['version'].removeprefix('repeater-')
+    image = page.request.get(url+'/repeater.json').json()
+    if '--previous' in sys.argv:
+        image = image['previous']
+    version = image['version'].removeprefix('repeater-')
     page.add_init_script(mock.replace('VERSION_PLACEHOLDER',version))
     page.on('pageerror',lambda e:print(e,flush=True))
     if '--preview' in sys.argv:
@@ -149,6 +152,9 @@ with sync_playwright() as p:
     for board in ['rak_4631','heltec_v3']:
         page.click('.board[value="'+board+'"]')
         assert not page.is_visible('#firmware')
+        if '--previous' in sys.argv:
+            page.select_option('#revision', 'previous')
+            assert version.split('-')[0] in page.inner_text('#version')
         if board=='heltec_v3':
             page.evaluate("window.chip='ESP32-S3'")
             page.select_option('#mode','new')
@@ -217,6 +223,8 @@ with sync_playwright() as p:
         page.click('#change')
     assert not any(c.startswith('set radio ') for c in page.evaluate('commands'))
     page.click('.board[value="rak_4631"]')
+    if '--previous' in sys.argv:
+        page.select_option('#revision', 'previous')
     page.check('#keep')
     page.check('#match')
     page.evaluate("window.commands=[];window.rejectCommand='get role'")

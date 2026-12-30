@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent/'scripts'))
 from standalone_sync import collect
+from targets import targets
 
 site = Path(__file__).resolve().parent / "site"
 base = "https://github.com/RDUMesh/flasher/releases/"
@@ -53,6 +54,7 @@ def install(tag, expected, filename, *, pairing=None):
                 or manifest.get("qualified") is not True):
             raise ValueError("Wrong hardware or unqualified image")
     else:
+        boards = targets(boards, version)
         family = "meshcore" if filename == "manifest.json" else Path(filename).stem
     if not manifest["files"] or set(manifest["files"]) != expected_files(boards, family):
         raise ValueError("Missing or unknown hardware target")
@@ -103,7 +105,7 @@ def sync_pairing(key, family, approval, available):
             pairing=(key, family, approval["sha256"]))
 
 
-def sync():
+def releases_list():
     url = "https://api.github.com/repos/RDUMesh/flasher/releases?per_page=100"
     releases = []
     page = 1
@@ -113,6 +115,12 @@ def sync():
         if len(batch) < 100:
             break
         page += 1
+    return releases
+
+
+def sync(releases=None):
+    if releases is None:
+        releases = releases_list()
     errors = collect(site, releases, get, base)
     for filename, prefix, pattern in [
         ("manifest.json", "rdu8-", r"companion-v(\d+\.\d+\.\d+)"),

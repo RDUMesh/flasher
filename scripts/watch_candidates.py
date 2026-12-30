@@ -59,6 +59,7 @@ def upstream(source):
 
 
 def supported(board, tag):
+    # No L2 environment in the last pre-2.0 release.
     return (board, tag) != ('l2_pro', 'mishmesh-v1.7.0')
 
 

@@ -63,6 +63,7 @@ jobs:
           name: ${{ matrix.board }}
           path: packages/
           if-no-files-found: error
+          retention-days: 2
 
   verify:
     needs: [check, build]
@@ -87,6 +88,7 @@ jobs:
           name: verified-cascade
           path: out/
           if-no-files-found: error
+          retention-days: 2
 
   publish:
     needs: [check, verify]

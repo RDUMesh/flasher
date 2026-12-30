@@ -14,9 +14,9 @@ At startup both builds apply 910.525 MHz, 62.5 kHz, SF7, CR 4/5, us-nc and two-b
 
 ## Releases
 
-GitHub Actions checks MeshCore at 09:17 UTC and KeyMind Cascade at 09:47 UTC. Each run builds the next outstanding stable release in numeric order. Drafts and prereleases are excluded. Cascade includes dev in the stable tag name. Use workflow dispatch to catch up sooner. Only main can publish. Failed validation leaves the previous release available. For a new regional rebuild of an existing tag, revise the corresponding namespace in scripts/next.py, its workflow and sync.py together, and update the release tests.
+GitHub Actions checks MeshCore at 09:17 UTC and KeyMind Cascade at 09:47 UTC. Each run builds the newest missing member of the two most recent eligible upstream releases. Drafts and prereleases are excluded. Cascade includes dev in the stable tag name. Use workflow dispatch to catch up sooner. Only main can publish. Failed validation leaves the previous release available. For a new regional rebuild of an existing tag, revise the corresponding namespace in scripts/next.py, its workflow and sync.py together, and update the release tests.
 
-Every target runs in an isolated job pinned to the upstream commit. The verification job requires 108 files per family for this catalog. It checks chip headers, bootloader and partition offsets, UF2 family, application-only DFU and SoftDevice compatibility, scope and public channel data. The manifest records the upstream SHA and file digests. The publish job receives only the verified files. Checksums verify transfer integrity. They do not authenticate a publisher.
+Every target runs in an isolated job pinned to the upstream commit. The verification job checks every file for the target list supported by that upstream version (108 for the full catalog). It checks chip headers, bootloader and partition offsets, UF2 family, application-only DFU and SoftDevice compatibility, scope and public channel data. The manifest records the upstream SHA and file digests. The publish job receives only the verified files. Checksums verify transfer integrity. They do not authenticate a publisher.
 
 Cascade uses Full Companion where available and standard companion targets for the L1 EINK and Pico variants. scripts/cascade.py sets the radio parameters independently of Cascadia preset lookup, keeps continuous reception as the default and verifies the upstream CLI compression transforms before applying regional changes. Changes to those sources may require review.
 
@@ -24,11 +24,15 @@ The isolated LowMesh build applies patches/cascade-ranger.patch to the Cascade R
 
 ## Container deployment
 
-The Flasher image workflow packages the frontend, erase utilities, verified firmware and source bundles into ghcr.io/rdumesh/flasher:latest. It runs on main updates, daily at 13:45 UTC and on manual dispatch. The site uses the existing Traefik network and hostname. No writable web root or host sync jobs are needed.
+The Flasher image workflow packages the frontend, erase utilities, verified firmware and source bundles into ghcr.io/rdumesh/flasher:latest. It runs on site and image workflow updates on main, daily at 13:45 UTC and on manual dispatch. The site uses the existing Traefik network and hostname. No writable web root or host sync jobs are needed.
 
-For each target, the current build is selected by default. Previous selects the immediately preceding distinct build from the last published container, even when the upstream version is unchanged. A first release has no downgrade. Rebuilding the same release preserves the previous choice. The first container imported the last deployed regional revisions. Rebuilds read history from the last successful image or its Actions archive. Missing history stops publication. GitHub release binaries are needed only for current build inputs.
+The picker defaults to the newest eligible upstream version. Previous is the preceding distinct upstream release, never another regional build of the current tag. For example, MeshCore 1.19.0 and 1.18.0 occupy the two slots until a newer upstream release moves the window. The regional revision and build date do not determine release order.
 
-On saru in ~/docker-compose/rdumesh-flasher, install compose.yaml and run `docker compose pull site && docker compose up -d site` with registry read access. If the optional registry mirror is unavailable, load the seven-day flasher artifact from a successful main run with `docker load -i flasher.tar.gz` and run `docker compose up -d --pull never site`. Check the served manifests and run the browser tests below. Keep the prior local image ID until verification completes. To roll back, retag that image locally as ghcr.io/rdumesh/flasher:latest and recreate with --pull never.
+The image build checks the upstream release lists against the verified GitHub packages for each family and device. Repeaters use the corresponding Cascade releases. Only firmware with matching hardware and complete packages appears. MeshCore 1.18 lacks the Pico 2 W target. The Pocket-Ranger patches require newer source layouts. MishMesh 1.7 lacks the L2 Pro. Both Pager releases check for SX1262 and LR1121. M9 uses the last two distinct stable pointer values.
+
+Missing packages block image publication. After both the Docker archive and GHCR image publish, a separate cleanup job rechecks the release inventory and removes superseded BIN, UF2 and DFU ZIP assets within recognized families. It preserves sources, reports, notices, metadata, unrelated releases and newer uploads. If the inventory changes, retry the image workflow. Temporary firmware job artifacts expire after two days and the downloadable Docker archive after seven.
+
+On saru in ~/docker-compose/rdumesh-flasher, install compose.yaml and run `docker compose pull site && docker compose up -d site` with registry read access. If the registry cannot be accessed on the host, load the seven-day flasher artifact from a successful main run with `docker load -i flasher.tar.gz` and run `docker compose up -d --pull never site`. Check the served manifests and run the browser tests below. Keep the prior local image ID until verification completes. To roll back, retag that image locally as ghcr.io/rdumesh/flasher:latest and recreate with --pull never.
 
 ## Verification
 
@@ -56,4 +60,4 @@ Each standalone family has a daily UTC release workflow and manual dispatch. Mis
 
 Each target advances independently. Scheduled and manually dispatched main runs automatically publish complete, verified firmware, patched source, notices and digests. The watcher tracks GitHub releases rather than temporary build artifacts. A failure retries on the next run. PRs use the pinned baseline and never publish.
 
-The image workflow verifies each standalone package before publishing the container. See [standalone delivery and recovery](standalone-release.md). The Pager target retains its historical CI name pager_sx1262. Its shared image detects SX1262 and LR1121 at startup. Use 915 MHz hardware.
+The image workflow verifies each standalone package before publishing the container. See [standalone delivery and recovery](standalone-release.md). The Pager target retains its historical CI name pager_sx1262. The current image detects SX1262 and LR1121 at startup. Use 915 MHz hardware.

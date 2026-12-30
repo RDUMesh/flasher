@@ -25,6 +25,7 @@ with sync_playwright() as pw:
         page.select_option('#revision', 'previous')
         assert page.evaluate('document.body.scrollWidth') == 320
         previous = current['previous']
+        assert previous['version'] != current['version']
         assert 'previous' not in previous and previous['folder'] != current['folder']
         prefix = '/firmware/' + previous['folder'] + '/rak_4631'
         assert page.get_attribute('#download', 'href') == prefix + '.uf2'
@@ -36,4 +37,12 @@ with sync_playwright() as pw:
         page.wait_for_function('window.written > 0')
         page.wait_for_selector('#pair')
         print(family, previous['folder'], 'verified')
+    page.click('#change')
+    page.click('.board[value=tlora_pager]')
+    pager = page.request.get(url+'/standalone.json').json()['tlora_pager']['release']
+    page.select_option('#revision', 'previous')
+    assert 'automatically detects' in page.inner_text('#validation')
+    assert pager['previous']['folder'] in page.locator('#package-list a').first.get_attribute('href')
+    page.select_option('#revision', 'current')
+    assert pager['folder'] in page.locator('#package-list a').first.get_attribute('href')
     browser.close()

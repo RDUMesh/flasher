@@ -66,4 +66,4 @@ jobs:
             regional.patch
             NOTICES.txt
           if-no-files-found: error
-          retention-days: 90
+          retention-days: 2

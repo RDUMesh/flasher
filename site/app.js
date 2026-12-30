@@ -65,7 +65,7 @@ function clearSetup() {
 }
 function settings() {
   return {name:byId('node').value.trim(), password:byId('password').value,
-    preserve:keep.checked, gpsControl:boards[selected].gpsControl,
+    preserve:keep.checked, gpsControl:release.boards?.[selected]?.gpsControl ?? boards[selected].gpsControl,
     version:release.version.slice('repeater-'.length)}
 }
 function ready() {
@@ -268,9 +268,8 @@ function select(id, name, model = id) {
 }
 
 function buildName(image) {
-  const build = image.folder.startsWith('standalone-') ?
-    image.folder.slice(-20, -12) : image.folder.split('-')[0]
-  return image.version + ' · ' + build
+  return image.version.replace(/^(companion|cascade|repeater|mishmesh|wadamesh|squatch|solo)-/, '')
+    .split('-halo-keymind-')[0]
 }
 
 function chooseFirmware(id, name, family, previous = false) {
@@ -278,7 +277,8 @@ function chooseFirmware(id, name, family, previous = false) {
   const current = family && releaseFor(id, family)
   const older = current?.previous
   const revision = byId('revision')
-  const available = older && supported(id, family, older) &&
+  const available = older && older.version !== current.version &&
+    supported(id, family, older) &&
     (!repeater || older.boards?.[id]?.target === boards[id].target)
   byId('revision-label').hidden = !available
   revision.replaceChildren()
@@ -289,7 +289,7 @@ function chooseFirmware(id, name, family, previous = false) {
     revision.onchange = () => chooseFirmware(id, name, family, revision.value === 'previous')
   }
   release = previous && available ? older : current
-  byId('downgrade').hidden = !previous
+  byId('downgrade').hidden = release === current
   byId('version').textContent = family?.name || 'No verified firmware available for this radio.'
   const standalone = release?.qualified === false
   const assets = byId('package-links')

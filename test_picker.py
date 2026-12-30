@@ -41,11 +41,14 @@ with sync_playwright() as pw:
     mesh.update(folder='rdu2-companion-v1', previous=dict(
         folder='rdu1-companion-v1', version='companion-v1', files=files.copy()))
     pick()
+    assert not page.is_visible('#revision')
+    mesh['previous'].update(version='companion-v0',folder='rdu1-companion-v0')
+    pick()
     page.check('#match')
     page.select_option('#revision', 'previous')
     assert not page.is_checked('#match')
     assert page.is_visible('#downgrade')
-    assert '/rdu1-companion-v1/' in page.get_attribute('#download', 'href')
+    assert '/rdu1-companion-v0/' in page.get_attribute('#download', 'href')
     pick()
     assert page.input_value('#revision') == 'current'
     assert '/rdu2-companion-v1/' in page.get_attribute('#download', 'href')

@@ -1,73 +1,62 @@
-"""Build from a clean checkout. Carry forward one production revision per target."""
-import hashlib
+"""Build the complete website from two independently verified upstream releases."""
 import json
-from pathlib import Path
-import shutil
+import os
 
 import sync
 import sync_repeaters
-from standalone_sync import TARGETS
+from retention import snapshot
+from stage_standalone import DEVICES
 
 site = sync.site
-seed = site.parent / "seed"
 
 
-def read(path):
-    return json.loads(path.read_bytes())
+def catalogs(batch, repeater_tag):
+    sync.sync(batch)
+    sync_repeaters.fetch(repeater_tag)
+    output = {}
+    for key in ('manifest', 'cascade', 'standalone', 'repeater'):
+        path = site / (key+'.json')
+        output[key] = json.loads(path.read_bytes())
+        path.unlink()
+    return output
 
 
-def catalog(root):
-    for name in ("manifest", "cascade", "repeater"):
-        if (root / (name + ".json")).exists():
-            yield name, read(root / (name + ".json"))
-    for board, entry in read(root / "standalone.json").items():
-        yield board, entry["release"]
-
-
-def prior(current, old):
-    if not old:
-        return None
-    if old["folder"] == current["folder"]:
-        if old["files"] != current["files"]:
-            raise ValueError("Release changed in place")
-        return old.get("previous")
-    return {k: v for k, v in old.items() if k != "previous"}
+def combine(current, previous):
+    if current['version'] == previous['version'] or current['folder'] == previous['folder']:
+        raise ValueError('Regional rebuild cannot be a downgrade')
+    if 'previous' in previous or 'previous' in current:
+        raise ValueError('Unexpected nested history')
+    current['previous'] = previous
 
 
 def build():
-    if not seed.is_dir():
-        raise RuntimeError("Restore the last published container before building")
-    sync.sync()
-    sync_repeaters.sync()
-    if len(read(site / "standalone.json")) != len(TARGETS):
-        raise ValueError("Incomplete standalone catalog")
-    previous = dict(catalog(seed))
-    standalone = read(site / "standalone.json")
-    keep = set()
-    for key, current in catalog(site):
-        older = prior(current, previous.get(key))
-        keep.add(current["folder"])
-        if older:
-            folder = older["folder"]
-            if Path(folder).name != folder or folder in ("", ".", "..") or folder in keep:
-                raise ValueError(folder)
-            keep.add(folder)
-            dest = site / "firmware" / folder
-            shutil.copytree(seed / "firmware" / folder, dest)
-            for file, digest in older["files"].items():
-                if hashlib.sha256((dest / file).read_bytes()).hexdigest() != digest:
-                    raise ValueError(file)
-            current["previous"] = older
-        if key in standalone:
-            standalone[key]["release"] = current
-        else:
-            (site / (key + ".json")).write_text(json.dumps(current))
-    (site / "standalone.json").write_text(json.dumps(standalone))
-    if not {"manifest", "cascade", "repeater"} <= dict(catalog(site)).keys():
-        raise ValueError("Missing release")
-    if keep != {p.name for p in (site / "firmware").iterdir()}:
-        raise ValueError("Unexpected firmware directories")
+    wanted, batches, obsolete, digest = snapshot()
+    print('Upstream releases', wanted)
+    print('Superseded binaries after publication', len(obsolete))
+    current, older = [catalogs(batch, wanted['cascade'][i][1]) for i, batch in enumerate(batches)]
+    for index, data in enumerate((current, older)):
+        expected = {card or key for key,(card,*_) in DEVICES.items() if len(wanted[key]) > index}
+        if set(data['standalone']) != expected:
+            raise ValueError('Incomplete standalone catalog')
+    for key in ('manifest','cascade','repeater'):
+        combine(current[key], older[key])
+    for key, entry in older['standalone'].items():
+        combine(current['standalone'][key]['release'], entry['release'])
+    folders = set()
+    packages = [current[k] for k in ('manifest','cascade','repeater')]
+    packages.extend(e['release'] for e in current['standalone'].values())
+    for item in packages:
+        folders.add(item['folder'])
+        if 'previous' in item:
+            folders.add(item['previous']['folder'])
+    if folders != {p.name for p in (site/'firmware').iterdir()}:
+        raise ValueError('Unexpected firmware folders')
+    for key, data in current.items():
+        (site/(key+'.json')).write_text(json.dumps(data, sort_keys=True))
+    if 'GITHUB_OUTPUT' in os.environ:
+        with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+            print('plan='+digest, file=output)
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     build()

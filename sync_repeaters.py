@@ -102,6 +102,10 @@ def sync():
         if old['version']=='repeater-'+tag and old['catalog']==sha256(catalog.read_bytes()).hexdigest():
             return
         require(version>tuple(map(int,old['version'].split('-')[1][1:].split('.'))),'Review same-version catalog change or downgrade')
+    fetch(tag)
+
+
+def fetch(tag):
     assets={}
     for prefix in ['full-profiles','lora-ota','lora-ota-2','lora-ota-3']:
         release=json.loads(get(api+'/tags/'+prefix+'-'+tag))
