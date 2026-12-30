@@ -64,6 +64,7 @@ with sync_playwright() as pw:
         assert count
         page.route('**/data/v1/manifest.json',lambda route:route.fulfill(json={'revision':'old'}))
         assert 'error' in call('prepare_flash',**args)
+        assert page.is_visible('#picker') and page.is_hidden('#installation')
         page.unroute('**/data/v1/manifest.json')
         assert not page.evaluate('window.attempts') and not violations,violations
         print(browser.version,role,len(devices),'devices',count,'selections, zero downloads or device requests')

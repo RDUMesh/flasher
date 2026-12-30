@@ -14,6 +14,10 @@ export function registerPicker(catalog, prepare) {
   const find = query => choices.find(item=>item.id===query.id)
   const missing = {error:'No installable release for that exact target in this role. Check the variant and current catalog.'}
   const capabilities = ({releases,...device})=>({...device,families:releases.filter(r=>!r.previous).map(r=>r.family)})
+  function stale(error) {
+    prepare(null)
+    return {error}
+  }
   register([
     {name:'list_supported_devices',description:`List available ${role} radios and their exact variant IDs. Switch roles on the page for other radios.`,
       properties:{search:field('Optional model or maker substring')},
@@ -30,13 +34,13 @@ export function registerPicker(catalog, prepare) {
       properties:{id,family,folder},required:['id','family','folder'],run:async q=>{
         const device=find(q)
         const build=device?.releases.find(r=>r.family===q.family && r.folder===q.folder)
-        if(!build) return missing
+        if(!build) return stale(missing.error)
         try {
           const response=await fetch('/data/v1/manifest.json',{cache:'no-store'})
           const live=await response.json()
           if (!response.ok || !siteRevision || live.siteRevision!==siteRevision || live.revision!==revision)
-            return {error:'The catalog changed. Reload before selecting.'}
-        } catch {return {error:'Could not verify the current catalog. Reload before selecting.'}}
+            return stale('The catalog changed. Reload before selecting.')
+        } catch {return stale('Could not verify the current catalog. Reload before selecting.')}
         return prepare(device,build)
       }}
   ],revision,source)

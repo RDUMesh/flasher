@@ -147,7 +147,10 @@ function filter(search, list, results) {
   update()
 }
 const change = byId('change')
+let toolSelected = false
+document.addEventListener('input', () => { toolSelected = false }, true)
 change.onclick = () => {
+  toolSelected = false
   if (busy) return
   match.checked = false
   clearSetup()
@@ -221,6 +224,7 @@ function buildName(image) {
 }
 
 function chooseFirmware(id, name, family, previous = false) {
+  toolSelected = false
   if (busy) return
   const current = family && releaseFor(id, family)
   const revision = byId('revision')
@@ -302,6 +306,10 @@ function prepare(device, build) {
   if (busy || match.checked || mode.value || keep.checked || byId('node').value ||
       byId('password').value || byId('again').value || !done.hidden || !resume.hidden)
     return {error:'Finish or clear the current setup manually before changing targets.'}
+  if (!device) {
+    if (toolSelected) change.click()
+    return
+  }
   const {id,model,name,role} = device
   const family = families.find(item=>item.id===build.family)
   configureModel(model,name,id)
@@ -318,6 +326,7 @@ function prepare(device, build) {
     const element=byId(key)
     if (element.getClientRects().length && element.textContent) warnings.push(element.textContent.trim())
   }
+  toolSelected = true
   return {id,role,build,warnings,confirmed:false}
 }
 
