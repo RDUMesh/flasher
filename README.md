@@ -75,3 +75,7 @@ Each standalone family has a daily UTC release workflow and manual dispatch. Mis
 Each target advances independently. Scheduled and manually dispatched main runs automatically publish complete, verified firmware, patched source, notices and digests. The watcher tracks GitHub releases rather than temporary build artifacts. A failure retries on the next run. PRs use the pinned baseline and never publish.
 
 The image workflow verifies each standalone package before publishing the container. See [standalone delivery and recovery](standalone-release.md). The Pager target retains its historical CI name pager_sx1262. The current image detects SX1262 and LR1121 at startup. Use 915 MHz hardware.
+
+## Link preview
+
+The [SenseCAP MeshTracker X1 product photo](https://files.seeedstudio.com/wiki/SenseCAP/MeshTrackerX1/EasyTakingBazzar.jpg) in the link preview is from [Seeed Studio](https://wiki.seeedstudio.com/meshtracker_x1_intro/).
