@@ -27,21 +27,39 @@ def expected_files(boards, family=None):
     return files
 
 
-def install(tag, expected, filename):
+SPECIALTY = ("mishmesh", "wadamesh", "solo", "squatch")
+
+
+def install(tag, expected, filename, *, pairing=None):
     raw = get(base + "download/" + tag + "/manifest.json")
+    if pairing:
+        key, family, approved = pairing
+        if hashlib.sha256(raw).hexdigest() != approved:
+            raise ValueError("Unapproved release manifest")
     manifest = json.loads(raw)
     version = manifest["version"]
     if version != expected:
         raise ValueError("Unexpected release version")
     boards = json.loads((site / "boards.json").read_text())
-    family = "meshcore" if filename == "manifest.json" else Path(filename).stem
+    if pairing:
+        boards = {key: boards[key]}
+        if (manifest.get("board") != key or manifest.get("family") != family
+                or manifest.get("target") != boards[key].get(family)
+                or manifest.get("qualified") is not True):
+            raise ValueError("Wrong hardware or unqualified image")
+    else:
+        family = "meshcore" if filename == "manifest.json" else Path(filename).stem
     if not manifest["files"] or set(manifest["files"]) != expected_files(boards, family):
         raise ValueError("Missing or unknown hardware target")
     manifest["folder"] = tag
     raw = json.dumps(manifest, indent=2).encode()
     current = site / filename
-    if current.exists() and json.loads(current.read_bytes()) == manifest:
-        return
+    if current.exists():
+        prior = json.loads(current.read_bytes())
+        if prior == manifest:
+            return
+        if pairing and prior.get("folder") == tag:
+            raise ValueError("A changed build needs a new release tag")
     folder = site / "firmware" / tag
     folder.mkdir(parents=True, exist_ok=True)
 
@@ -67,6 +85,19 @@ def install(tag, expected, filename):
     print("Published", version)
 
 
+def sync_pairing(key, family, approval, available):
+    # The reviewed catalog pins an immutable release and its exact manifest.
+    tag = approval["tag"]
+    if not re.fullmatch(r"[a-z0-9_]+", key) or family not in SPECIALTY:
+        raise ValueError("Invalid specialty mapping")
+    if not re.fullmatch(r"rdu[0-9]+-" + family + r"-v[0-9]+(?:[.][0-9]+)*-" + key, tag):
+        raise ValueError("Invalid specialty release tag")
+    if tag not in available:
+        raise ValueError("Approved release not available: " + tag)
+    install(tag, tag.split("-", 1)[1], family + "-" + key + ".json",
+            pairing=(key, family, approval["sha256"]))
+
+
 def sync():
     releases = json.loads(get("https://api.github.com/repos/RDUMesh/flasher/releases?per_page=100"))
     errors = []
@@ -86,6 +117,13 @@ def sync():
                 install(tag, tag[len(prefix):], filename)
             except Exception as error:
                 errors.append(str(error))
+    available = {r["tag_name"] for r in releases if not r["draft"] and not r["prerelease"]}
+    for key, board in json.loads((site / "boards.json").read_text()).items():
+        for family, approval in board.get("approved", {}).items():
+            try:
+                sync_pairing(key, family, approval, available)
+            except Exception as error:
+                errors.append(f"{key}/{family}: {error}")
     if errors:
         raise RuntimeError(errors)
 

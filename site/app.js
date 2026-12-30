@@ -49,10 +49,14 @@ function showNextStep(id, family) {
   }
 }
 
+function releaseFor(id, family) {
+  return family.byBoard ? family.byBoard.get(id) : family.release
+}
+
 function supported(id, family) {
   const extensions = esp(id) ? ['.bin', '-merged.bin'] : manual(id) ? ['.uf2'] : ['.zip', '.uf2']
   return (repeater || (boards[id][family.id] && finishProfile(id, family))) &&
-    extensions.every(ext => /^[a-f0-9]{64}$/.test(family.release?.files?.[id + ext]))
+    extensions.every(ext => /^[a-f0-9]{64}$/.test(releaseFor(id, family)?.files?.[id + ext]))
 }
 function clearSetup() {
   done.hidden = resume.hidden = true
@@ -240,7 +244,7 @@ function select(id, name, model = id) {
     }
     const copy = document.createElement('span')
     const title = document.createElement('strong')
-    title.textContent = family.name + ' ' + family.release.version.slice(family.prefix.length).split('-')[0]
+    title.textContent = family.name + ' ' + releaseFor(id, family).version.slice(family.prefix.length).split('-')[0]
     const optional = finishProfile(id, family) === 'radio-phone'
     copy.append(title, document.createElement('br'), family.description +
       (optional ? ' You can also use your phone.' : ''))
@@ -253,7 +257,7 @@ function select(id, name, model = id) {
     label.append(radio, copy)
     options.append(label)
   }
-  retry.hidden = !!initial && families.every(item => !boards[id][item.id] || item.release)
+  retry.hidden = !!initial && families.every(item => !boards[id][item.id] || releaseFor(id, item))
   chooseFirmware(id, name, initial)
   if (!initial && available.length) byId('version').textContent = saved ?
     'Your previous choice is unavailable. Choose a build to continue.' :
@@ -264,7 +268,7 @@ function select(id, name, model = id) {
 
 function chooseFirmware(id, name, family) {
   if (busy) return
-  release = family?.release
+  release = family && releaseFor(id, family)
   byId('version').textContent = family?.name || 'No verified firmware available for this radio.'
   byId('validation').textContent = !release ? '' : family.id !== 'meshcore' ?
     'Experimental · Back up first. Hardware and migration testing pending.' :
@@ -316,6 +320,19 @@ async function init() {
   }
   await Promise.allSettled(families.map(async family => {
     if (!repeater && !Object.values(boards).some(board => board[family.id])) return
+    if (!repeater && !['meshcore','cascade'].includes(family.id)) {
+      family.byBoard = new Map()
+      await Promise.allSettled(Object.entries(boards).map(async ([id, board]) => {
+        if (!board[family.id] || !board.approved?.[family.id] || !/^[a-z0-9_]+$/.test(id)) return
+        const data = await (await fetchFile('/' + family.id + '-' + id + '.json')).json()
+        if (data.qualified === true && data.board === id && data.family === family.id &&
+            data.target === board[family.id] && data.version.startsWith(family.prefix) &&
+            /^rdu[0-9]+-[a-zA-Z0-9._-]+$/.test(data.folder) &&
+            data.folder === board.approved[family.id].tag && data.folder.endsWith('-' + data.version))
+          family.byBoard.set(id, data)
+      }))
+      return
+    }
     const data = await (await fetchFile(family.path)).json()
     if (data.version.startsWith(family.prefix) && /^[a-zA-Z0-9.-]+$/.test(data.version)
         && (!data.folder || /^rdu[0-9]+-[a-zA-Z0-9.-]+$/.test(data.folder)))
@@ -416,7 +433,7 @@ install.onclick = () => transfer(false)
 byId('erase').onclick = () => transfer(true)
 async function transfer(eraseOnly) {
   if (busy || manual() || !match.checked || !release) return
-  const family = families.find(item => item.release === release && supported(selected, item))
+  const family = families.find(item => releaseFor(selected, item) === release && supported(selected, item))
   if (!family) return
   pair.hidden = byId('on-radio').hidden = true
   if (repeater && (!ready() || (eraseOnly && keep.checked))) return

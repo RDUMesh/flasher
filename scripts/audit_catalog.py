@@ -18,6 +18,11 @@ def preferences(boards):
         for name in known:
             if not board.get(name):
                 continue
+            if name not in ('meshcore','cascade'):
+                approval = board.get('approved', {}).get(name, {})
+                if not re.fullmatch(r'[a-f0-9]{64}', approval.get('sha256','')) or not re.fullmatch(
+                        r'rdu[0-9]+-' + name + r'-v[0-9]+(?:[.][0-9]+)*-' + re.escape(key), approval.get('tag','')):
+                    errors.append('Missing or invalid approval: ' + key + '/' + name)
             profile = board.get('finish', {}).get(name)
             allowed = ('manual',) if board.get('chip') == 'uf2' else ('phone','radio','radio-phone')
             if profile not in allowed or (profile.startswith('radio') and not board.get('radioHelp', {}).get(name)):
