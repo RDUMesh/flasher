@@ -16,6 +16,8 @@ def serve(route):
     path = route.request.url.split('?', 1)[0].split('/', 3)[3] or 'index.html'
     if path in fixtures:
         route.fulfill(json=fixtures[path])
+    elif path.endswith('.json'):
+        route.abort()
     elif (root / path).is_file():
         route.fulfill(path=root / path)
     else:
