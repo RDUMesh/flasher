@@ -6,7 +6,6 @@ const install = byId('install'), download = byId('download')
 const progress = document.querySelector('progress')
 let boards, release, selected, busy = false
 const firmware = byId('firmware')
-const alternate = byId('alternate')
 const retry = byId('retry')
 retry.onclick = () => location.reload()
 const families = [
@@ -46,7 +45,7 @@ function controls() {
   }
   install.textContent = mode.value === 'new' ? 'Erase and flash' : 'Flash'
   firmware.disabled = busy || !release
-  alternate.disabled = retry.disabled = busy
+  retry.disabled = busy
   mode.disabled = busy
   match.disabled = busy || (esp() && !mode.value)
   byId('change').disabled = busy
@@ -101,12 +100,6 @@ function select(id, name) {
   if (!firmware.options.length) firmware.add(new Option('Firmware unavailable', ''))
   firmware.selectedIndex = 0
   firmware.onchange = () => chooseFirmware(id, name)
-  alternate.onclick = () => {
-    if (busy || firmware.options.length !== 2) return
-    firmware.selectedIndex = 1 - firmware.selectedIndex
-    chooseFirmware(id, name)
-    firmware.focus()
-  }
   chooseFirmware(id, name)
   if (firmware.options.length) firmware.focus()
 }
@@ -115,8 +108,6 @@ function chooseFirmware(id, name) {
   if (busy) return
   const family = families.find(item => item.name === firmware.value)
   release = family?.release
-  alternate.hidden = firmware.options.length !== 2
-  if (!alternate.hidden) alternate.textContent = 'Use ' + firmware.options[1 - firmware.selectedIndex].text
   byId('version').textContent = family?.description || 'No verified firmware available for this radio.'
   byId('validation').textContent = !release ? '' : family !== families[0] ?
     'Experimental · Back up first. Hardware and migration testing pending.' :

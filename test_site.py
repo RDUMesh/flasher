@@ -97,14 +97,16 @@ with sync_playwright() as pw:
         manual = chip == 'uf2'
         assert not page.is_visible('#pair')
         assert page.input_value('#firmware') == 'MeshCore'
+        assert page.locator('#alternate').count() == 0
         if cascade:
             if esp:
                 page.select_option('#mode','update')
             if not manual: page.check('#match')
             assert page.locator('#firmware option').count() == 2
-            page.click('#alternate')
+            page.select_option('#firmware','KeyMind Cascade')
             assert page.input_value('#firmware') == 'KeyMind Cascade'
-            page.click('#alternate')
+            assert not page.is_checked('#match') and not page.input_value('#mode')
+            page.select_option('#firmware','MeshCore')
             assert page.input_value('#firmware') == 'MeshCore'
             page.select_option('#firmware','KeyMind Cascade')
             assert not page.is_checked('#match') and not page.input_value('#mode')

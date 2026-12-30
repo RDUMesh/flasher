@@ -50,5 +50,5 @@ select{font:inherit;padding:8px;max-width:100%}
 .actions{gap:10px}
 .actions button{flex:1;padding-inline:11px}
 #firmware{display:block;width:100%;margin:.45rem 0 .75rem;padding:.8rem;border:1px solid #74868c;border-radius:.5rem;background:white;color:#152f35;font-weight:600}
-#alternate,#retry{background:transparent;color:#9c164e;text-decoration:underline;padding:0;margin:0 1em .7rem 0;display:block}
-#alternate:disabled,#retry:disabled{color:#526565}
+#retry{background:transparent;color:#9c164e;text-decoration:underline;padding:0;margin:0 1em .7rem 0;display:block}
+#retry:disabled{color:#526565}
