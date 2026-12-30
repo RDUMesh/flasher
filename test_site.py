@@ -102,6 +102,9 @@ with sync_playwright() as pw:
             assert manifest['version'].split('-')[1] in page.inner_text('#firmware')
             if board != 'heltec_v4':
                 assert manifest['version'] in page.get_attribute('#download','href')
+        if board == 'pocket_ranger':
+            for image in (card.locator('img'), page.locator('#change img')):
+                assert image.get_attribute('src') == '/img/pocket_ranger.jpg'
         assert page.is_visible('#ranger') == (board == 'pocket_ranger')
         assert page.is_disabled('#install')
         assert card.locator('img').evaluate('i=>i.naturalWidth>0')

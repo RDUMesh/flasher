@@ -74,11 +74,15 @@ change.onclick = () => {
   byId('model').focus()
 }
 
+function deviceImage(id) {
+  return '/img/' + id + (id === 'pocket_ranger' ? '.jpg' : '.svg')
+}
+
 function select(id, name) {
   if (busy) return
   byId('picker').hidden = true
   byId('pair').hidden = byId('installation').hidden = change.hidden = false
-  change.querySelector('img').src = '/img/' + id + '.svg'
+  change.querySelector('img').src = deviceImage(id)
   change.querySelector('span').textContent = name
   firmware.replaceChildren()
   for (const family of families) {
@@ -153,7 +157,7 @@ async function init() {
     label.innerHTML = '<img alt=""><span></span><b></b>'
     label.value = id
     if (boards[id][1] === 'RAK WisBlock') label.title = 'WisBlock'
-    label.querySelector('img').src = '/img/' + id + '.svg'
+    label.querySelector('img').src = deviceImage(id)
     label.querySelector('span').textContent = maker
     label.querySelector('b').textContent = name
     label.addEventListener('click', () => select(id, name))
