@@ -113,8 +113,8 @@ def sync():
         page += 1
     errors = collect(site, releases, get, base)
     for filename, prefix, pattern in [
-        ("manifest.json", "rdu7-", r"companion-v(\d+\.\d+\.\d+)"),
-        ("cascade.json", "rdu2-", r"cascade-v(\d+\.\d+\.\d+\.\d+)-halo-keymind-cascade-dev-[a-f0-9]{8,40}"),
+        ("manifest.json", "rdu8-", r"companion-v(\d+\.\d+\.\d+)"),
+        ("cascade.json", "rdu3-", r"cascade-v(\d+\.\d+\.\d+\.\d+)-halo-keymind-cascade-dev-[a-f0-9]{8,40}"),
     ]:
         candidates = {}
         for item in releases:

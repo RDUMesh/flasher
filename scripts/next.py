@@ -5,8 +5,8 @@ import re
 import sys
 
 FAMILIES = {
-    'meshcore': ('rdu7-', r'companion-v(\d+\.\d+\.\d+)', (1, 19, 0)),
-    'cascade': ('rdu2-cascade-', r'v(\d+\.\d+\.\d+\.\d+)-halo-keymind-cascade-dev-[a-f0-9]{8,40}', (1, 19, 0, 2)),
+    'meshcore': ('rdu8-', r'companion-v(\d+\.\d+\.\d+)', (1, 19, 0)),
+    'cascade': ('rdu3-cascade-', r'v(\d+\.\d+\.\d+\.\d+)-halo-keymind-cascade-dev-[a-f0-9]{8,40}', (1, 19, 0, 2)),
 }
 
 

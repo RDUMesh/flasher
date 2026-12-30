@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 
+import ble_prefix
 from package import check_board
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -75,7 +76,8 @@ def regional(source, family):
     return once(source, anchor, ('\n    ' if family == 'solo' else '\n  ').join(lines))
 
 
-def patch(root, family):
+def patch(root, family, target):
+    ble_prefix.apply(root, family, target)
     if family in ('pager','m9','mishmesh'):
         ini = root / ('variants/wio-tracker-l2/platformio.ini' if family == 'mishmesh' else 'platformio.ini')
         ini.write_text(once(ini.read_text(), 'lovyan03/LovyanGFX @ 1.2.30',
@@ -104,7 +106,7 @@ def build(board, tag, sha):
     subprocess.run(['git','clone','--depth','1','--branch',tag,'https://github.com/'+repo+'.git',root],check=True)
     if subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip() != sha:
         raise ValueError('Moved tag')
-    patch(root, family)
+    patch(root, family, target)
     diff = subprocess.check_output(['git','diff'],cwd=root)
     # Archive tracked sources with the exact regional edits before build hooks run.
     subprocess.run(['git','add','-u'], cwd=root,check=True)

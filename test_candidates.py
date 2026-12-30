@@ -1,7 +1,10 @@
 import sys
+import tempfile
+from pathlib import Path
 import unittest
 from unittest.mock import patch
 sys.path.insert(0,'scripts')
+import ble_prefix
 import watch_candidates as watch
 from candidates import regional
 
@@ -37,6 +40,33 @@ class CandidateTests(unittest.TestCase):
                 newer, errors = watch.matrix(True,done)
                 self.assertEqual(len(newer),4)
                 self.assertTrue(all(row['tag']=='mishmesh-v2.1.0' for row in newer))
+
+    def test_default_ble_name(self):
+        for family in ('meshcore', 'cascade', 'mishmesh', 'solo', 'wadamesh'):
+            with self.subTest(family=family), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                folder = root / ('src' if family == 'wadamesh' else 'examples/companion_radio')
+                folder.mkdir(parents=True)
+                header = folder / 'MyMesh.h'
+                header.write_text('#define BLE_NAME_PREFIX "MeshCore-"\n#define AP "MeshCore-Setup"\n')
+                ble_prefix.apply(root, family)
+                self.assertEqual(header.read_text(),
+                                 '#define BLE_NAME_PREFIX "RDUMesh-"\n#define AP "MeshCore-Setup"\n')
+                with self.assertRaises(ValueError):
+                    ble_prefix.apply(root, family)
+
+    def test_squatch_only_changes_selected_environment(self):
+        flag = r'    -D BLE_NAME_PREFIX=\"MeshCore-\"'
+        with tempfile.TemporaryDirectory() as tmp:
+            ini = Path(tmp) / 'platformio.ini'
+            for family in ('pager', 'm9'):
+                original = f'[env:other]\n{flag}\n[env:selected]\n{flag}\n'
+                ini.write_text(original)
+                ble_prefix.apply(ini.parent, family, 'selected')
+                self.assertEqual(ini.read_text(), original.replace('MeshCore-', 'RDUMesh-')
+                                 .replace('RDUMesh-', 'MeshCore-', 1))
+                with self.assertRaises(ValueError):
+                    ble_prefix.apply(ini.parent, family, 'missing')
 
     def test_patch_drift(self):
         with self.assertRaises(ValueError):

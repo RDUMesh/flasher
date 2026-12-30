@@ -4,6 +4,7 @@ set -euo pipefail
 target=$(jq -er --arg board "$BOARD" --arg family "$FAMILY" '.[$board][$family]' site/boards.json)
 chip=$(jq -er --arg board "$BOARD" '.[$board].chip' site/boards.json)
 cd upstream
+python3 ../scripts/ble_prefix.py "$FAMILY"
 if [[ "$FAMILY" == cascade ]]; then
   pip install platformio -r requirements-build.txt
   if [[ "$BOARD" == pocket_ranger ]]; then git apply ../patches/cascade-ranger.patch; fi

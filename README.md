@@ -8,6 +8,8 @@ Give each exact hardware combination its own key in site/boards.json. Include on
 
 ## Defaults and updates
 
+Bluetooth companions advertise as `RDUMesh-<node name>` by default. A saved custom Bluetooth name takes precedence on firmware that supports it. Restart the radio after renaming it to refresh the advertised name. Long names may appear shortened. This applies to MeshCore, KeyMind Cascade, MishMesh, Solo, Wadamesh and Squatch Pager and M9 when Bluetooth is enabled.
+
 At startup both builds apply 910.525 MHz, 62.5 kHz, SF7, CR 4/5, us-nc and two-byte path hashes. scripts/regional.py changes the upstream build flags and gives the existing path_hash_mode initializer a build-time value of 1. It stops if the expected upstream source changes. Revisit the patch when [MeshCore #4261](https://github.com/meshcore-dev/MeshCore/issues/4261) lands. The package has no shared identity, custom PIN, or phone configuration. Public, #test and #rdumesh are available on a fresh installation. Existing channels and unrelated preferences are left to each firmware’s storage loader. The regional fields are reapplied on each boot. Back up before changing families because cross-family storage compatibility is unverified. The Nordic path uses upstream erase utilities for optional clean starts. Run python3 fetch_erasers.py before deployment. The ESP32 path erases only when explicitly installing the merged image.
 
 ## Releases
