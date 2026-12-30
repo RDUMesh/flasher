@@ -17,6 +17,7 @@ jobs:
       - run: |
           node test-discovery.mjs
           node generate-discovery.mjs
+          python3 -m unittest test_sitemap
           python3 sitemap.py
           mkdir -p site/data/v1
           python3 -c "import os,json; print(json.dumps(dict(siteRevision=os.environ['GITHUB_SHA'],revision=json.load(open('catalog/lock.json'))['revision'])))" > site/data/v1/manifest.json
