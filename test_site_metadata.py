@@ -16,6 +16,7 @@ class MetadataTest(unittest.TestCase):
             self.assertIn(name, schema['description'])
         self.assertEqual(html.count(schema['description']), 4)
         self.assertEqual(len(SEATS), 16)
+        self.assertEqual(SEATS, json.loads(Path("fixtures/geography.json").read_text()))
         for county, seat in SEATS.items():
             self.assertIn(f'{county} County · {seat}', html)
         self.assertEqual(SEATS['Orange'], 'Hillsborough')
