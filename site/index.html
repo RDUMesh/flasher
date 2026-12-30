@@ -22,6 +22,8 @@
 </section>
 <section id="installation" hidden>
 <h2>02 &nbsp; Install firmware</h2>
+<label for="firmware">Firmware</label>
+<select id="firmware" aria-describedby="version"></select>
 <p id="version" role="status">Checking for a release…</p>
 <p id="validation"></p>
 <div id="setup" hidden>
@@ -44,7 +46,7 @@
 <select id="mode">
 <option value="">Choose an installation type</option>
 <option value="new">Fresh install · erase all data</option>
-<option value="update">Update RDUMesh V4 firmware</option>
+<option value="update">Flash without erasing</option>
 </select></label>
 <p id="warning" hidden>Erasing permanently removes your identity, contacts and settings. Back up before continuing.</p>
 </div>
@@ -55,7 +57,7 @@
 <details id="uf2"><summary>Using the UF2 file?</summary><p><a id="download" download>Download UF2</a> and copy the file to the radio’s bootloader drive. Wait for the drive to disappear and the radio to restart before unplugging.</p></details>
 </div>
 <details><summary>Firmware defaults</summary>
-<p>Fresh installs use the US preset (910.525 MHz), <b>us-nc</b> scope and two-byte path hashes. Updates keep your saved settings and channels.</p></details>
+<p>Fresh installs use the US preset (910.525 MHz), <b>us-nc</b> scope and two-byte path hashes. Back up before switching firmware. Flashing without erasing leaves stored data in place, but compatibility between firmware families is untested.</p></details>
 </section>
 <section id="pair" hidden><h2>03 &nbsp; Pair your phone</h2>
 <p>Open MeshCore, connect to your radio and choose a name. Open <b>#test</b> and send <code>/test</code>. <a href="https://meshomatic.net" target="_blank" rel="noopener">MeshOMatic ↗</a> should reply within a minute. Say hello in <b>#rdumesh</b>.</p>

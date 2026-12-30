@@ -7,29 +7,58 @@ base = "https://github.com/RDUMesh/flasher/releases/"
 def get(url):
     return subprocess.check_output(["curl", "-fsSL", "--max-time", "60", "--retry", "2", url])
 
-raw = get(base + "latest/download/manifest.json")
-manifest = json.loads(raw)
-version = manifest["version"]
-if not re.fullmatch(r"companion-v\d+\.\d+\.\d+", version):
-    raise ValueError("Unexpected release version")
-current = site / "manifest.json"
-if current.exists() and current.read_bytes() == raw:
-    raise SystemExit(0)
-boards = json.loads((site / "boards.json").read_text())
-if set(manifest["files"]) != {b + ext for b in boards for ext in ((".bin", "-merged.bin") if b=="heltec_v4" else (".zip", ".uf2"))}:
-    raise ValueError("Missing or unknown hardware target")
-folder = site / "firmware" / version
-folder.mkdir(parents=True, exist_ok=True)
-for name, digest in manifest["files"].items():
-    data = get(base + "download/rdu5-" + version + "/" + name)
-    if hashlib.sha256(data).hexdigest() != digest:
-        raise ValueError("Download failed verification: " + name)
-    with tempfile.NamedTemporaryFile(dir=folder, delete=False) as temp:
-        temp.write(data)
-    path = Path(temp.name)
-    path.chmod(0o644)
-    path.replace(folder / name)
-stage = site / "manifest.next"
-stage.write_bytes(raw)
-stage.replace(current)
-print("Published", version)
+
+def install(tag, expected, filename):
+    raw = get(base + "download/" + tag + "/manifest.json")
+    manifest = json.loads(raw)
+    version = manifest["version"]
+    if version != expected:
+        raise ValueError("Unexpected release version")
+    current = site / filename
+    if current.exists() and current.read_bytes() == raw:
+        return
+    boards = json.loads((site / "boards.json").read_text())
+    if set(manifest["files"]) != {b + ext for b in boards for ext in ((".bin", "-merged.bin") if b=="heltec_v4" else (".zip", ".uf2"))}:
+        raise ValueError("Missing or unknown hardware target")
+    folder = site / "firmware" / version
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, digest in manifest["files"].items():
+        data = get(base + "download/" + tag + "/" + name)
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise ValueError("Download failed verification: " + name)
+        with tempfile.NamedTemporaryFile(dir=folder, delete=False) as temp:
+            temp.write(data)
+        path = Path(temp.name)
+        path.chmod(0o644)
+        path.replace(folder / name)
+    stage = current.with_suffix(".next")
+    stage.write_bytes(raw)
+    stage.replace(current)
+    print("Published", version)
+
+
+def sync():
+    releases = json.loads(get("https://api.github.com/repos/RDUMesh/flasher/releases?per_page=100"))
+    errors = []
+    for filename, prefix, pattern in [
+        ("manifest.json", "rdu5-", r"companion-v(\d+\.\d+\.\d+)"),
+        ("cascade.json", "rdu1-", r"cascade-v(\d+\.\d+\.\d+\.\d+)-halo-keymind-cascade-dev-[a-f0-9]{8,40}"),
+    ]:
+        candidates = {}
+        for item in releases:
+            tag = item["tag_name"]
+            match = re.fullmatch(prefix + pattern, tag)
+            if match and not item["draft"] and not item["prerelease"]:
+                candidates[tuple(map(int, match[1].split(".")))] = tag
+        if candidates:
+            tag = candidates[max(candidates)]
+            try:
+                install(tag, tag[len(prefix):], filename)
+            except Exception as error:
+                errors.append(str(error))
+    if errors:
+        raise RuntimeError(errors)
+
+
+if __name__ == "__main__":
+    sync()

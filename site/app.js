@@ -5,6 +5,11 @@ const choices = byId('choices'), status = byId('status'), match = byId('match')
 const install = byId('install'), download = byId('download')
 const progress = document.querySelector('progress')
 let release, selected, busy = false
+const firmware = byId('firmware')
+const families = [
+  {name:'MeshCore', path:'/manifest.json', prefix:'companion-', description:'RDUMesh defaults · Standard Bluetooth companion'},
+  {name:'KeyMind Cascade', path:'/cascade.json', prefix:'cascade-', description:'RDUMesh defaults · Additional power controls and custom alerts'}
+]
 const mode = byId('mode')
 const esp = () => selected === 'heltec_v4'
 function confirmModel() {
@@ -30,6 +35,7 @@ function controls() {
     byId(action).disabled = install.disabled || esp()
   }
   install.textContent = mode.value === 'new' ? 'Erase and flash' : 'Flash'
+  firmware.disabled = busy || !firmware.options.length
   mode.disabled = busy
   match.disabled = busy || (esp() && !mode.value)
   byId('change').disabled = busy
@@ -70,8 +76,28 @@ function select(id, name) {
   byId('pair').hidden = byId('installation').hidden = change.hidden = false
   change.querySelector('img').src = '/img/' + id + '.svg'
   change.querySelector('span').textContent = name
-  change.focus()
-  byId('validation').textContent = id === 'rak_4631' ?
+  firmware.replaceChildren()
+  for (const family of families) {
+    const files = family.release?.files
+    const extensions = id === 'heltec_v4' ? ['.bin','-merged.bin'] : ['.zip','.uf2']
+    if (!extensions.every(ext => files?.[id + ext])) continue
+    if (firmware.options.length) firmware.append(document.createElement('hr'))
+    const version = family.release.version.slice(family.prefix.length).split('-')[0]
+    firmware.add(new Option(family.name + ' ' + version, family.name))
+  }
+  firmware.onchange = () => chooseFirmware(id, name)
+  chooseFirmware(id, name)
+  if (firmware.options.length) firmware.focus()
+}
+
+function chooseFirmware(id, name) {
+  if (busy) return
+  const family = families.find(item => item.name === firmware.value)
+  release = family?.release
+  byId('version').textContent = family?.description || 'No verified firmware available for this radio.'
+  byId('validation').textContent = !release ? '' : family !== families[0] ?
+    'Experimental · Back up first. Hardware and migration testing pending.' :
+    id === 'rak_4631' ?
     'RAK4631 · Regional defaults confirmed on hardware.' :
     id === 'pocket_ranger' ? 'Standard Ranger · Button gestures confirmed on hardware. PRO untested.' :
     'Experimental · Awaiting hardware testing on this model.'
@@ -95,12 +121,11 @@ function select(id, name) {
 
 async function init() {
   const boards = await (await fetchFile('/boards.json')).json()
-  try {
-    release = await (await fetchFile('/manifest.json')).json()
-    byId('version').textContent = 'RDUMesh · MeshCore ' + release.version.replace('companion-', '')
-  } catch {
-    byId('version').textContent = 'Firmware unavailable. Please check back after the next successful build.'
-  }
+  await Promise.allSettled(families.map(async family => {
+    const data = await (await fetchFile(family.path)).json()
+    if (data.version.startsWith(family.prefix) && /^[a-zA-Z0-9.-]+$/.test(data.version))
+      family.release = data
+  }))
   const order = new Intl.Collator('en', {numeric:true, sensitivity:'base'})
   const devices = Object.entries(boards).map(([id, [name, maker]]) => ({
     id, name, maker: maker === 'RAK WisBlock' ? 'RAK' : maker

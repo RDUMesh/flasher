@@ -4,3 +4,4 @@ __pycache__/
 site/firmware/
 site/manifest.json
 site/FLASH_ERASE_*.zip
+site/cascade.json

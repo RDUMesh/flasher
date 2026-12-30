@@ -45,7 +45,8 @@ with sync_playwright() as pw:
         report(image.firmware.length)
       }
     }""")
-    manifest = page.request.get(url + '/manifest.json').json()
+    cascade = '--cascade' in sys.argv
+    manifest = page.request.get(url + ('/cascade.json' if cascade else '/manifest.json')).json()
     assert page.locator('.board').count() == len(page.request.get(url+'/boards.json').json())
     def visible_ids():
         return page.locator('.board:visible').evaluate_all('rows => rows.map(row => row.value)')
@@ -82,6 +83,16 @@ with sync_playwright() as pw:
         if i: page.click('#change')
         card.click()
         board = card.get_attribute('value')
+        assert page.input_value('#firmware') == 'MeshCore'
+        if cascade:
+            if board == 'heltec_v4':
+                page.select_option('#mode','update')
+            page.check('#match')
+            page.select_option('#firmware','KeyMind Cascade')
+            assert not page.is_checked('#match') and not page.input_value('#mode')
+            assert manifest['version'].split('-')[1] in page.inner_text('#firmware')
+            if board != 'heltec_v4':
+                assert manifest['version'] in page.get_attribute('#download','href')
         assert page.is_visible('#ranger') == (board == 'pocket_ranger')
         assert page.is_disabled('#install')
         assert card.locator('img').evaluate('i=>i.naturalWidth>0')

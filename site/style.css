@@ -49,3 +49,4 @@ select{font:inherit;padding:8px;max-width:100%}
 #dfu:disabled,#erase:disabled{color:#596966;border-color:#b7c2bd}
 .actions{gap:10px}
 .actions button{flex:1;padding-inline:11px}
+#firmware{display:block;width:100%;margin:.45rem 0 .75rem;padding:.8rem;border:1px solid #74868c;border-radius:.5rem;background:white;color:#152f35;font-weight:600}
