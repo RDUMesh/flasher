@@ -1,4 +1,4 @@
-import {describe,field} from './webmcp.js'
+import {describe,field} from './webmcp.js?v=discovery1'
 
 export function pickerTools(role,families) {
   const id = field('Exact target ID including any hardware variant')

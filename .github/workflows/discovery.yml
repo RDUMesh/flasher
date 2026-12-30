@@ -1,0 +1,27 @@
+name: Discovery candidate
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  discovery:
+    runs-on: ubuntu-latest
+    env:
+      PUBLIC_WEBMCP: "true"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          node test-discovery.mjs
+          node generate-discovery.mjs
+          python3 sitemap.py
+          mkdir -p site/data/v1
+          python3 -c "import os,json; print(json.dumps(dict(siteRevision=os.environ['GITHUB_SHA'],revision=json.load(open('catalog/lock.json'))['revision'])))" > site/data/v1/manifest.json
+          python3 -m pip install jsonschema
+          docker build -t discovery .
+          docker run -d -p 127.0.0.1:8080:80 discovery
+          curl --retry 5 --retry-all-errors -fsS http://127.0.0.1:8080/llms.txt
+          python3 check_discovery.py http://127.0.0.1:8080

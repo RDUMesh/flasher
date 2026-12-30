@@ -32,6 +32,13 @@ with sync_playwright() as pw:
     for role in ('companion','repeater'):
         page.goto(base+'/?role='+role)
         page.wait_for_function('navigator.modelContextTesting?.listTools().length===4',timeout=15000)
+        info = page.request.get(base+'/agents/capabilities.json').json()
+        context = next(c for c in info['contexts'] if c['role']==role)
+        native = page.evaluate('navigator.modelContextTesting.listTools()')
+        for tool in native:
+            tool['inputSchema'] = json.loads(tool['inputSchema'])
+        expected = [{k:t[k] for k in ('name','description','inputSchema')} for t in context['tools']]
+        assert sorted(native,key=lambda t:t['name']) == sorted(expected,key=lambda t:t['name'])
         devices=call('list_supported_devices')['devices']
         assert [{k:v for k,v in d.items() if k!='families'} for d in devices]==[d for d in hardware if d['role']==role]
         assert 'error' in call('get_device_capabilities',id='ambiguous')

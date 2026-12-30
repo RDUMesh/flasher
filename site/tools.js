@@ -1,4 +1,4 @@
-import {register} from './webmcp.js'
+import {register} from './webmcp.js?v=discovery1'
 import {pickerTools} from './descriptors.js'
 
 export function registerPicker(catalog, prepare) {
