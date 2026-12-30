@@ -6,7 +6,7 @@ import shutil
 
 import sync
 import sync_repeaters
-from standalone_sync import collect, parse, TARGETS
+from standalone_sync import TARGETS
 
 site = sync.site
 seed = site.parent / "seed"
@@ -24,32 +24,6 @@ def catalog(root):
         yield board, entry["release"]
 
 
-def bootstrap():
-    # Last regional revisions before the first container deployment.
-    seed.mkdir()
-    shutil.copy(site / "boards.json", seed)
-    sync.site = seed
-    try:
-        for name, tag in [("manifest", "rdu7-companion-v1.19.0"),
-                          ("cascade", "rdu2-cascade-v1.19.0.2-halo-keymind-cascade-dev-86ece2b4")]:
-            sync.install(tag, tag.split("-", 1)[1], name + ".json")
-        releases = read(site / "standalone.json")
-        previous = []
-        batch = json.loads(sync.get("https://api.github.com/repos/RDUMesh/flasher/releases?per_page=100"))
-        for entry in releases.values():
-            tag = entry["release"]["publishedTag"]
-            key = parse(tag)[0]
-            # Prior production generation is identified by its build recipe.
-            for item in batch:
-                if item["tag_name"].startswith("rdu-auto-checked-f2a53f2fcbac6d8d-" + key + "-"):
-                    previous.append(item)
-        errors = collect(seed, previous, sync.get, sync.base)
-        if errors or len(read(seed / "standalone.json")) != len(releases):
-            raise RuntimeError(errors or "Missing previous standalone releases")
-    finally:
-        sync.site = site
-
-
 def prior(current, old):
     if not old:
         return None
@@ -61,12 +35,12 @@ def prior(current, old):
 
 
 def build():
+    if not seed.is_dir():
+        raise RuntimeError("Restore the last published container before building")
     sync.sync()
     sync_repeaters.sync()
     if len(read(site / "standalone.json")) != len(TARGETS):
         raise ValueError("Incomplete standalone catalog")
-    if not seed.exists():
-        bootstrap()
     previous = dict(catalog(seed))
     standalone = read(site / "standalone.json")
     keep = set()

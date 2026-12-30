@@ -24,14 +24,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          run=$(gh run list -w image.yml -b main --status success -L 1 --json databaseId --jq '.[0].databaseId // empty')
-          if [[ -n "$run" ]]; then
-            gh run download "$run" -n flasher -D prior
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          run=$(gh run list -w image.yml -b main --status success -L 1 --json databaseId,headSha)
+          sha=$(jq -er '.[0].headSha' <<< "$run")
+          if ! docker pull "$IMAGE:latest" ||
+             [[ "$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$IMAGE:latest")" != "$sha" ]]; then
+            gh run download "$(jq -er '.[0].databaseId' <<< "$run")" -n flasher -D prior
             docker load -i prior/flasher.tar.gz
-            id=$(docker create "$IMAGE:latest")
-            docker cp "$id:/usr/share/nginx/html" seed
-            docker rm "$id"
           fi
+          id=$(docker create "$IMAGE:latest")
+          docker cp "$id:/usr/share/nginx/html" seed
+          docker rm "$id"
       - name: Verify and assemble releases
         env:
           GH_TOKEN: ${{ github.token }}
@@ -63,8 +66,5 @@ jobs:
           retention-days: 7
           compression-level: 0
       - name: Mirror to GHCR
-        env:
-          TOKEN: ${{ github.token }}
         run: |
-          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "$IMAGE:latest" || echo "::warning::Registry mirror unavailable. Deploy the verified Actions archive."
