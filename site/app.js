@@ -43,11 +43,17 @@ function settings() {
 }
 function ready() {
   if (!repeater || keep.checked) return true
-  const {name,password} = settings()
-  const valid = provisioning.validSettings(name,password)
-  const same = password === byId('again').value
-  byId('hint').textContent = !valid ? 'Use a name starting with a letter or number (up to 24 characters) and 8–15 printable ASCII password characters without spaces. Avoid the default password.' : !same ? 'Passwords must match.' : ''
-  return valid && same
+  const values = settings()
+  const error = provisioning.settingsError(values) ||
+    (!byId('again').value ? ['again','Confirm your admin password.'] :
+    values.password !== byId('again').value ? ['again','Passwords do not match.'] : null)
+  for (const field of ['node','password','again']) {
+    const invalid = error?.[0] === field
+    byId(field).setAttribute('aria-invalid',String(invalid && !!byId(field).value))
+    byId(field+'-error').textContent = invalid ? error[1] : ''
+  }
+  byId('hint').textContent = values.password.length + ' / 15 characters · Minimum 8 · No spaces'
+  return !error
 }
 byId('provision').oninput = () => {done.hidden = true; controls()}
 function confirmModel() {
@@ -81,6 +87,7 @@ function controls() {
     byId('provision').disabled = busy
     const valid = ready()
     install.disabled ||= !valid
+    byId('erase').disabled ||= !valid
     resume.disabled = busy || !valid
     if (keep.checked) byId('erase').disabled = true
     document.querySelector('.roles').inert = busy
@@ -244,7 +251,7 @@ function chooseFirmware(id, name) {
 }
 
 async function init() {
-  if (repeater) provisioning = await import('./repeater.js?v=1')
+  if (repeater) provisioning = await import('./repeater.js?v=2')
   else boards = await (await fetchFile('/boards.json')).json()
   await Promise.allSettled(families.map(async family => {
     const data = await (await fetchFile(family.path)).json()
@@ -341,7 +348,7 @@ byId('erase').onclick = () => transfer(true)
 async function transfer(eraseOnly) {
   if (busy || manual() || !match.checked || !release) return
   pair.hidden = true
-  if (repeater && !eraseOnly && !ready()) return
+  if (repeater && (!ready() || (eraseOnly && keep.checked))) return
   done.hidden = resume.hidden = true
   if (eraseOnly && esp()) return
   if (eraseOnly || mode.value === 'new') {

@@ -62,3 +62,5 @@ select{font:inherit;padding:8px;max-width:100%}
 #hint{color:#526565;font-size:.9rem}
 #key{font-family:monospace;overflow-wrap:anywhere}
 #status{overflow-wrap:anywhere}
+.field-error:not(:empty){color:#9c164e;font-weight:600;margin:4px 0}
+#credentials input[aria-invalid=true]{border-color:#9c164e}

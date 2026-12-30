@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Radio flasher · RDUMesh</title>
-<link rel="stylesheet" href="/style.css?v=models1">
+<link rel="stylesheet" href="/style.css?v=validation2">
 <a class="skip" href="#main">Skip to setup</a><header><nav><a class="brand" href="https://rdumesh.brandyapple.com/" target="_blank" rel="noopener"><img src="img/nc.png" alt="">RDUMesh</a>
 <div class="actions">
 <a href="https://github.com/RDUMesh/flasher/releases" target="_blank" rel="noopener">Releases ↗</a></div></nav></header>
@@ -67,10 +67,13 @@
 <legend>Repeater settings</legend>
 <label id="keep-label"><input type="checkbox" id="keep">Update an existing Cascade repeater and keep its settings</label>
 <div id="credentials">
-<label>Public name<input id="node" maxlength="24" autocomplete="off" placeholder="Oak Hill"></label>
-<label>Admin password<input type="password" id="password" autocomplete="new-password"></label>
-<label>Confirm password<input type="password" id="again" autocomplete="new-password"></label>
+<label>Public name<input aria-describedby="node-error" id="node" maxlength="24" autocomplete="off" placeholder="Oak Hill"></label>
+<div class="field-error" role="status" id="node-error"></div>
+<label>Admin password<input type="password" aria-describedby="password-error hint" id="password" autocomplete="new-password"></label>
+<div class="field-error" role="status" id="password-error"></div>
 <p id="hint"></p>
+<label>Confirm password<input type="password" aria-describedby="again-error" id="again" autocomplete="new-password"></label>
+<div class="field-error" role="status" id="again-error"></div>
 <p>Setup replaces the name, admin password, regional settings and flood rules. Keep the radio connected until verified.</p>
 </div></fieldset>
 <label id="confirm"><input type="checkbox" id="match"><span></span></label>
@@ -89,4 +92,4 @@
 <p>Open MeshCore, connect to your radio and choose a name. Open <b>#test</b> and send <code>/test</code>. <a href="https://meshomatic.net" target="_blank" rel="noopener">MeshOMatic ↗</a> should reply within a minute. Say hello in <b>#rdumesh</b>.</p>
 </section>
 <footer><a href="/img/upstream/LICENSE.txt" target="_blank" rel="noopener">Device artwork</a> · RDUMesh community firmware · <a href="https://github.com/RDUMesh/flasher" target="_blank" rel="noopener">Source ↗</a> · <a href="https://meshcore.io/" target="_blank" rel="noopener">MeshCore ↗</a></footer>
-</main><script type="module" src="/app.js?v=models1"></script></html>
+</main><script type="module" src="/app.js?v=validation2"></script></html>

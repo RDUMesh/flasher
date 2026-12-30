@@ -147,9 +147,19 @@ export function matchesPolicy(snapshot){
  })
 }
 
-export function validSettings(name,password) {
- return /^[a-zA-Z0-9][a-zA-Z0-9 ._-]{0,23}$/.test(name) &&
-    /^[!-~]{8,15}$/.test(password) && password.toLowerCase()!=='password'
+export function settingsError({name,password}) {
+ if(!name) return ['node','Enter a public name.']
+ if(!/^[a-zA-Z0-9][a-zA-Z0-9 ._-]{0,23}$/.test(name))
+   return ['node','Start the name with a letter or number. Use only letters, numbers, spaces, periods, underscores and hyphens.']
+ if(!password) return ['password','Enter an admin password.']
+ if(password.length>15) return ['password','Admin password is too long. Use at most 15 characters.']
+ if(!/^[!-~]+$/.test(password)) return ['password','Use printable ASCII characters without spaces.']
+ if(password.toLowerCase()==='password') return ['password','Choose a different password from the factory default.']
+ if(password.length<8) {
+   const remaining=8-password.length
+   return ['password','Password too short. Add '+remaining+' more character'+(remaining===1?'':'s')+'.']
+ }
+ return null
 }
 
 async function configure(query,{name,password,version,gpsControl,preserve,reconnect}) {
@@ -164,7 +174,7 @@ async function configure(query,{name,password,version,gpsControl,preserve,reconn
  }
  if(reconnect && !confirm('Apply setup to '+before.name+' (key '+before.key.slice(0,12)+'…)?'))
    throw Error('Setup canceled.')
- if(!validSettings(name,password)) throw Error('Check name and password.')
+ if(settingsError({name,password})) throw Error('Check name and password.')
  const target={name,region:'*',hash:'2',local:'240',flood:'47',replace:!matchesPolicy(before)}
  const commands=plan(before,target)
   if(target.replace){

@@ -145,10 +145,35 @@ with sync_playwright() as p:
             page.select_option('#mode','new')
             page.once('dialog',lambda dialog:dialog.accept())
         page.check('#match')
-        page.fill('#node','Oak Hill')
-        page.fill('#password','example.239')
-        assert page.is_disabled('#install')
-        page.fill('#again','example.239')
+        page.fill('#node','4631 repeater test')
+        page.fill('#password','1234567890123456')
+        assert '15 characters' in page.inner_text('#password-error')
+        page.fill('#password','abc123')
+        page.fill('#again','abc123')
+        assert page.is_disabled('#install') and page.is_disabled('#erase')
+        assert 'Add 2 more characters' in page.inner_text('#password-error')
+        assert page.get_attribute('#password','aria-invalid')=='true'
+        page.fill('#password','abc1234')
+        assert 'Add 1 more character.' in page.inner_text('#password-error')
+        page.fill('#password','abc12345')
+        assert 'do not match' in page.inner_text('#again-error')
+        assert page.is_disabled('#install') and page.is_disabled('#erase')
+        page.fill('#again','abc12345')
+        assert page.inner_text('#password-error')==''
+        assert page.is_enabled('#install')
+        if board=='rak_4631':
+            page.click('#dfu')
+            page.wait_for_selector('text=Look for the radio’s USB drive')
+            page.once('dialog',lambda dialog:dialog.accept())
+            page.evaluate('window.sendingEraser=true')
+            page.click('#erase')
+            page.wait_for_selector('text=Erase utility sent')
+            page.evaluate('window.sendingEraser=false')
+            assert page.evaluate('window.erased')>0
+            assert page.is_checked('#match') and page.is_enabled('#install')
+            assert page.input_value('#node')=='4631 repeater test'
+            assert page.input_value('#again')==page.input_value('#password')
+
         page.click('#install')
         page.wait_for_function("!document.querySelector('#change').disabled")
         if board=='rak_4631':
