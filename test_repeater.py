@@ -79,7 +79,32 @@ with sync_playwright() as p:
     page.on('console',lambda msg:print(msg.text[:110],flush=True) if msg.type=='error' else None)
     page.goto(url+'/?role=repeater')
     page.wait_for_selector('.board')
-    assert page.locator('.board').count()==len(json.loads(Path('repeaters.json').read_text()))
+    catalog=json.loads(Path('repeaters.json').read_text())
+    targets=page.evaluate("""() => {
+      const targets=[]
+      for (const card of document.querySelectorAll('.board')) {
+        card.click()
+        const variants=document.querySelector('#variant')
+        if (variants.options.length) targets.push(...Array.from(variants.options,o=>o.value))
+        else targets.push(card.value)
+        document.querySelector('#change').click()
+      }
+      return targets
+    }""")
+    assert sorted(targets)==sorted(catalog)
+    for search in ('4631','RAK 4631','rak4631','RAK13800','RAK15001'):
+        page.fill('#model',search)
+        assert page.locator('.board:visible').count()==1
+    page.click('.board:visible')
+    assert page.input_value('#variant')=='rak_4631_unified'
+    assert not page.is_visible('#variant')
+    page.click('#hardware-title')
+    assert page.locator('#variant option').count()==6
+    page.check('#match')
+    page.select_option('#variant','rak_4631_ethernet')
+    assert not page.is_checked('#match')
+    assert 'RAK13800' in page.inner_text('#change')
+    page.click('#change')
     assert not page.is_visible('#installation')
     page.fill('#model','SenseCAP Solar')
     assert page.locator('.board:visible').count()==1
@@ -110,6 +135,8 @@ with sync_playwright() as p:
       }
     }""")
     page.evaluate("window.writes=0")
+    downloads=[]
+    page.on('request',lambda r: downloads.append(r.url))
     for board in ['rak_4631','heltec_v3']:
         page.click('.board[value="'+board+'"]')
         assert not page.is_visible('#firmware')
@@ -124,6 +151,8 @@ with sync_playwright() as p:
         page.fill('#again','example.239')
         page.click('#install')
         page.wait_for_function("!document.querySelector('#change').disabled")
+        if board=='rak_4631':
+            assert any(url.endswith('/rak_4631_unified.zip') for url in downloads)
         print(board,page.inner_text('#status'),flush=True)
         assert page.is_visible('#done') and not page.is_visible('#pair')
         assert not page.input_value('#password')

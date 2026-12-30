@@ -109,3 +109,9 @@ No clock-setting or immediate advert command is issued.
 
 Run python3 test_repeater.py https://flasher.brandyapple.com for simulated
 USB tests. Physical flashing and RF behavior need separate validation.
+
+The repeater picker groups the 113 targets into 98 cards. Maintain the
+hardware groups in site/app.js when adding alternate builds. For RAK4631
+and RAK3401 the default is Unified with storage detection. Existing OTA
+installations should match their current target under Special hardware.
+See [Cascade’s RAK guidance](https://github.com/mikecarper/MeshCore/blob/86ece2b45326f9d4ad4e8ab76c5afd35473b3c37/docs/firmware_picker.md#rak3401-and-rak4631).

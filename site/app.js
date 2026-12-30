@@ -86,6 +86,7 @@ function controls() {
     document.querySelector('.roles').inert = busy
   }
   install.textContent = mode.value === 'new' ? 'Erase and flash' : 'Flash'
+  variant.disabled = busy
   firmware.disabled = busy || !release
   retry.disabled = busy
   mode.disabled = busy
@@ -94,13 +95,64 @@ function controls() {
   download.hidden = busy || esp()
 }
 
+// Keys identify physical radios. The first option is the normal installation.
+// Keep alternate artifact IDs for existing OTA installations and optional modules.
+const hardware = byId('hardware'), variant = byId('variant')
+const models = repeater ? {
+  rak_4631: {
+    rak_4631_unified:'Standard · automatic storage detection',
+    rak_4631_ethernet:'RAK13800 Ethernet',
+    rak_4631:'Legacy · internal storage only',
+    rak_4631_gps_power:'Legacy · GPS Power',
+    rak_4631_rak15001_slot_c:'Legacy · RAK15001 in slot C',
+    rak_4631_w25q16:'Legacy · wired W25Q16 flash'
+  },
+  rak_3401: {
+    rak_3401_unified:'Standard · automatic storage detection',
+    rak_3401:'Legacy · internal storage only',
+    rak_3401_rak13302_w25q16:'Legacy · RAK13302 with wired W25Q16 flash'
+  },
+  heltec_v4: {
+    heltec_v4:'Standard',
+    heltec_v4_r8:'R8',
+    heltec_v4_tft:'TFT display',
+    heltec_v4_r8_tft:'R8 with TFT display',
+    heltec_v4_expansionkit:'Expansion kit'
+  },
+  heltec_rc32:{heltec_rc32:'With display',heltec_rc32_without_display:'Without display'},
+  heltec_rc52:{heltec_rc52:'With display',heltec_rc52_without_display:'Without display'},
+  xiao_s3_wio:{xiao_s3_wio:'With GPS',xiao_s3_wio_nogps:'Without GPS'},
+  sensecapindicator_lora:{sensecapindicator_lora:'Standard',sensecapindicator_lora_n16r2:'N16R2'}
+} : {}
+const grouped = new Set(Object.values(models).flatMap(options => Object.keys(options)))
+
+function configureModel(id, name) {
+  const options = models[id]
+  hardware.hidden = !options
+  variant.replaceChildren()
+  if (!options) return select(id, name)
+  const rak = id.startsWith('rak_')
+  hardware.open = !rak
+  byId('hardware-title').textContent = rak ? 'Special hardware or existing installation' : 'Hardware version'
+  byId('variant-help').textContent = rak
+    ? 'For a new repeater, use Standard (Unified). ' + (id === 'rak_4631' ? 'Choose Ethernet only with a RAK13800. ' : '') + 'For an existing installation, match its current OTA target.'
+    : 'Check the hardware version on your radio before flashing.'
+  for (const [target, label] of Object.entries(options)) variant.add(new Option(label, target))
+  variant.onchange = () => {
+    const label = options[variant.value]
+    const title = rak && variant.selectedIndex === 0 ? name : name + ' · ' + label
+    select(variant.value, title, id)
+  }
+  variant.onchange()
+}
+
 function filter(search, list, results) {
   const normalize = text => text.toLowerCase().replace(/[^a-z0-9]/g, '')
   function update() {
     const terms = search.value.split(/\s+/).map(normalize)
     let count = 0
     for (const row of list.children) {
-      const text = normalize(row.textContent + row.title + row.value)
+      const text = normalize(row.textContent + row.title + row.value + (row.dataset.aliases || ""))
       row.hidden = !terms.every(term => text.includes(term))
       if (!row.hidden) count++
     }
@@ -128,11 +180,11 @@ function deviceImage(id) {
   return '/img/' + (boards[id].image || 'repeater.svg')
 }
 
-function select(id, name) {
+function select(id, name, model = id) {
   if (busy) return
   byId('picker').hidden = true
   byId('installation').hidden = change.hidden = false
-  change.querySelector('img').src = deviceImage(id)
+  change.querySelector('img').src = deviceImage(model)
   change.querySelector('span').textContent = name
   firmware.replaceChildren()
   for (const family of families) {
@@ -202,8 +254,12 @@ async function init() {
   }))
   if (repeater) boards = families[0].release.boards
   const order = new Intl.Collator('en', {numeric:true, sensitivity:'base'})
-  const devices = Object.entries(boards).filter(([id]) => families.some(family => supported(id, family))).map(([id, {name, maker}]) => ({
-    id, name, maker: maker === 'RAK WisBlock' ? 'RAK' : maker
+  const devices = Object.entries(boards).filter(([id]) => {
+    if (grouped.has(id) && !models[id]) return false
+    const targets = models[id] ? Object.keys(models[id]) : [id]
+    return targets.every(target => boards[target] && families.some(family => supported(target, family)))
+  }).map(([id, {name, maker}]) => ({
+    id, name: id === 'rak_3401' ? 'RAK3401' : name, maker: maker === 'RAK WisBlock' ? 'RAK' : maker
   }))
   if (!devices.length) throw Error('No installable packages')
   devices.sort((a,b) => order.compare(a.maker,b.maker) || order.compare(a.name,b.name))
@@ -216,7 +272,8 @@ async function init() {
     label.querySelector('img').src = deviceImage(id)
     label.querySelector('span').textContent = maker
     label.querySelector('b').textContent = name
-    label.addEventListener('click', () => select(id, name))
+    if (models[id]) label.dataset.aliases = Object.entries(models[id]).flat().join(' ')
+    label.addEventListener('click', () => configureModel(id, name))
     choices.append(label)
   }
   filter(byId('model'), choices, byId('count'))
