@@ -105,7 +105,9 @@ Review new targets before adding them. Cascade publishes the images.
 Regional setup runs after USB flashing, before the verified result.
 Recheck site/repeater.js against rdumesh.org/src/cascade.ts on policy changes.
 The update checkbox checks the radio and forwarding without changing settings.
-No clock-setting or immediate advert command is issued.
+After successful new setup the flasher requests one zero-hop advert.
+It never requests a flood or sets the clock directly. Missing GPS is informational.
+An update preserving existing settings sends no advert.
 
 Run python3 test_repeater.py https://flasher.brandyapple.com for simulated
 USB tests. Physical flashing and RF behavior need separate validation.
@@ -115,3 +117,8 @@ hardware groups in site/app.js when adding alternate builds. For RAK4631
 and RAK3401 the default is Unified with storage detection. Existing OTA
 installations should match their current target under Special hardware.
 See [Cascade’s RAK guidance](https://github.com/mikecarper/MeshCore/blob/86ece2b45326f9d4ad4e8ab76c5afd35473b3c37/docs/firmware_picker.md#rak3401-and-rak4631).
+
+For new setup, an empty public name becomes RDU- followed by the first
+eight uppercase hex characters of the key read after flashing. This is a
+display label. Use the full public key to identify a repeater. An explicit
+name overrides the suggestion. Preserve mode never renames a radio.

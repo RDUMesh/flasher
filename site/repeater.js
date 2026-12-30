@@ -148,8 +148,7 @@ export function matchesPolicy(snapshot){
 }
 
 export function settingsError({name,password}) {
- if(!name) return ['node','Enter a public name.']
- if(!/^[a-zA-Z0-9][a-zA-Z0-9 ._-]{0,23}$/.test(name))
+ if(name && !/^[a-zA-Z0-9][a-zA-Z0-9 ._-]{0,23}$/.test(name))
    return ['node','Start the name with a letter or number. Use only letters, numbers, spaces, periods, underscores and hyphens.']
  if(!password) return ['password','Enter an admin password.']
  if(password.length>15) return ['password','Admin password is too long. Use at most 15 characters.']
@@ -182,7 +181,7 @@ async function verifyRadio(query, preserve) {
  if (!matchesPreset(actual)) throw Error('Radio preset mismatch. Expected '+preset+' but received '+actual+'.')
 }
 
-async function configure(query,{name,password,version,gpsControl,gpsClock,preserve,reconnect}) {
+async function configure(query,{name,password,version,gpsControl,preserve,reconnect}) {
  const before=await snapshot(query)
  if(!before.version.includes(version)) throw Error('Unexpected firmware version.')
  if(preserve) {
@@ -193,6 +192,8 @@ async function configure(query,{name,password,version,gpsControl,gpsClock,preser
  }
  if(reconnect && !confirm('Apply setup to '+before.name+' (key '+before.key.slice(0,12)+'…)?'))
    throw Error('Setup canceled.')
+ // Read the post-boot identity: an erase can generate a new key.
+ if(!name) name='RDU-'+before.key.slice(0,8).toUpperCase()
  if(settingsError({name,password})) throw Error('Check name and password.')
  const target={name,region:'*',hash:'2',local:'240',flood:'47',replace:!matchesPolicy(before)}
  const commands=plan(before,target)
@@ -240,7 +241,14 @@ async function configure(query,{name,password,version,gpsControl,gpsClock,preser
      await query('gps advert none',/^ok$/i)
      await query('gps advert',/^>\s*none$/i)
      after.gps='Position advertising off.'
-     if(gpsClock) Object.assign(after,await configureClock(query))
+     Object.assign(after,await configureClock(query))
+   }
+   // Cascade queues the packet after replying. Never retry or fall back to a flood.
+   try {
+     await query('advert.zerohop',/^OK - zerohop advert sent$/i)
+     after.announcement='Zero-hop announcement queued for nearby companions.'
+   } catch {
+     after.announcement='Could not confirm the zero-hop announcement.'
    }
    return after
 }
@@ -250,20 +258,20 @@ async function configure(query,{name,password,version,gpsControl,gpsClock,preser
 export async function configureClock(query) {
  const missing = /can't find GPS|GPS unavailable|GPS provider not found/i
  const clock = /^(?:>\s*)?clock(?:[, ]|$)/i
- const warning = reason => ({clockWarning:true,gps:'Position advertising off. '+reason})
+ const note = clockNote => ({clockNote})
  try {
    let state=await query('get gps',/^(.+)$/)
-   if(missing.test(state)) return warning('GPS unavailable.')
+   if(missing.test(state)) return note('No GPS clock detected.')
    if(!clock.test(state)){
      const reply=await query('set gps clock',/^(.+)$/)
-     if(missing.test(reply)) return warning('GPS unavailable.')
-     if(/paused/i.test(reply)) return warning('GPS is paused by the serial bridge.')
-     if(/could not be saved/i.test(reply)) return warning('GPS clock mode could not be saved.')
+     if(missing.test(reply)) return note('No GPS clock detected.')
+     if(/paused/i.test(reply)) return note('GPS is paused by the serial bridge.')
+     if(/could not be saved/i.test(reply)) return note('GPS clock mode could not be saved.')
      state=await query('get gps',/^(.+)$/)
    }
    if(clock.test(state)) return {gps:'Position advertising off. GPS clock mode verified.'}
-   return warning('The radio did not confirm GPS clock mode.')
+   return note('No GPS clock detected.')
  } catch {
-   return warning('Could not read GPS clock mode over USB.')
+   return note('Could not read GPS clock mode over USB.')
  }
 }

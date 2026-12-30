@@ -67,14 +67,14 @@
 <legend>Repeater settings</legend>
 <label id="keep-label"><input type="checkbox" id="keep">Update an existing Cascade repeater and keep its settings</label>
 <div id="credentials">
-<label>Public name<input aria-describedby="node-error" id="node" maxlength="24" autocomplete="off" placeholder="Oak Hill"></label>
+<label>Public name (optional)<input aria-describedby="name-help node-error" id="node" maxlength="24" autocomplete="off" placeholder="Automatic"></label>
+<div id="name-help">Leave blank to use RDU- plus the first eight characters of the public key, e.g. <code>RDU-3A7F92BC</code>.</div>
 <div class="field-error" role="status" id="node-error"></div>
 <label>Admin password<input type="password" aria-describedby="password-error hint" id="password" autocomplete="new-password"></label>
 <div class="field-error" role="status" id="password-error"></div>
 <p id="hint"></p>
 <label>Confirm password<input type="password" aria-describedby="again-error" id="again" autocomplete="new-password"></label>
 <div class="field-error" role="status" id="again-error"></div>
-<label id="gps-option" hidden><input type="checkbox" id="gps-installed">GPS module installed · use for clock only</label>
 <p>Setup replaces the name, admin password, regional settings and flood rules. Keep the radio connected until verified.</p>
 </div></fieldset>
 <label id="confirm"><input type="checkbox" id="match"><span></span></label>
@@ -88,9 +88,9 @@
 <details id="defaults"><summary>Firmware defaults</summary>
 <p>Both builds apply the US preset (910.525 MHz, 62.5 kHz, SF7, CR 4/5), <b>us-nc</b> scope and two-byte path hashes on startup. Saved channels take precedence over the starter channels. Back up before switching firmware. Flashing without erasing leaves stored data in place, but compatibility between firmware families is untested.</p></details>
 </section>
-<section id="done" hidden><h2>03 &nbsp; Repeater verified</h2><p id="result"></p><p id="gps-result" hidden></p><b>Public key</b><p id="key"></p></section>
+<section id="done" hidden><h2>03 &nbsp; Repeater verified</h2><p id="result"></p><p id="gps-result" hidden></p><p id="announcement" hidden></p><b>Public key</b><p id="key"></p></section>
 <section id="pair" hidden><h2>03 &nbsp; Pair your phone</h2>
 <p>Open MeshCore, connect to your radio and choose a name. Open <b>#test</b> and send <code>/test</code>. <a href="https://meshomatic.net" target="_blank" rel="noopener">MeshOMatic ↗</a> should reply within a minute. Say hello in <b>#rdumesh</b>.</p>
 </section>
 <footer><a href="/img/upstream/LICENSE.txt" target="_blank" rel="noopener">Device artwork</a> · RDUMesh community firmware · <a href="https://github.com/RDUMesh/flasher" target="_blank" rel="noopener">Source ↗</a> · <a href="https://meshcore.io/" target="_blank" rel="noopener">MeshCore ↗</a></footer>
-</main><script type="module" src="/app.js?v=gps4"></script></html>
+</main><script type="module" src="/app.js?v=names6"></script></html>

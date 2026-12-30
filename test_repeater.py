@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 mock = """
 window.commands=[]
 window.radioName=''
-window.identity='a'
+window.identity='3a7f92bc'
 window.local='120'
 window.regions={us:'us F','us-southeast':'us-southeast F','us-nc':'us-nc F',rdu:'rdu F'}
 window.rules=['1 type=grp_txt hops=all channel=public in=none stop']
@@ -18,9 +18,9 @@ Object.defineProperty(navigator,'serial',{value:{requestPort:async()=>{
  writable:new WritableStream({write(bytes){
  const query=new TextDecoder().decode(bytes).trim()
  commands.push(query)
- const replies={'get radio':'> '+(window.radioValue||'910.5250244,62.500,7,5'),'get repeat':'> on','gps advert none':'ok','gps advert':'> none',
- 'set gps clock':'OK - GPS clock (saved)','get gps':'clock, powered','get password':'> '+window.secret,'ver':'VERSION_PLACEHOLDER (Build: test)','get role':'> repeater',
-  'get public.key':'> '+identity.repeat(64),'get name':'> '+window.radioName,'region default':'default scope is '+(window.defaultRegion||'*'),
+ const replies={'advert.zerohop':'OK - zerohop advert sent','get radio':'> '+(window.radioValue||'910.5250244,62.500,7,5'),'get repeat':'> on','gps advert none':'ok','gps advert':'> none',
+ 'set gps clock':'OK - GPS clock (saved)','get gps':window.gpsState||'off, unpowered','get password':'> '+window.secret,'ver':'VERSION_PLACEHOLDER (Build: test)','get role':'> repeater',
+  'get public.key':'> '+identity.repeat(8),'get name':'> '+window.radioName,'region default':'default scope is '+(window.defaultRegion||'*'),
   'region get *':window.wildcard||'* except-text','get path.hash.mode':'> 2','get advert.interval':'> '+local,
   'get flood.advert.interval':'> 47','get flood.rule':'> '+(rules.map((_,i)=>(i+1)+'=rule').join(' ')||'off')}
  for(const [key,val] of Object.entries(regions))replies['region get '+key]=val
@@ -55,6 +55,7 @@ Object.defineProperty(navigator,'serial',{value:{requestPort:async()=>{
   replies[query]='OK'
  }
  if(query==='region save')replies[query]='OK'
+ if(query==='set gps clock' && !window.rejectCommand)window.gpsState='clock, powered'
  if(query===window.rejectCommand)replies[query]='Err - rejected'
 
  if(window.drop && query==='get name'){queue.close();return}
@@ -146,7 +147,9 @@ with sync_playwright() as p:
             page.select_option('#mode','new')
             page.once('dialog',lambda dialog:dialog.accept())
         page.check('#match')
-        page.fill('#node','4631 repeater test')
+        page.fill('#node','bad/name')
+        assert 'Start the name' in page.inner_text('#node-error')
+        page.fill('#node','' if board=='rak_4631' else 'Oak Hill')
         page.fill('#password','1234567890123456')
         assert '15 characters' in page.inner_text('#password-error')
         page.fill('#password','abc123')
@@ -163,7 +166,7 @@ with sync_playwright() as p:
         assert page.inner_text('#password-error')==''
         assert page.is_enabled('#install')
         if board=='rak_4631':
-            assert page.is_visible('#gps-option') and not page.is_checked('#gps-installed')
+            assert not page.locator('#gps-option').count()
             page.evaluate("window.rejectCommand='set gps clock'")
             page.click('#dfu')
             page.wait_for_selector('text=Look for the radio’s USB drive')
@@ -174,29 +177,35 @@ with sync_playwright() as p:
             page.evaluate('window.sendingEraser=false')
             assert page.evaluate('window.erased')>0
             assert page.is_checked('#match') and page.is_enabled('#install')
-            assert page.input_value('#node')=='4631 repeater test'
+            assert not page.input_value('#node')
             assert page.input_value('#again')==page.input_value('#password')
 
+        page.evaluate('window.commands=[]')
         page.click('#install')
         page.wait_for_function("!document.querySelector('#change').disabled")
         if board=='rak_4631':
             assert any(url.endswith('/rak_4631_unified.zip') for url in downloads)
             commands=page.evaluate('commands')
             assert 'gps advert none' in commands and 'gps advert' in commands
-            assert 'set gps clock' not in commands and 'get gps' not in commands
+            assert 'set gps clock' in commands and 'get gps' in commands
+            assert page.inner_text('#status')=='Setup complete. No GPS clock detected.'
+            assert not page.is_visible('#resume')
             assert page.inner_text('#gps-result')=='Position advertising off.'
             page.evaluate('window.rejectCommand=null')
-        print(board,page.inner_text('#status'),flush=True)
+        name='RDU-3A7F92BC' if board=='rak_4631' else 'Oak Hill'
+        assert page.evaluate('radioName')==name
+        assert page.inner_text('#result').startswith(name+' ·')
+        assert page.evaluate('commands').index('set name '+name)<page.evaluate('commands').index('advert.zerohop')
+        print(board,name,page.inner_text('#status'),flush=True)
         assert page.is_visible('#done') and not page.is_visible('#pair')
+        assert page.evaluate('commands').count('advert.zerohop')==1
+        assert page.evaluate('commands.at(-1)')=='advert.zerohop'
+        assert 'Zero-hop announcement queued' in page.inner_text('#announcement')
         assert not page.input_value('#password')
         assert not set(page.evaluate('commands')).intersection(['advert','clock sync','gps sync'])
         page.click('#change')
     assert not any(c.startswith('set radio ') for c in page.evaluate('commands'))
     page.click('.board[value="rak_4631"]')
-    page.check('#gps-installed')
-    page.click('#change')
-    page.click('.board[value="rak_4631"]')
-    assert not page.is_checked('#gps-installed')
     page.check('#keep')
     page.check('#match')
     page.evaluate("window.commands=[];window.rejectCommand='get role'")
@@ -212,5 +221,6 @@ with sync_playwright() as p:
     page.evaluate("window.radioValue='910.525,62.5,7,5'")
     page.click('#resume')
     page.wait_for_selector('#done')
-    assert not any(c.startswith(('set ','password ','del ')) for c in page.evaluate('commands'))
+    assert not any(c.startswith(('set ','password ','del ','advert')) for c in page.evaluate('commands'))
+    assert page.evaluate('radioName')=='Oak Hill'
     print('Wrong role, retry and preservation passed')

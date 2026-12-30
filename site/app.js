@@ -35,12 +35,10 @@ function clearSetup() {
   done.hidden = resume.hidden = true
   byId('password').value = byId('again').value = ''
   keep.checked = false
-  byId('gps-installed').checked = false
 }
 function settings() {
   return {name:byId('node').value.trim(), password:byId('password').value,
     preserve:keep.checked, gpsControl:boards[selected].gpsControl,
-    gpsClock:byId('gps-option').hidden || byId('gps-installed').checked,
     version:release.version.slice('repeater-'.length)}
 }
 function ready() {
@@ -225,7 +223,6 @@ function chooseFirmware(id, name) {
   selected = id
   if (repeater) {
     clearSetup()
-    byId('gps-option').hidden = !boards[id].gpsControl || !/^rak_(3401|4631)(_|$)/.test(id)
     byId('provision').hidden = false
     byId('version').textContent = 'KeyMind Cascade ' + release.version.split('-')[1] + ' · Repeater'
     byId('validation').textContent = 'Experimental · Hardware testing pending.'
@@ -254,7 +251,7 @@ function chooseFirmware(id, name) {
 }
 
 async function init() {
-  if (repeater) provisioning = await import('./repeater.js?v=4')
+  if (repeater) provisioning = await import('./repeater.js?v=6')
   else boards = await (await fetchFile('/boards.json')).json()
   await Promise.allSettled(families.map(async family => {
     const data = await (await fetchFile(family.path)).json()
@@ -329,9 +326,11 @@ async function finish(port, reconnect = false) {
     byId('result').textContent = result.name + (keep.checked ? ' · Existing settings preserved. Radio preset and forwarding verified.' : ' · RDUMesh settings and admin password verified.')
     byId('gps-result').hidden = !result.gps
     byId('gps-result').textContent = result.gps || ''
+    byId('announcement').hidden = !result.announcement
+    byId('announcement').textContent = result.announcement || ''
     byId('key').textContent = result.key
     byId('password').value = byId('again').value = ''
-    status.textContent = result.clockWarning ? 'Repeater verified. GPS clock mode unconfirmed.' : 'Setup complete.'
+    status.textContent = result.clockNote ? 'Setup complete. '+result.clockNote : 'Setup complete.'
     done.hidden = false
     done.scrollIntoView({block:'nearest'})
   } catch (error) {
