@@ -115,3 +115,12 @@ after a flash.
 
 Run python3 test_usb.py https://flasher.brandyapple.com for simulated serial
 checks and test_site.py with and without --cascade for the handoff matrix.
+
+### Browser client source
+
+The USB page adapts the [upstream Vue test client](https://github.com/meshcore-dev/meshcore.js/blob/af77cb02e7e089ec0ac9258a069a8fa2457b2255/index.html).
+The browser modules in site/usb/meshcore are unmodified files from that
+commit (1.15.1, MIT). Vue 3.5.22 is served locally with its license.
+Keep the RDUMesh CSS, in-page results, slot selection and editable values
+when refreshing the template. Exclude sample payload actions and private
+key controls. Run test_usb.py against the preview and deployed page.

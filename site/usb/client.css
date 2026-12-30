@@ -1,0 +1,24 @@
+*{box-sizing:border-box}
+body{background:#f6f7f5;color:#162f33;font:16px/1.55 system-ui,sans-serif;margin:0}
+#app{max-width:1120px;width:94%;margin:24px auto}
+.flex{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.flex>*{min-width:0}
+.mr-auto{margin-right:auto}
+.bg-gray-50{background:white;border:1px solid #d8e0dd;border-radius:14px}
+.space-y-2>*+*{margin-top:14px}
+.font-bold{font-size:1.35rem;font-weight:750;letter-spacing:-.04em}
+.font-semibold{font-weight:700}
+.text-sm{font-size:.85rem;color:#476460}
+.p-3,.p-2,.divide-y>div{padding:16px}
+.border-b,.divide-y>div:not(:last-child){border-bottom:1px solid #d8e0dd}
+.w-full,.flex>.bg-gray-50{flex:1 1 360px;overflow-wrap:anywhere}
+a,.cursor-pointer{color:#9c164e;font-weight:650;cursor:pointer}
+.cursor-pointer:hover{text-decoration:underline}
+button,input{font:inherit;padding:8px 12px;border:1px solid #b9ceca;border-radius:9px;color:inherit;background:white;margin:3px 0}
+button{cursor:pointer;font-weight:600;font-size:.92rem}
+button:hover{background:#fbeaf0;border-color:#9c164e}
+#app>div:nth-child(2) button:first-child{background:#9c164e;color:white}
+button:disabled{opacity:.55}
+[role=log]{max-height:28vh;overflow:auto;overflow-wrap:anywhere}
+[role=log]>div+div{border-top:1px solid #e6edeb;margin-top:6px;padding-top:6px}
+@media(max-width:760px){.hidden{display:none}.font-bold{font-size:1.1rem}.p-3{padding:12px}}
