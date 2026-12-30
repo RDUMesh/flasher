@@ -79,3 +79,5 @@ The image workflow verifies each standalone package before publishing the contai
 ## Link preview
 
 The [SenseCAP MeshTracker X1 product photo](https://files.seeedstudio.com/wiki/SenseCAP/MeshTrackerX1/EasyTakingBazzar.jpg) in the link preview is from [Seeed Studio](https://wiki.seeedstudio.com/meshtracker_x1_intro/).
+
+CI runs `python3 sitemap.py` after metadata assembly. Only canonical pages belong in the sitemap. Device and role query strings share the homepage.
