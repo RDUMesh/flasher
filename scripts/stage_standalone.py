@@ -61,7 +61,6 @@ def stage(path, dest):
         app = (path/'check'/(key+'.bin')).read_bytes()
         if b'neither SX1262 nor LR1121 answered' not in app:
             raise ValueError('Review Pager detection before staging')
-        info['radios'] = {'sx1262':'SX1262 · 915 MHz', 'lr1121':'LR1121 · 915 MHz'}
     if parent:
         info.update(parent=parent,accessory=name)
     help_text = reason + ' After restart, open #test and send /test or reply to a local message.'
