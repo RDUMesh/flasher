@@ -251,7 +251,7 @@ function chooseFirmware(id, name) {
 }
 
 async function init() {
-  if (repeater) provisioning = await import('./repeater.js?v=2')
+  if (repeater) provisioning = await import('./repeater.js?v=3')
   else boards = await (await fetchFile('/boards.json')).json()
   await Promise.allSettled(families.map(async family => {
     const data = await (await fetchFile(family.path)).json()

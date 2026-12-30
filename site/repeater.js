@@ -162,14 +162,33 @@ export function settingsError({name,password}) {
  return null
 }
 
+const preset = '910.525,62.5,7,5'
+
+// Cascade stores frequency as a float. Its CLI can print 910.5250244 MHz.
+export function matchesPreset(value) {
+ const fields = value.split(',')
+ if (fields.length !== 4 || !fields.every(field => /^\d+(?:\.\d+)?$/.test(field.trim()))) return false
+ const [frequency, bandwidth, sf, cr] = fields.map(Number)
+ return Math.fround(frequency) === Math.fround(910.525) && bandwidth === 62.5 && sf === 7 && cr === 5
+}
+
+async function verifyRadio(query, preserve) {
+ const read = () => query('get radio', /^>\s*([0-9., ]+)$/)
+ let actual = await read()
+ if (!preserve && !matchesPreset(actual)) {
+   await query('set radio '+preset,/^OK/i)
+   actual = await read()
+ }
+ if (!matchesPreset(actual)) throw Error('Radio preset mismatch. Expected '+preset+' but received '+actual+'.')
+}
+
 async function configure(query,{name,password,version,gpsControl,preserve,reconnect}) {
  const before=await snapshot(query)
  if(!before.version.includes(version)) throw Error('Unexpected firmware version.')
- const radio=async()=> (await query('get radio',/^>\s*(.+)$/)).split(',').map(Number).join(',')
- const preset='910.525,62.5,7,5'
  if(preserve) {
-   if(await radio()!==preset || await query('get repeat',/^>\s*(.+)$/)!=='on')
-     throw Error('Existing radio settings or forwarding differ from RDU. No settings changed.')
+   await verifyRadio(query,true)
+   if(await query('get repeat',/^>\s*(.+)$/)!=='on')
+     throw Error('Forwarding is off. No settings changed.')
    return before
  }
  if(reconnect && !confirm('Apply setup to '+before.name+' (key '+before.key.slice(0,12)+'…)?'))
@@ -183,7 +202,6 @@ async function configure(query,{name,password,version,gpsControl,preserve,reconn
    await query('get flood.rule.5',/^(?:>\s*5\s+.+|set fr\.5 .+|Err - empty filter slot)$/i)
   }
 
-  try{
    const echoed=await query('password '+password,/^password now: (.+)$/)
    if(echoed!==password || await query('get password',/^>\s*(.+)$/)!==password)
      throw Error('Admin password verification failed.')
@@ -215,8 +233,7 @@ async function configure(query,{name,password,version,gpsControl,preserve,reconn
    }
    else if(after.filters!==before.filters||JSON.stringify(after.rules)!==JSON.stringify(before.rules)||
     after.wildcard!==before.wildcard)throw Error('Check the forwarding policy manually.')
-   if(await radio()!==preset) await query('set radio '+preset,/^OK/i)
-   if(await radio()!==preset) throw Error('Radio preset mismatch.')
+   await verifyRadio(query,false)
    if(await query('get repeat',/^>\s*(.+)$/)!=='on') await query('set repeat on',/^OK/i)
    await query('get repeat',/^>\s*on$/)
    if(gpsControl){
@@ -229,7 +246,4 @@ async function configure(query,{name,password,version,gpsControl,preserve,reconn
      }
    }
    return after
-  }catch(error){
-   throw Error('Setup incomplete. '+error.message)
-  }
 }

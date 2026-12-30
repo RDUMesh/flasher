@@ -18,7 +18,7 @@ Object.defineProperty(navigator,'serial',{value:{requestPort:async()=>{
  writable:new WritableStream({write(bytes){
  const query=new TextDecoder().decode(bytes).trim()
  commands.push(query)
- const replies={'get radio':'> 910.525,62.500,7,5','get repeat':'> on','gps advert none':'ok','gps advert':'> none',
+ const replies={'get radio':'> '+(window.radioValue||'910.5250244,62.500,7,5'),'get repeat':'> on','gps advert none':'ok','gps advert':'> none',
  'set gps clock':'OK - GPS clock (saved)','get gps':'clock, powered','get password':'> '+window.secret,'ver':'VERSION_PLACEHOLDER (Build: test)','get role':'> repeater',
   'get public.key':'> '+identity.repeat(64),'get name':'> '+window.radioName,'region default':'default scope is '+(window.defaultRegion||'*'),
   'region get *':window.wildcard||'* except-text','get path.hash.mode':'> 2','get advert.interval':'> '+local,
@@ -28,6 +28,7 @@ Object.defineProperty(navigator,'serial',{value:{requestPort:async()=>{
   regions['us-east']='us-east (us) F'
   replies[query]='OK - (flood allowed)'
  }
+ if(query.startsWith('set radio '))replies[query]='OK'
  if(query.startsWith('password ')){window.secret=query.slice(9);replies[query]='password now: '+secret}
  if(query.startsWith('set name ')){window.radioName=query.slice(9);replies[query]='OK'}
  if(query==='get flood.rule.5'&&rules.length<5)replies[query]='Err - empty filter slot'
@@ -183,6 +184,7 @@ with sync_playwright() as p:
         assert not page.input_value('#password')
         assert not set(page.evaluate('commands')).intersection(['advert','clock sync','gps sync'])
         page.click('#change')
+    assert not any(c.startswith('set radio ') for c in page.evaluate('commands'))
     page.click('.board[value="rak_4631"]')
     page.check('#keep')
     page.check('#match')
@@ -191,7 +193,12 @@ with sync_playwright() as p:
     page.wait_for_selector('#resume')
     assert not page.is_visible('#done')
     assert page.evaluate('commands')==['ver','get role']
-    page.evaluate("window.rejectCommand=null")
+    page.evaluate("window.rejectCommand=null;window.radioValue='910.5250244,62.5,7,6'")
+    page.click('#resume')
+    page.wait_for_function("document.querySelector('#status').textContent.includes('Radio preset mismatch')")
+    text=page.inner_text('#status')
+    assert text.count('Setup incomplete.')==1 and '7,6' in text
+    page.evaluate("window.radioValue='910.525,62.5,7,5'")
     page.click('#resume')
     page.wait_for_selector('#done')
     assert not any(c.startswith(('set ','password ','del ')) for c in page.evaluate('commands'))
