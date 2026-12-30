@@ -1,0 +1,108 @@
+name: Cascade releases
+on:
+  schedule:
+    - cron: '47 9 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main, cascade-picker]
+    paths: ['scripts/**', 'patches/**', 'site/boards.json', '.github/workflows/cascade.yml']
+permissions:
+  contents: read
+concurrency: cascade-releases
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.find.outputs.tag }}
+      commit: ${{ steps.find.outputs.commit }}
+      targets: ${{ steps.find.outputs.targets }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api 'repos/mikecarper/MeshCore/releases?per_page=100' > releases.json
+          gh api 'repos/RDUMesh/flasher/releases?per_page=100' > ours.json
+          tag=$(python3 scripts/cascade_next.py)
+          if [ -z "$tag" ]; then echo "Already up to date"; exit 0; fi
+          sha=$(gh api "repos/mikecarper/MeshCore/commits/$tag" --jq .sha)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "commit=$sha" >> "$GITHUB_OUTPUT"
+          echo "targets=$(jq -c 'keys' site/boards.json)" >> "$GITHUB_OUTPUT"
+  build:
+    needs: check
+    if: needs.check.outputs.tag != ''
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        board: ${{ fromJSON(needs.check.outputs.targets) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: mikecarper/MeshCore
+          ref: ${{ needs.check.outputs.commit }}
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - env:
+          BOARD: ${{ matrix.board }}
+          TAG: ${{ needs.check.outputs.tag }}
+        run: |
+          set -euo pipefail
+          pip install platformio
+          target="$(jq -er --arg b "$BOARD" '.[$b][2]' site/boards.json)_companion_radio_full"
+          cd upstream
+          case "$BOARD" in
+            pocket_ranger)
+              git apply ../patches/cascade-ranger.patch
+              target=RAK_4631_companion_radio_full ;;
+            heltec_v4) target=heltec_v4_2_v4_3_companion_radio_full_femon ;;
+            heltec_t096) target=Heltec_t096_companion_radio_full_femon ;;
+          esac
+          python3 ../scripts/cascade.py
+          FIRMWARE_VERSION="${TAG%%-*}-rdu" bash build.sh build-firmware "$target" --radio-preset target --profile cascade
+          mkdir ../packages
+          if [[ "$BOARD" == heltec_v4 ]]; then
+            cp out/"$target"-*-merged.bin "../packages/$BOARD-merged.bin"
+            cp ".pio/build/$target/firmware.bin" "../packages/$BOARD.bin"
+          else
+            for ext in zip uf2; do cp out/"$target"-*."$ext" "../packages/$BOARD.$ext"; done
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.board }}
+          path: packages/
+          if-no-files-found: error
+  verify:
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check.outputs.tag }}
+          UPSTREAM: ${{ needs.check.outputs.commit }}
+        run: |
+          python3 scripts/package.py "cascade-$TAG" "$UPSTREAM"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cascade-verified
+          path: out/

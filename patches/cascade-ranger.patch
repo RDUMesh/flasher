@@ -1,0 +1,292 @@
+diff --git a/examples/companion_radio/MyMesh.h b/examples/companion_radio/MyMesh.h
+index 73b50fb..9269e48 100644
+--- a/examples/companion_radio/MyMesh.h
++++ b/examples/companion_radio/MyMesh.h
+@@ -385,6 +385,20 @@ public:
+ #endif
+ 
+   void loop();
++  void rangerAdvert(bool flood) {
++    auto pkt = _prefs.advert_loc_policy == ADVERT_LOC_NONE
++      ? createSelfAdvert(_prefs.node_name)
++      : createSelfAdvert(_prefs.node_name, sensors.node_lat, sensors.node_lon);
++    if (!pkt) return;
++    if (flood) {
++      TransportKey scope;
++      memcpy(scope.key, _prefs.default_scope_key, sizeof(scope.key));
++      sendFloodScoped(scope, pkt, 0);
++    } else {
++      sendZeroHop(pkt);
++    }
++  }
++
+   #if COMPANION_FEATURE_NOTIFICATIONS
+   uint8_t capabilities() const override;
+   bool gpioAvailable(uint8_t pin) const override;
+diff --git a/examples/companion_radio/ui-new/UITask.cpp b/examples/companion_radio/ui-new/UITask.cpp
+index 515d220..8e0d5d2 100644
+--- a/examples/companion_radio/ui-new/UITask.cpp
++++ b/examples/companion_radio/ui-new/UITask.cpp
+@@ -2612,7 +2612,8 @@ void UITask::begin(DisplayDriver* display, SensorManager* sensors, CompanionNode
+ 
+ #if defined(PIN_USER_BTN)
+   user_btn.beginForCompanion();
+-  user_btn.enableQuadrupleClick();
++  pinMode(PIN_LED1, OUTPUT);
++  digitalWrite(PIN_LED1, LOW);
+ #endif
+ #if UI_HAS_JOYSTICK
+   back_btn.enableQuadrupleClick();
+@@ -3133,42 +3134,16 @@ void UITask::loop() {
+ #elif defined(PIN_USER_BTN)
+   int ev = mesh::ui::rotaryOwnsButtonPin(PIN_USER_BTN)
+       ? BUTTON_EVENT_NONE : user_btn.checkForCompanion();
+-  #ifdef UI_HAS_NAV_INPUT
+-  if (ev == BUTTON_EVENT_CLICK) {
+-    c = checkDisplayOn(KEY_ENTER);
+-  } else if (ev == BUTTON_EVENT_LONG_PRESS) {
+-    if (_display == NULL) {
+-      c = handleLongPress(KEY_ENTER);
+-    } else {
+-#if COMPANION_FEATURE_READER || COMPANION_FEATURE_BOOKS
+-      if (isReaderActive() || (curr == home && static_cast<HomeScreen*>(home)->isReaderEntryPage()))
+-        c = handleLongPress(KEY_ENTER);
+-      else
+-#endif
+-      display.dismiss();
+-    }
+-  } else if (ev == BUTTON_EVENT_DOUBLE_CLICK) {
+-    c = handleDoubleClick(KEY_SELECT);
+-  } else if (ev == BUTTON_EVENT_TRIPLE_CLICK || ev == BUTTON_EVENT_QUADRUPLE_CLICK) {
+-    c = handleMultiClick(KEY_SELECT, ev == BUTTON_EVENT_QUADRUPLE_CLICK);
+-  }
+-  #else
+-  if (ev == BUTTON_EVENT_CLICK) {
+-    c = checkDisplayOn(KEY_NEXT);
+-  } else if (ev == BUTTON_EVENT_LONG_PRESS) {
+-    c = (_display != NULL && !_display->isOn())
+-        ? checkDisplayOn(KEY_ENTER)
+-        : handleLongPress(KEY_ENTER);
+-  } else if (ev == BUTTON_EVENT_DOUBLE_CLICK) {
+-    c = (_display != NULL && !_display->isOn())
+-        ? checkDisplayOn(KEY_ENTER)
+-        : handleDoubleClick(KEY_PREV);
+-  } else if (ev == BUTTON_EVENT_TRIPLE_CLICK || ev == BUTTON_EVENT_QUADRUPLE_CLICK) {
+-    c = (_display != NULL && !_display->isOn())
+-        ? checkDisplayOn(KEY_ENTER)
+-        : handleMultiClick(KEY_SELECT, ev == BUTTON_EVENT_QUADRUPLE_CLICK);
+-  }
+-  #endif
++  static uint32_t feedback;
++  switch (ev) {
++    case BUTTON_EVENT_CLICK: the_mesh.rangerAdvert(false); break;
++    case BUTTON_EVENT_DOUBLE_CLICK: the_mesh.rangerAdvert(true); break;
++    case BUTTON_EVENT_LONG_PRESS: toggleBuzzer(); break;
++    case BUTTON_EVENT_TRIPLE_CLICK: if (sensors.isGPSDetected()) toggleGPS(); break;
++  }
++  if (ev != BUTTON_EVENT_NONE) feedback = millis() + 180;
++  if (feedback && (int32_t)(millis() - feedback) >= 0) feedback = 0;
++  digitalWrite(PIN_LED1, user_btn.isPressed() || feedback);
+ #endif
+ #if MESH_CUSTOM_PERIPHERALS
+   auto* custom_rotary = mesh::ui::customRotaryInput();
+diff --git a/variants/rak4631/RAK4631Board.cpp b/variants/rak4631/RAK4631Board.cpp
+index be42914..a4f5b4c 100644
+--- a/variants/rak4631/RAK4631Board.cpp
++++ b/variants/rak4631/RAK4631Board.cpp
+@@ -83,6 +83,8 @@ void RAK4631Board::begin() {
+   // initializer selects the SDK API if SoftDevice is already running and
+   // the register otherwise, including Companion's pre-Bluetooth startup.
+   NRF52BoardDCDC::begin();
++  pinMode(36, OUTPUT);
++  digitalWrite(36, LOW);
+   pinMode(PIN_VBAT_READ, INPUT);
+ #ifdef PIN_USER_BTN
+   pinMode(PIN_USER_BTN, INPUT_PULLUP);
+diff --git a/variants/rak4631/RAK4631Board.h b/variants/rak4631/RAK4631Board.h
+index 7aa752f..a85b628 100644
+--- a/variants/rak4631/RAK4631Board.h
++++ b/variants/rak4631/RAK4631Board.h
+@@ -15,7 +15,7 @@ protected:
+ #endif
+ 
+ public:
+-  RAK4631Board() : NRF52Board("RAK4631_OTA") {}
++  RAK4631Board() : NRF52Board("Pocket-Ranger") {}
+   void begin();
+   void shutdownPeripherals() override;
+ 
+diff --git a/variants/rak4631/platformio.ini b/variants/rak4631/platformio.ini
+index fd933ae..b0e4609 100644
+--- a/variants/rak4631/platformio.ini
++++ b/variants/rak4631/platformio.ini
+@@ -22,7 +22,7 @@ build_flags = ${nrf52_base.build_flags}
+   -D LORA_TX_POWER=22
+   -D SX126X_CURRENT_LIMIT=140
+   -D SX126X_RX_BOOSTED_GAIN=1
+-  -D ENV_INCLUDE_RAK12035=1
++  -D ENV_INCLUDE_RAK12035=0
+   -D ENABLE_OTA=1                        ; LoRa OTA on every RAK4631 role (single-slot, bootloader-applied)
+   -D OTA_FLASH_STORE=1                   ; stage the received .mota in flash (survives reboot into the bootloader)
+   -D OTA_FOLDER_SERIAL                   ; `ota folder on` relays a host folder of .mota over the USB console (no extra HW)
+@@ -456,8 +456,9 @@ lib_deps =
+ [rak4631_companion_usb_flags]
+ build_flags =
+   -I examples/companion_radio/ui-new
+-  -D PIN_USER_BTN=9
+-  -D PIN_USER_BTN_ANA=31
++  -D PIN_USER_BTN=33
++  -D PIN_BUZZER=21
++  -D DISABLE_BLE_LED
+   -D DISPLAY_CLASS=SSD1306Display
+   -D MAX_CONTACTS=350
+   -D MAX_GROUP_CHANNELS=40
+@@ -493,7 +494,6 @@ build_flags =
+   -D MOTA_MANUAL_COMPANION_SLOTS=1
+   -D MESH_NRF52_FIXED_BLE_INTERVAL=1 ; leave space for the A/B OTA journal
+   ; RAK13800 Ethernet is infrastructure-only.
+-  ${nrf52_rak15002_sd_store.build_flags}
+   -D MESHCORE_REQUIRES_COMPANION_RADIO_FULL=1
+   ; Companion repeat has no infrastructure battery or daylight policy.
+   -D MESH_ENABLE_BATTERY_FORWARDING=0
+@@ -512,7 +512,9 @@ build_flags =
+   ; Keep automatic OTA recovery; omit only its new optional CLI diagnostics.
+   -D OTA_TRANSFER_DIAGNOSTICS=0
+ build_src_filter = ${env:RAK_4631_companion_radio_usb.build_src_filter}
++  +<helpers/ui/buzzer.cpp>
+ lib_deps =
++  end2endzone/NonBlockingRTTTL@^1.3.0
+   ${env:RAK_4631_companion_radio_usb.lib_deps}
+   ${nrf52_rak15002_sd_store.lib_deps}
+ 
+diff --git a/variants/rak4631/target.cpp b/variants/rak4631/target.cpp
+index 63cb1fa..64535a1 100644
+--- a/variants/rak4631/target.cpp
++++ b/variants/rak4631/target.cpp
+@@ -11,7 +11,7 @@ RAK4631Board board;
+ 
+ #ifdef DISPLAY_CLASS
+   DISPLAY_CLASS display;
+-  MomentaryButton user_btn(PIN_USER_BTN, 1000, true, true);
++  MomentaryButton user_btn(PIN_USER_BTN, 3000, true, true);
+ 
+   #if defined(PIN_USER_BTN_ANA)
+   MomentaryButton analog_btn(PIN_USER_BTN_ANA, 1000, 20);
+@@ -27,26 +27,75 @@ WRAPPER_CLASS radio_driver(radio, board);
+ VolatileRTCClock fallback_clock;
+ AutoDiscoverRTCClock rtc_clock(fallback_clock);
+ 
+-#if ENV_INCLUDE_GPS
+-  #include <helpers/sensors/MicroNMEALocationProvider.h>
+-  #include <helpers/sensors/NmeaGpsDriver.h>
+-  // EnvironmentSensorManager probes the UART and selects its own RAK12500
+-  // provider when it detects I2C GPS. Keep only a UART provider here.
+-  #ifdef GPS_RAIL_POWER_CONTROL
+-  #ifdef ETHERNET_ENABLED
+-    #error "GPS_RAIL_POWER_CONTROL would cut the RAK13800's power, which also comes from WB_IO2"
+-  #endif
+-  // WB_IO2 switches 3V3_S, which powers the serial GPS and every other slot module.
+-  RefCountedDigitalPin gps_rail(WB_IO2);
+-  NmeaGpsDriver gps_driver(Serial1, PIN_GPS_TX, PIN_GPS_RX, GPS_RESET, GPS_EN, &gps_rail);
+-  #else
+-  NmeaGpsDriver gps_driver(Serial1, PIN_GPS_TX, PIN_GPS_RX, GPS_RESET, GPS_EN);
+-  #endif
+-  MicroNMEALocationProvider location(gps_driver, &rtc_clock);
+-  EnvironmentSensorManager sensors(location);
+-#else
+-  EnvironmentSensorManager sensors;
+-#endif
++#include <helpers/sensors/NmeaGpsDriver.h>
++#include <helpers/sensors/MicroNMEALocationProvider.h>
++#include <SensirionI2cSht4x.h>
++
++// GPIO36 is the LC76G supply, GPIO34 its active-low reset. Neither is an LED.
++class RangerGps : public NmeaGpsDriver {
++  enum Phase { Off, Settling, ResetLow, Running, Sleeping } phase = Off;
++  uint32_t deadline = 0;
++public:
++  bool fitted = false;
++  RangerGps() : NmeaGpsDriver(Serial1, -1, -1, -1, -1) {}
++  void begin() override {
++    if (!fitted || (phase != Off && phase != Sleeping)) return;
++    NmeaGpsDriver::begin();
++    digitalWrite(34, HIGH);
++    digitalWrite(36, HIGH);
++    deadline = millis() + 1000;
++    phase = Settling;
++  }
++  void reset() override {} // wake sequence is serviced from loop()
++  void tick() {
++    if ((int32_t)(millis() - deadline) < 0) return;
++    if (phase == Settling) {
++      digitalWrite(34, LOW);
++      deadline = millis() + 100;
++      phase = ResetLow;
++    } else if (phase == ResetLow) {
++      digitalWrite(34, HIGH);
++      phase = Running;
++    } else if (phase == Sleeping) {
++      digitalWrite(36, LOW);
++      phase = Off;
++    }
++  }
++  void stop() override {
++    if (!isActive()) return;
++    if (phase == Running) {
++      sendNmeaSentence("$PAIR650,0");
++      phase = Sleeping;
++      deadline = millis() + 1600;
++    } else {
++      digitalWrite(34, HIGH);
++      digitalWrite(36, LOW);
++      phase = Off;
++    }
++    NmeaGpsDriver::stop();
++  }
++} gps_driver;
++
++class RangerLocation : public MicroNMEALocationProvider {
++public:
++  RangerLocation() : MicroNMEALocationProvider(gps_driver, &rtc_clock) {}
++  bool autoDetect() override {
++    // Standard and PRO use the same PCB. Require an SHT4x serial number.
++    SensirionI2cSht4x sensor;
++    sensor.begin(Wire, 0x44);
++    uint32_t serial = 0;
++    gps_driver.fitted = sensor.serialNumber(serial) == 0;
++    return gps_driver.fitted;
++  }
++  void setGpsOn(bool on) override {
++    MicroNMEALocationProvider::setGpsOn(on && gps_driver.fitted);
++  }
++  void loop() override {
++    gps_driver.tick();
++    MicroNMEALocationProvider::loop();
++  }
++} location;
++EnvironmentSensorManager sensors(location);
+ 
+ bool radio_init() {
+   rtc_clock.begin(Wire);
+diff --git a/variants/rak4631/variant.h b/variants/rak4631/variant.h
+index 42ca3b0..f3b1aeb 100644
+--- a/variants/rak4631/variant.h
++++ b/variants/rak4631/variant.h
+@@ -67,7 +67,7 @@ extern "C"
+ 
+ // LEDs
+ #define PIN_LED1 (35)
+-#define PIN_LED2 (36)
++#define PIN_LED2 PIN_LED1
+ 
+ #define LED_BUILTIN PIN_LED1
+ #define LED_CONN PIN_LED2
+@@ -185,7 +185,7 @@ extern "C"
+ #define PIN_GPS_RX PIN_SERIAL1_TX
+ #define PIN_GPS_TX PIN_SERIAL1_RX
+ 
+-#define PIN_GPS_1PPS      17  //GPS PPS pin
++#define PIN_GPS_1PPS      25  //GPS PPS pin
+ #define GPS_BAUD_RATE   9600
+ #define GPS_ADDRESS   0x42  //i2c address for GPS
+ 
