@@ -1,0 +1,103 @@
+"""Select the next published upstream release per target for compile-only CI."""
+import base64
+import json
+import os
+import re
+import subprocess
+import sys
+from hashlib import sha256
+from pathlib import Path
+from candidates import SOURCES, TARGETS
+
+SEMVER = r'(\d+\.\d+\.\d+)'
+PATTERNS = {'mishmesh':'mishmesh-v'+SEMVER, 'solo':'v'+SEMVER,
+            'wadamesh':r'beta_(\d+)', 'pager':'v'+SEMVER, 'm9':'m9-v'+SEMVER}
+
+
+def api(path):
+    return json.loads(subprocess.check_output(['gh','api',path]))
+
+
+def version(source, tag):
+    match = re.fullmatch(PATTERNS[source], tag)
+    if match:
+        return tuple(map(int, match[1].split('.')))
+
+
+def eligible(source, releases, stable=None):
+    floor = version(source, SOURCES[source][1])
+    result = {}
+    for item in releases:
+        tag = item['tag_name']
+        number = version(source, tag)
+        if not number or number < floor or item['draft']:
+            continue
+        if source == 'm9':
+            if tag != stable:
+                continue
+        elif item['prerelease']:
+            continue
+        result[number] = tag
+    return sorted(result.items())
+
+
+def upstream(source):
+    repo = SOURCES[source][0]
+    root = 'repos/' + repo
+    if source == 'm9':
+        data = api(root+'/contents/tools/m9_stable.txt')
+        stable = base64.b64decode(data['content']).decode().strip()
+        if not version(source, stable):
+            raise ValueError('Invalid M9 stable pointer')
+        return eligible(source, [api(root+'/releases/tags/'+stable)], stable)
+    return eligible(source, api(root+'/releases?per_page=100'))
+
+
+def matrix(discover, completed, family_filter="all"):
+    inputs = ['scripts/candidates.py','scripts/package.py','.github/workflows/candidates.yml']
+    revision = sha256(b''.join(Path(p).read_bytes() for p in inputs)).hexdigest()[:16]
+    include, errors = [], []
+    for source, (repo, baseline, pinned) in SOURCES.items():
+        family_name = 'squatch' if source in ('pager','m9') else source
+        if family_filter not in ('all', family_name):
+            continue
+        try:
+            releases = upstream(source) if discover else [(version(source, baseline), baseline)]
+            if not releases:
+                raise ValueError('No eligible release')
+            commits = {}
+            for board, (family, _, _) in TARGETS.items():
+                if family != source:
+                    continue
+                prefix = f'checked-{revision}-{board}-'
+                history = [version(source, name[len(prefix):]) for name in completed if name.startswith(prefix)]
+                last = max(filter(None, history), default=())
+                pending = [tag for number, tag in releases if number > last]
+                if not pending:
+                    continue
+                tag = pending[0]
+                if tag not in commits:
+                    sha = api(f'repos/{repo}/commits/{tag}')['sha'] if discover else pinned
+                    if not re.fullmatch('[0-9a-f]{40}', sha) or (tag == baseline and sha != pinned):
+                        raise ValueError('Review moved or invalid source pin')
+                    commits[tag] = sha
+                include.append(dict(board=board, tag=tag, sha=commits[tag], record=prefix+tag))
+        except Exception as exc:
+            print(f'::error::{source} discovery failed: {exc}',file=sys.stderr)
+            errors.append(source)
+    return include, errors
+
+
+if __name__ == '__main__':
+    discover = os.environ.get('GITHUB_EVENT_NAME') in ('schedule','workflow_dispatch')
+    completed = set()
+    if discover:
+        repo = os.environ['GITHUB_REPOSITORY']
+        records = api(f'repos/{repo}/actions/artifacts?per_page=100')
+        completed = {a['name'] for a in records['artifacts'] if not a['expired']
+                     and a.get('workflow_run',{}).get('head_branch') == 'main'}
+    rows, errors = matrix(discover, completed, os.getenv('WATCH_FAMILY', 'all'))
+    if not rows and not errors:
+        print('Already up to date', file=sys.stderr)
+    print('targets='+json.dumps(rows))
+    print('errors='+json.dumps(errors))

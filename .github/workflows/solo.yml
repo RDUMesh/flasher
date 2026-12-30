@@ -1,0 +1,16 @@
+name: MeshCore Solo releases
+on:
+  schedule:
+    - cron: '47 11 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: solo-releases-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+jobs:
+  check:
+    uses: ./.github/workflows/candidates.yml
+    with:
+      family: solo
