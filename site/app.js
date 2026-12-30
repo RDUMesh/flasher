@@ -108,7 +108,7 @@ function controls() {
 // Keys identify physical radios. The first option is the normal installation.
 // Keep alternate artifact IDs for existing OTA installations and optional modules.
 const hardware = byId('hardware'), variant = byId('variant')
-function configureModel(id, name) {
+function configureModel(id, name, target) {
   const options = models[id]
   hardware.hidden = !options
   variant.replaceChildren()
@@ -125,6 +125,7 @@ function configureModel(id, name) {
     const title = rak && variant.selectedIndex === 0 ? name : name + ' · ' + label
     select(variant.value, title, id)
   }
+  if (target) variant.value = target
   variant.onchange()
 }
 
@@ -296,6 +297,30 @@ function chooseFirmware(id, name, family, previous = false) {
   controls()
 }
 
+// Never consume a hardware confirmation, persist a preference or replace form input.
+function prepare(device, build) {
+  if (busy || match.checked || mode.value || keep.checked || byId('node').value ||
+      byId('password').value || byId('again').value || !done.hidden || !resume.hidden)
+    return {error:'Finish or clear the current setup manually before changing targets.'}
+  const {id,model,name,role} = device
+  const family = families.find(item=>item.id===build.family)
+  configureModel(model,name,id)
+  const option = Array.from(byId('options').querySelectorAll('input')).find(o=>o.value===family.id)
+  option.checked = true
+  chooseFirmware(id,change.querySelector('span').textContent,family,build.previous)
+  if (selected !== id || (release?.folder || release?.version) !== build.folder) {
+    change.click()
+    return {error:'Selection changed. Select manually.'}
+  }
+  if (models[model]) hardware.open = true
+  const warnings = ['Back up first. Check the exact hardware variant and perform installation yourself.']
+  for (const key of ['validation','downgrade','v4-only','v4-revision','tracker']) {
+    const element=byId(key)
+    if (element.getClientRects().length && element.textContent) warnings.push(element.textContent.trim())
+  }
+  return {id,role,build,warnings,confirmed:false}
+}
+
 async function init() {
   if (repeater) {
     provisioning = await import('./repeater.js?v=catalog1')
@@ -318,6 +343,12 @@ async function init() {
     choices.append(label)
   }
   filter(byId('model'), choices, byId('count'))
+  if (document.querySelector('meta[name="rdumesh-webmcp"][content="enabled"]') &&
+      (window.toolManager || navigator.modelContext)?.registerTool) {
+    const ready = import('./tools.js').then(({registerPicker}) => registerPicker(catalog, prepare))
+      .catch(()=>console.warn('RDUMesh tools unavailable.'))
+    window.toolManager?.waitForToolsUntil?.(ready)
+  }
 }
 match.onchange = controls
 window.addEventListener('beforeunload', e => {

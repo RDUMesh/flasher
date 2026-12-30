@@ -10,6 +10,9 @@ on:
       - image_site.py
       - evidence.py
       - test_evidence.py
+      - test_tools.py
+      - test_pin.py
+      - verify_live.py
       - export_catalog.mjs
       - site_metadata.py
       - sitemap.py
@@ -30,12 +33,14 @@ jobs:
     runs-on: ubuntu-latest
     env:
       IMAGE: ghcr.io/rdumesh/flasher
+      PUBLIC_WEBMCP: "true"
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - name: Verify pinned catalog
         run: |
+          python3 -m unittest test_pin
           revision=$(python3 sync_catalog.py --verify-source)
           echo "CATALOG_SHA=$revision" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
@@ -49,9 +54,9 @@ jobs:
           python3 -m unittest test_evidence test_site_metadata test_image_site test_candidates test_releases test_sync_pairing
           python3 fetch_erasers.py
           python3 -u image_site.py
-          python3 site_metadata.py
           python3 evidence.py
           node export_catalog.mjs
+          python3 site_metadata.py
           node test_location.mjs
       - name: Generate sitemap and robots.txt
         run: python3 sitemap.py
@@ -67,9 +72,12 @@ jobs:
           python3 -c "import xml.etree.ElementTree as ET; assert ET.parse('site/sitemap.xml').findtext('{*}url/{*}loc') == 'https://flasher.rdumesh.org/'"
       - name: Exercise current and previous firmware
         run: |
-          python3 -m pip install playwright
+          python3 -m pip install playwright==1.61.0
           python3 -m playwright install chromium --only-shell
           python3 test_picker.py
+          if [[ "$PUBLIC_WEBMCP" == true ]]; then
+            python3 test_tools.py http://127.0.0.1:8080
+          fi
           python3 test_downgrade.py http://127.0.0.1:8080
           python3 test_site.py http://127.0.0.1:8080 --standalone --previous
           python3 test_repeater.py http://127.0.0.1:8080 --previous
@@ -89,6 +97,7 @@ jobs:
           TOKEN: ${{ github.token }}
         run: |
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          python3 verify_live.py --before
           docker push "$IMAGE:latest"
   cleanup:
     needs: publish
@@ -105,3 +114,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERIFIED_PLAN: ${{ needs.publish.outputs.plan }}
         run: python3 retention.py
+
+  production:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 verify_live.py

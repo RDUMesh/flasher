@@ -148,7 +148,7 @@ export async function loadCatalog(repeater, fetchFile) {
         const current = releaseFor(id,family)
         const versions = hasPrevious(id,family,current) ? [current,current.previous] : [current]
         return versions.map((r,index) => ({
-          family:family.id, version:r.version, folder:r.folder || r.version,
+          family:family.id, familyName:family.name, version:r.version, folder:r.folder || r.version,
           previous:index === 1, finish:repeater ? 'repeater' : finishProfile(id,family),
           qualification:r.qualified === false ? 'unqualified' : 'no hardware claim'
         }))

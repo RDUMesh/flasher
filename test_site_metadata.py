@@ -23,11 +23,15 @@ class MetadataTest(unittest.TestCase):
         self.assertEqual(schema['mentions'][0]['name'], next(iter(models)))
 
     def test_roles_require_current_files(self):
-        board = dict(name='A&B', maker='Test', chip='nrf52', meshcore=True, cascade=True)
-        files = {'x.uf2': 'a'*64, 'x.zip': 'b'*64}
-        catalogs = dict(manifest=dict(files=files), cascade=dict(files={}, previous=dict(files=files)),
-                        standalone={}, repeater=dict(boards={'x': board}, files=files))
-        models = devices({'x': board}, catalogs)
+        hardware = [dict(id='x',maker='Test',name='A&B',variant='',role=role)
+                    for role in ['companion','repeater']]
+        releases = [dict(id='x',role=role,files=files,family=family,familyName=name,previous=previous)
+                    for role,family,name,files,previous in [
+                        ('companion','meshcore','MeshCore',{'x.zip':'a'},False),
+                        ('companion','cascade','KeyMind Cascade',{},False),
+                        ('companion','cascade','KeyMind Cascade',{'x.zip':'a'},True),
+                        ('repeater','cascade','KeyMind Cascade',{'x.zip':'a'},False)]]
+        models = devices(hardware, releases)
         self.assertEqual(models, {'Test A&B': 'KeyMind Cascade repeater, MeshCore companion'})
         self.assertIn('Test A&amp;B', render(Path('site/index.html').read_text(), models))
 
