@@ -30,3 +30,12 @@ class MetadataTest(unittest.TestCase):
         models = devices({'x': board}, catalogs)
         self.assertEqual(models, {'Test A&B': 'KeyMind Cascade repeater, MeshCore companion'})
         self.assertIn('Test A&amp;B', render(Path('site/index.html').read_text(), models))
+
+    def test_seat_change(self):
+        from unittest.mock import patch
+        page = Path('site/index.html').read_text()
+        with patch.dict(SEATS, Chatham='FixtureTown'):
+            html = render(page, {'Example': 'MeshCore'})
+            self.assertIn('Chatham County · FixtureTown', html)
+            self.assertIn('FixtureTown, North Carolina', html)
+        self.assertNotIn('FixtureTown', render(page, {'Example':'MeshCore'}))

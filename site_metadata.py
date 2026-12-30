@@ -3,15 +3,12 @@ from html import escape
 import json
 from pathlib import Path
 
-# https://rdumesh.org/about-rdumesh/ and North Carolina county seats
-SEATS = {
-    'Chatham': 'Pittsboro', 'Durham': 'Durham', 'Edgecombe': 'Tarboro',
-    'Franklin': 'Louisburg', 'Granville': 'Oxford', 'Harnett': 'Lillington',
-    'Johnston': 'Smithfield', 'Lee': 'Sanford', 'Nash': 'Nashville',
-    'Orange': 'Hillsborough', 'Person': 'Roxboro', 'Vance': 'Henderson',
-    'Wake': 'Raleigh', 'Warren': 'Warrenton', 'Wayne': 'Goldsboro', 'Wilson': 'Wilson',
-}
-ROOT = 'https://flasher.rdumesh.org/'
+CATALOG = Path(__file__).parent/'catalog'
+AREA = json.loads((CATALOG/'service-area.json').read_text())
+SEATS = AREA['seats']
+RESOURCES = json.loads((CATALOG/'resources.json').read_text())
+ROOT = RESOURCES['flasher']
+REVISION = json.loads((CATALOG/'lock.json').read_text())['revision']
 FAMILIES = {'mishmesh': 'MishMesh', 'wadamesh': 'Wadamesh',
             'squatch': 'Squatch Mesh', 'solo': 'MeshCore Solo'}
 
@@ -51,13 +48,13 @@ def render(page, models):
         area = {'@type': 'AdministrativeArea', 'name': county + ' County, North Carolina'}
         areas.extend([area, {'@type': 'City', 'name': seat + ', North Carolina',
                              'containedInPlace': area}])
-    areas.append({'@type': 'City', 'name': 'Chapel Hill, North Carolina'})
+    areas.extend({'@type': 'City', 'name': city + ', North Carolina'} for city in AREA['cities'])
     data = {
         '@context': 'https://schema.org', '@type': 'WebApplication',
         'name': 'RDUMesh Radio Flasher', 'url': ROOT, 'inLanguage': 'en-US',
         'image': ROOT + 'img/flasher-x1.jpg', 'applicationCategory': 'UtilitiesApplication',
         'description': page.split('<meta name="description" content="')[1].split('"')[0],
-        'publisher': {'@type': 'Organization', 'name': 'RDUMesh', 'url': 'https://rdumesh.org/',
+        'publisher': {'@type': 'Organization', 'name': RESOURCES['name'], 'url': RESOURCES['portal'],
                       'areaServed': areas},
         'about': [{'@type': 'SoftwareApplication', 'name': 'MeshCore', 'url': 'https://meshcore.io/'},
                   {'@type': 'SoftwareApplication', 'name': 'KeyMind Cascade',
@@ -68,7 +65,7 @@ def render(page, models):
     schema = json.dumps(data, ensure_ascii=False).replace('<', r'\u003c')
     rows = ''.join(f'<li><b>{escape(name)}</b> · {escape(roles)}</li>' for name, roles in models.items())
     places = ''.join(f'<li>{county} County · {seat}</li>' for county, seat in SEATS.items())
-    for key, content in [('schema', f'<script type="application/ld+json">{schema}</script>'),
+    for key, content in [('schema', f'<meta name="rdumesh-catalog" content="{REVISION}"><script type="application/ld+json">{schema}</script>'),
                          ('devices', rows), ('seats', places)]:
         start, end = f'<!-- {key} -->', f'<!-- /{key} -->'
         prefix, rest = page.split(start)
