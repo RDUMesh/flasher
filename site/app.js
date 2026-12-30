@@ -171,14 +171,11 @@ function configureModel(id, name) {
   byId('variant-help').textContent = rak
     ? 'For a new repeater, use Standard (Unified). ' + (id === 'rak_4631' ? 'Choose Ethernet only with a RAK13800. ' : '') + 'For an existing installation, match its current OTA target.'
     : 'Check the hardware version on your radio before flashing.'
-  if (boards[id].radios) byId('variant-help').textContent =
-    'Both use the same firmware. The Pager detects its radio at startup. Choose 915 MHz hardware for RDUMesh.'
   for (const [target, label] of Object.entries(options)) variant.add(new Option(label, target))
   variant.onchange = () => {
     const label = options[variant.value]
     const title = rak && variant.selectedIndex === 0 ? name : name + ' · ' + label
-    // One auto-detecting image can cover multiple radio modules on the same board.
-    select(boards[id].radios ? id : variant.value, title, id)
+    select(variant.value, title, id)
   }
   variant.onchange()
 }
@@ -226,7 +223,7 @@ function select(id, name, model = id) {
   const available = families.filter(item => supported(id, item))
   const preferred = available.find(item => item.id === boards[id].preferred)
   const recommended = preferred || available.find(item => item.id === 'meshcore')
-  const key = 'companion-choice:' + id + ':' + boards[id].chip + (boards[id].radios ? ':'+variant.value : '')
+  const key = 'companion-choice:' + id + ':' + boards[id].chip
   let saved
   try { if (!repeater) saved = sessionStorage.getItem(key) } catch {}
   const initial = repeater ? available[0] : saved ?
@@ -293,7 +290,8 @@ function chooseFirmware(id, name, family) {
       links.append(row)
     }
   }
-  byId('validation').textContent = !release ? '' : standalone ?
+  byId('validation').textContent = !release ? '' : standalone && id === 'tlora_pager' ?
+    'Squatch Mesh automatically detects the SX1262 or LR1121 at startup. Use a 915 MHz Pager. Back up your identity and channels before switching firmware.' : standalone ?
     'Back up your identity and channels before switching firmware. Check the hardware version before flashing.' : family.id !== 'meshcore' ?
     'Experimental · Back up first. Hardware and migration testing pending.' :
     id === 'rak_4631' ?
@@ -346,7 +344,6 @@ async function loadStandalone() {
     const suffixes = board.chip === 'nrf52' ? ['.zip','.uf2'] : ['.bin','-merged.bin']
     if (!suffixes.every(ext => /^[a-f0-9]{64}$/.test(image.files?.[id+ext]))) continue
     boards[id] = board
-    if (board.radios) models[id] = board.radios
     board[family] = target
     board.preferred = family
     board.reason = reason

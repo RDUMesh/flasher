@@ -28,13 +28,10 @@ def exercise(page, url):
         hrefs = page.locator('#package-list a').evaluate_all('els=>els.map(el=>el.href)')
         assert len(hrefs)==6
         if key == 'tlora_pager':
-            assert 'SX1262' in page.inner_text('#change')
-            page.select_option('#mode','update')
-            page.check('#match')
-            page.select_option('#variant','lr1121')
-            assert 'LR1121' in page.inner_text('#change')
-            assert not page.is_checked('#match') and not page.input_value('#mode')
-            assert hrefs == page.locator('#package-list a').evaluate_all('els=>els.map(el=>el.href)')
+            assert 'SX1262 / LR1121' in page.inner_text('#change')
+            assert not page.is_visible('#hardware') and page.locator('#variant option').count()==0
+            assert 'automatically detects' in page.inner_text('#validation')
+            assert '915 MHz' in page.inner_text('#validation')
         release = entry['release']
         prefix = url+'/firmware/'+release['folder']+'/'
         assert all(href.startswith(prefix) for href in hrefs)
