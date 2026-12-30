@@ -20,7 +20,7 @@ with sync_playwright() as pw:
     if '--preview' in sys.argv:
         from pathlib import Path
         for filename in ('index.html','app.js','style.css'):
-            page.route(url + ('/' if filename=='index.html' else '/'+filename),
+            page.route(url + ('/' if filename=='index.html' else '/'+filename+'*'),
                        lambda route,req,file=filename:route.fulfill(path=Path('site')/file))
     page.goto(url)
     page.wait_for_selector('.board')
@@ -92,6 +92,11 @@ with sync_playwright() as pw:
             if board == 'heltec_v4':
                 page.select_option('#mode','update')
             page.check('#match')
+            assert page.locator('#firmware option').count() == 2
+            page.click('#alternate')
+            assert page.input_value('#firmware') == 'KeyMind Cascade'
+            page.click('#alternate')
+            assert page.input_value('#firmware') == 'MeshCore'
             page.select_option('#firmware','KeyMind Cascade')
             assert not page.is_checked('#match') and not page.input_value('#mode')
             assert manifest['version'].split('-')[1] in page.inner_text('#firmware')

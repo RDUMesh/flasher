@@ -6,6 +6,9 @@ const install = byId('install'), download = byId('download')
 const progress = document.querySelector('progress')
 let release, selected, busy = false
 const firmware = byId('firmware')
+const alternate = byId('alternate')
+const retry = byId('retry')
+retry.onclick = () => location.reload()
 const families = [
   {name:'MeshCore', path:'/manifest.json', prefix:'companion-', description:'RDUMesh defaults · Standard Bluetooth companion'},
   {name:'KeyMind Cascade', path:'/cascade.json', prefix:'cascade-', description:'RDUMesh defaults · Additional power controls and custom alerts'}
@@ -35,7 +38,8 @@ function controls() {
     byId(action).disabled = install.disabled || esp()
   }
   install.textContent = mode.value === 'new' ? 'Erase and flash' : 'Flash'
-  firmware.disabled = busy || !firmware.options.length
+  firmware.disabled = busy || !release
+  alternate.disabled = retry.disabled = busy
   mode.disabled = busy
   match.disabled = busy || (esp() && !mode.value)
   byId('change').disabled = busy
@@ -81,11 +85,19 @@ function select(id, name) {
     const files = family.release?.files
     const extensions = id === 'heltec_v4' ? ['.bin','-merged.bin'] : ['.zip','.uf2']
     if (!extensions.every(ext => files?.[id + ext])) continue
-    if (firmware.options.length) firmware.append(document.createElement('hr'))
     const version = family.release.version.slice(family.prefix.length).split('-')[0]
     firmware.add(new Option(family.name + ' ' + version, family.name))
   }
+  retry.hidden = families.every(item => item.release)
+  if (!firmware.options.length) firmware.add(new Option('Firmware unavailable', ''))
+  firmware.selectedIndex = 0
   firmware.onchange = () => chooseFirmware(id, name)
+  alternate.onclick = () => {
+    if (busy || firmware.options.length !== 2) return
+    firmware.selectedIndex = 1 - firmware.selectedIndex
+    chooseFirmware(id, name)
+    firmware.focus()
+  }
   chooseFirmware(id, name)
   if (firmware.options.length) firmware.focus()
 }
@@ -94,6 +106,8 @@ function chooseFirmware(id, name) {
   if (busy) return
   const family = families.find(item => item.name === firmware.value)
   release = family?.release
+  alternate.hidden = firmware.options.length !== 2
+  if (!alternate.hidden) alternate.textContent = 'Use ' + firmware.options[1 - firmware.selectedIndex].text
   byId('version').textContent = family?.description || 'No verified firmware available for this radio.'
   byId('validation').textContent = !release ? '' : family !== families[0] ?
     'Experimental · Back up first. Hardware and migration testing pending.' :
