@@ -31,7 +31,7 @@ jobs:
           sha=$(gh api "repos/mikecarper/MeshCore/commits/$tag" --jq .sha)
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "commit=$sha" >> "$GITHUB_OUTPUT"
-          echo "targets=$(jq -c 'with_entries(select(.value.cascade)) | keys' site/boards.json)" >> "$GITHUB_OUTPUT"
+          echo "targets=$(python3 scripts/targets.py "cascade-$tag")" >> "$GITHUB_OUTPUT"
   build:
     needs: check
     if: needs.check.outputs.tag != ''
@@ -80,6 +80,7 @@ jobs:
           UPSTREAM: ${{ needs.check.outputs.commit }}
         run: |
           python3 test_releases.py
+          python3 scripts/targets.py "cascade-$TAG" --filter
           python3 scripts/package.py "cascade-$TAG" "$UPSTREAM"
       - uses: actions/upload-artifact@v4
         with:

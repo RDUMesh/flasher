@@ -19,8 +19,9 @@ def pending(family, releases, ours):
             if match and not item['draft'] and not item['prerelease']:
                 yield tuple(map(int, match[1].split('.'))), item['tag_name']
 
-    done = max((v for v, _ in versions(ours, prefix)), default=())
-    return sorted((v, tag) for v, tag in versions(releases, '') if v >= baseline and v > done)
+    done = {tag[len(prefix):] for _, tag in versions(ours, prefix)}
+    latest = sorted(set(versions(releases, '')), reverse=True)[:2]
+    return [(v, tag) for v, tag in latest if tag not in done]
 
 
 if __name__ == '__main__':

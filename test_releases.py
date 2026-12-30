@@ -35,8 +35,8 @@ class Releases(unittest.TestCase):
                         release("companion-v1.19.0")]
             (root / "releases.json").write_text(json.dumps(releases))
             script = Path("scripts/next.py").resolve()
-            for ours, expected in [([], TAG), ([release("rdu3-cascade-" + TAG)], releases[1]["tag_name"]),
-                                   ([release("rdu3-cascade-" + releases[1]["tag_name"])], "")]:
+            for ours, expected in [([], releases[1]["tag_name"]), ([release("rdu3-cascade-" + TAG)], releases[1]["tag_name"]),
+                                   ([release("rdu3-cascade-" + releases[1]["tag_name"])], TAG), ([release("rdu3-cascade-" + x["tag_name"]) for x in releases[:2]], "")]:
                 (root / "ours.json").write_text(json.dumps(ours))
                 result = subprocess.check_output([sys.executable, script, 'cascade'], cwd=root, text=True)
                 self.assertEqual(result.strip(), expected)

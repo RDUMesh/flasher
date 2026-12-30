@@ -13,6 +13,8 @@ for flag, value in {"FREQ":"910.525", "BW":"62.5", "SF":"7", "CR":"5"}.items():
         raise ValueError(f"Review upstream LORA_{flag} definitions")
 
 prefs = Path("src/helpers/CompanionNodePrefs.h")
+if not prefs.exists() and __import__('os').environ.get('TAG') == 'companion-v1.18.0':
+    prefs = Path("examples/companion_radio/NodePrefs.h")
 source = prefs.read_text()
 old = "uint8_t path_hash_mode = 0;"
 if source.count(old) != 1 or "DEFAULT_PATH_HASH_MODE" in source:

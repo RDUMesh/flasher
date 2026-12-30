@@ -25,12 +25,11 @@ def version(source, tag):
 
 
 def eligible(source, releases, stable=None):
-    floor = version(source, SOURCES[source][1])
     result = {}
     for item in releases:
         tag = item['tag_name']
         number = version(source, tag)
-        if not number or number < floor or item['draft']:
+        if not number or item['draft']:
             continue
         if source == 'm9':
             if tag != stable:
@@ -49,7 +48,13 @@ def upstream(source):
         stable = base64.b64decode(data['content']).decode().strip()
         if not version(source, stable):
             raise ValueError('Invalid M9 stable pointer')
-        return eligible(source, [api(root+'/releases/tags/'+stable)], stable)
+        result = eligible(source, [api(root+'/releases/tags/'+stable)], stable)
+        for change in api(root+'/commits?path=tools/m9_stable.txt&per_page=20'):
+            prior = api(root+'/contents/tools/m9_stable.txt?ref='+change['sha'])
+            tag = base64.b64decode(prior['content']).decode().strip()
+            if version(source, tag) and version(source, tag) < version(source, stable):
+                return eligible(source, [api(root+'/releases/tags/'+tag)], tag) + result
+        return result
     return eligible(source, api(root+'/releases?per_page=100'))
 
 
@@ -71,13 +76,8 @@ def matrix(discover, completed, family_filter="all"):
                 if family != source:
                     continue
                 prefix = f'checked-{revision}-{board}-'
-                history = [version(source, name[len(prefix):]) for name in completed if name.startswith(prefix)]
-                last = max(filter(None, history), default=())
-                # A new recipe rebuilds the most recently shipped version, never an older baseline.
-                shipped = [version(source, name.split('-'+board+'-',1)[1]) for name in completed
-                           if '-'+board+'-' in name]
-                floor = max(filter(None, shipped), default=())
-                pending = [tag for number, tag in releases if number > last and number >= floor]
+                pending = [tag for _, tag in sorted(releases, reverse=True)[:2]
+                           if prefix+tag not in completed]
                 if not pending:
                     continue
                 tag = pending[0]
