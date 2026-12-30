@@ -1,7 +1,6 @@
-import {register} from './webmcp.js?v=discovery1'
-import {pickerTools} from './descriptors.js'
+import {pickerTools} from './descriptors.js?v=compat1'
 
-export function registerPicker(catalog, prepare) {
+export function pickerBundle(catalog, prepare, generation) {
   const choices = catalog.choices
   const role = choices[0]?.role
   if (!role) return
@@ -16,7 +15,8 @@ export function registerPicker(catalog, prepare) {
     prepare(null)
     return {error}
   }
-  register(pickerTools(role,catalog.families), {
+  let request = 0
+  return {tools:pickerTools(role,catalog.families),handlers:{
     list_supported_devices:({search=''})=>({role,devices:choices.map(capabilities).filter(d=>
         [d.id,d.name,d.maker,d.variant].join(' ').toLowerCase().includes(search.trim().toLowerCase()))}),
     get_device_capabilities:q=>find(q)?{device:capabilities(find(q))}:missing,
@@ -24,17 +24,28 @@ export function registerPicker(catalog, prepare) {
         const releases=find(q)?.releases.filter(r=>!q.family || r.family===q.family)
         return releases?.length?{id:q.id,role,releases}:missing
       },
-    prepare_flash:async q=>{
+    prepare_flash:async (q,signal)=>{
+        const ticket = ++request
+        const initial = generation()
+        const changed = () => ticket!==request || generation()!==initial ||
+          (new URLSearchParams(location.search).get('role')==='repeater')!==(role==='repeater')
+        const conflict = {error:'The page changed. Check the current selection.'}
+        if (changed()) return conflict
         const device=find(q)
         const build=device?.releases.find(r=>r.family===q.family && r.folder===q.folder)
         if(!build) return stale(missing.error)
         try {
-          const response=await fetch('/data/v1/manifest.json',{cache:'no-store'})
+          const response=await fetch('/data/v1/manifest.json',{cache:'no-store',signal:AbortSignal.any([signal,AbortSignal.timeout(7000)])})
           const live=await response.json()
+          signal.throwIfAborted()
+          if (changed()) return conflict
           if (!response.ok || !siteRevision || live.siteRevision!==siteRevision || live.revision!==revision)
             return stale('The catalog changed. Reload before selecting.')
-        } catch {return stale('Could not verify the current catalog. Reload before selecting.')}
+        } catch {
+          signal.throwIfAborted()
+          return changed() ? conflict : stale('Could not verify the current catalog. Reload before selecting.')
+        }
         return prepare(device,build)
       }
-  },revision,source)
+  },revision,source}
 }

@@ -1,3 +1,4 @@
+import {mount} from './webmcp.js?v=compat1'
 import {loadCatalog} from './catalog.js?v=catalog2'
 let families, models, supported, finishProfile, releaseFor, hasPrevious
 import {Dfu, DfuMode, readDfuPackage} from './lib/dfu.js'
@@ -352,12 +353,7 @@ async function init() {
     choices.append(label)
   }
   filter(byId('model'), choices, byId('count'))
-  if (document.querySelector('meta[name="rdumesh-webmcp"][content="enabled"]') &&
-      (window.toolManager || navigator.modelContext)?.registerTool) {
-    const ready = import('./tools.js?v=discovery1').then(({registerPicker}) => registerPicker(catalog, prepare))
-      .catch(()=>console.warn('RDUMesh tools unavailable.'))
-    window.toolManager?.waitForToolsUntil?.(ready)
-  }
+  return catalog
 }
 match.onchange = controls
 window.addEventListener('beforeunload', e => {
@@ -485,7 +481,8 @@ async function transfer(eraseOnly) {
     controls()
   }
 }
-init().catch(error => { console.error(error); byId('count').textContent = 'Couldn’t load verified firmware. Please reload.' })
+const catalogReady = init()
+catalogReady.catch(error => { console.error(error); byId('count').textContent = 'Couldn’t load verified firmware. Please reload.' })
 
 async function flashEsp(port, blob, eraseAll) {
   const {Transport, ESPLoader} = await import('./lib/esp32.js')
@@ -514,3 +511,11 @@ async function flashEsp(port, blob, eraseAll) {
     await transport.disconnect()
   }
 }
+
+let edits = 0
+for (const event of ['input','change','click']) document.addEventListener(event,()=>edits++,true)
+const enabled = !!document.querySelector('meta[name="rdumesh-webmcp"][content="enabled"]')
+mount(enabled, async () => {
+  const [catalog, tools] = await Promise.all([catalogReady, import('./tools.js?v=compat1')])
+  return tools.pickerBundle(catalog, prepare, () => edits)
+})
