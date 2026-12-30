@@ -1,6 +1,10 @@
 # RDUMesh companion flasher
 
-[flasher.brandyapple.com](https://flasher.brandyapple.com) distributes regional MeshCore and KeyMind Cascade companion firmware. Choose a device first. MeshCore is selected initially. Each additional family appears only for boards with complete packages. The [inventory](inventory.md) covers 49 portable upstream entries plus the LowMesh Pocket-Ranger, with 55 distinct build choices. The catalog in `site/boards.json` drives both release matrices, packaging, download verification, hardware-specific erasure and the browser. Use only hardware supporting 910.525 MHz. The V4 Cascade target is V4.2/V4.3 with FEM. The Pico W and Pico 2 W use manual UF2 copies. Pairing instructions appear only after a successful browser firmware transfer.
+[flasher.brandyapple.com](https://flasher.brandyapple.com) distributes regional MeshCore and KeyMind Cascade companion firmware. Choose a device first. The recommended build is selected initially. A manual choice persists for that device in the tab. If it disappears, choose again. Each additional family appears only for boards with complete packages. The [inventory](inventory.md) covers 49 portable upstream entries plus the LowMesh Pocket-Ranger, with 55 distinct build choices. The catalog in `site/boards.json` drives both release matrices, packaging, download verification, hardware-specific erasure and the browser. Use only hardware supporting 910.525 MHz. The V4 Cascade target is V4.2/V4.3 with FEM. The Pico W and Pico 2 W use manual UF2 copies. Pairing instructions appear only after a successful browser firmware transfer.
+
+## Adding a companion
+
+Give each exact hardware combination its own key in site/boards.json. Include only qualified family mappings, one preferred family ID and a reason. Omit unsupported targets entirely. Add the family description and manifest metadata in site/app.js and extend scripts/audit_catalog.py when qualifying a new family. Run python3 test_picker.py for simulated package loss, fallback and keyboard tests. Release matrices and sync require complete packages only for the mapped targets in each family.
 
 ## Defaults and updates
 
@@ -35,3 +39,5 @@ Hardware references include [LowMesh pin definitions](https://github.com/lowmesh
 Board drawings, ESP flashing, serial DFU and bundled ZIP support come from [the upstream flasher](https://github.com/meshcore-dev/flasher.meshcore.io/tree/fdb52197c36391f3ee2f85d06bf75a17d2b67751). See site/lib/LICENSE, site/lib/esp32-LICENSE, site/lib/zip-LICENSE and site/lib/MeshCore-LICENSE. The state mark is from RDUMesh.
 
 Before a non-erasing ESP32 write the flasher compares the installed partition table with the selected merged image. If they differ, back up and use a fresh install. The flasher never changes an update to an erase automatically.
+
+Step 03 depends on the exact board and family. Set finish for each mapping to phone for a pairing companion, manual for a UF2-only target, radio for on-device messaging or radio-phone for verified optional pairing. Supply radioHelp for both radio profiles with tested control and reply instructions. A download cannot confirm installation. Erase, cancellation and failed transfers never advance the step. Repeater verification remains separate.

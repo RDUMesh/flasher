@@ -64,3 +64,11 @@ select{font:inherit;padding:8px;max-width:100%}
 #status{overflow-wrap:anywhere}
 .field-error:not(:empty){color:#9c164e;font-weight:600;margin:4px 0}
 #credentials input[aria-invalid=true]{border-color:#9c164e}
+
+#firmware{min-width:0;box-sizing:border-box}
+#options label{align-items:flex-start;flex-wrap:nowrap;gap:.65rem;padding:.75rem;border:2px solid transparent;border-radius:.5rem;cursor:pointer}
+#options label:has(:checked){background:#edf7f4;border-color:#146358}
+#options label:focus-within{outline:3px solid #ae1756}
+#options input{accent-color:#146358;flex:none;width:18px;height:18px}
+#options small{display:block;color:#145448;font-size:.94rem;margin-top:.35rem}
+#options small{text-transform:none;letter-spacing:normal}

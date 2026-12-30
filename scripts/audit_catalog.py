@@ -7,6 +7,24 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def preferences(boards):
+    errors = []
+    for key, board in boards.items():
+        for name in ('meshcore', 'cascade'):
+            if not board.get(name):
+                continue
+            profile = board.get('finish', {}).get(name)
+            allowed = ('manual',) if board.get('chip') == 'uf2' else ('phone','radio','radio-phone')
+            if profile not in allowed or (profile.startswith('radio') and not board.get('radioHelp', {}).get(name)):
+                errors.append('Missing or invalid finish instructions: ' + key + '/' + name)
+        family = board.get('preferred')
+        if family not in ('meshcore', 'cascade') or not board.get(family):
+            errors.append('Incompatible preference: ' + key)
+        if not board.get('reason', '').strip():
+            errors.append('Missing recommendation reason: ' + key)
+    return errors
+
+
 def audit(config):
     boards = json.loads((ROOT / 'site/boards.json').read_text())
     upstream = {d['name']: d for d in config['device']}
@@ -15,7 +33,7 @@ def audit(config):
         if line.startswith('| ') and not line.startswith(('| ---', '| Upstream')):
             name, note = (part.strip() for part in line.strip('|').split('|'))
             reviewed[name] = note
-    errors = []
+    errors = preferences(boards)
     for name in upstream.keys() - reviewed.keys():
         errors.append('New device to review: ' + name)
     for name in reviewed.keys() - upstream.keys():

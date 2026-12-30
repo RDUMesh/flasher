@@ -18,18 +18,37 @@ if (repeater) {
   byId('defaults').innerHTML = '<summary>RDUMesh settings</summary><p>910.525 MHz · 62.5 kHz · SF7 · CR 4/5. Wildcard default with RDU regions and five flood rules. Three-byte paths. Local interval 240 minutes, flood interval 47 hours. GPS for clock only where supported.</p>'
 }
 const families = repeater ? [
-  {name:'KeyMind Cascade',path:'/repeater.json',prefix:'repeater-',description:'KeyMind Cascade'}
+  {id:'cascade',name:'KeyMind Cascade',path:'/repeater.json',prefix:'repeater-',description:'KeyMind Cascade'}
 ] : [
-  {name:'MeshCore', path:'/manifest.json', prefix:'companion-', description:'RDUMesh defaults · Standard Bluetooth companion'},
-  {name:'KeyMind Cascade', path:'/cascade.json', prefix:'cascade-', description:'RDUMesh defaults · Additional power controls and custom alerts'}
+  {id:'meshcore',name:'MeshCore', path:'/manifest.json', prefix:'companion-', description:'Start here for simple messaging on your phone.'},
+  {id:'cascade',name:'KeyMind Cascade', path:'/cascade.json', prefix:'cascade-', description:'Choose this companion for more control over power and alerts. Useful for experienced users and repeater operators.'}
 ]
 const mode = byId('mode')
 const pair = byId('pair')
 const esp = (id = selected) => boards[id].chip.startsWith('ESP32')
 const manual = (id = selected) => boards[id].chip === 'uf2'
+function finishProfile(id, family) {
+  const profile = boards[id].finish?.[family.id]
+  if (manual(id)) return profile === 'manual' ? profile : null
+  if (profile === 'phone') return profile
+  if (['radio', 'radio-phone'].includes(profile) && boards[id].radioHelp?.[family.id]) return profile
+  return null
+}
+
+function showNextStep(id, family) {
+  const profile = finishProfile(id, family)
+  if (profile === 'phone') pair.hidden = false
+  if (profile === 'radio' || profile === 'radio-phone') {
+    byId('radio-help').textContent = boards[id].radioHelp[family.id]
+    byId('optional-phone').hidden = profile !== 'radio-phone'
+    byId('on-radio').hidden = false
+  }
+}
+
 function supported(id, family) {
   const extensions = esp(id) ? ['.bin', '-merged.bin'] : manual(id) ? ['.uf2'] : ['.zip', '.uf2']
-  return extensions.every(ext => family.release?.files?.[id + ext])
+  return (repeater || (boards[id][family.id] && finishProfile(id, family))) &&
+    extensions.every(ext => /^[a-f0-9]{64}$/.test(family.release?.files?.[id + ext]))
 }
 function clearSetup() {
   done.hidden = resume.hidden = true
@@ -59,7 +78,7 @@ byId('provision').oninput = () => {done.hidden = true; controls()}
 function confirmModel() {
   done.hidden = resume.hidden = true
   if (mode.value === 'new') keep.checked = false
-  pair.hidden = true
+  pair.hidden = byId('on-radio').hidden = true
   match.checked = false
   byId('warning').hidden = mode.value !== 'new'
   byId('confirm').querySelector('span').textContent = mode.value === 'new'
@@ -76,7 +95,7 @@ async function fetchFile(path) {
 }
 
 function controls() {
-  install.disabled = manual() || busy || !match.checked || !navigator.serial
+  install.disabled = !release || manual() || busy || !match.checked || !navigator.serial
   for (const action of ['erase','dfu']) {
     byId(action).hidden = esp()
     byId(action).disabled = install.disabled || esp()
@@ -94,12 +113,12 @@ function controls() {
   }
   install.textContent = mode.value === 'new' ? 'Erase and flash' : 'Flash'
   variant.disabled = busy
-  firmware.disabled = busy || !release
+  firmware.disabled = busy
   retry.disabled = busy
   mode.disabled = busy
   match.disabled = busy || (esp() && !mode.value)
   byId('change').disabled = busy
-  download.hidden = busy || esp()
+  download.hidden = !release || busy || esp()
 }
 
 // Keys identify physical radios. The first option is the normal installation.
@@ -176,7 +195,7 @@ change.onclick = () => {
   match.checked = false
   clearSetup()
   byId('node').value = ''
-  change.hidden = byId('pair').hidden = byId('installation').hidden = true
+  change.hidden = byId('on-radio').hidden = pair.hidden = byId('installation').hidden = true
   byId('picker').hidden = false
   byId('model').value = ''
   byId('model').oninput()
@@ -193,33 +212,61 @@ function select(id, name, model = id) {
   byId('installation').hidden = change.hidden = false
   change.querySelector('img').src = deviceImage(model)
   change.querySelector('span').textContent = name
-  firmware.replaceChildren()
-  for (const family of families) {
-    if (!supported(id, family)) continue
-    const version = family.release.version.slice(family.prefix.length).split('-')[0]
-    firmware.add(new Option(family.name + ' ' + version, family.name))
+  const available = families.filter(item => supported(id, item))
+  const preferred = available.find(item => item.id === boards[id].preferred)
+  const recommended = preferred || available.find(item => item.id === 'meshcore')
+  const key = 'companion-choice:' + id + ':' + boards[id].chip
+  let saved
+  try { if (!repeater) saved = sessionStorage.getItem(key) } catch {}
+  const initial = repeater ? available[0] : saved ?
+    available.find(item => item.id === saved) : recommended
+  const options = byId('options')
+  options.replaceChildren()
+  for (const family of available) {
+    const label = document.createElement('label')
+    const radio = document.createElement('input')
+    radio.type = 'radio'
+    radio.name = 'family'
+    radio.value = family.id
+    radio.checked = family === initial
+    radio.onchange = () => {
+      if (busy || !radio.checked) return
+      try { sessionStorage.setItem(key, family.id) } catch {}
+      chooseFirmware(id, name, family)
+    }
+    const copy = document.createElement('span')
+    const title = document.createElement('strong')
+    title.textContent = family.name + ' ' + family.release.version.slice(family.prefix.length).split('-')[0]
+    copy.append(title, document.createElement('br'), family.description)
+    if (family === recommended) {
+      const reason = document.createElement('small')
+      reason.textContent = 'Recommended · ' + (preferred ? boards[id].reason :
+        'The preferred build is unavailable. Use MeshCore on this model.')
+      copy.append(reason)
+    }
+    label.append(radio, copy)
+    options.append(label)
   }
-  retry.hidden = families.every(item => item.release)
-  if (!firmware.options.length) firmware.add(new Option('Firmware unavailable', ''))
-  firmware.selectedIndex = 0
-  firmware.onchange = () => chooseFirmware(id, name)
-  chooseFirmware(id, name)
+  retry.hidden = !!initial && families.every(item => item.release)
+  chooseFirmware(id, name, initial)
+  if (!initial && available.length) byId('version').textContent = saved ?
+    'Your previous choice is unavailable. Choose a build to continue.' :
+    'The recommended builds are unavailable. Choose a build to continue.'
   if (repeater) byId('installation').scrollIntoView({block:'nearest'})
-  else if (firmware.options.length) firmware.focus()
+  else (options.querySelector(':checked') || options.querySelector('input') || retry).focus()
 }
 
-function chooseFirmware(id, name) {
+function chooseFirmware(id, name, family) {
   if (busy) return
-  const family = families.find(item => item.name === firmware.value)
   release = family?.release
-  byId('version').textContent = family?.description || 'No verified firmware available for this radio.'
-  byId('validation').textContent = !release ? '' : family !== families[0] ?
+  byId('version').textContent = family?.name || 'No verified firmware available for this radio.'
+  byId('validation').textContent = !release ? '' : family.id !== 'meshcore' ?
     'Experimental · Back up first. Hardware and migration testing pending.' :
     id === 'rak_4631' ?
     'RAK4631 · Regional defaults confirmed on hardware.' :
     id === 'pocket_ranger' ? 'Standard Ranger · Button gestures confirmed on hardware. PRO untested.' :
     'Experimental · Awaiting hardware testing on this model.'
-  pair.hidden = true
+  pair.hidden = byId('on-radio').hidden = true
   selected = id
   if (repeater) {
     clearSetup()
@@ -232,7 +279,7 @@ function chooseFirmware(id, name) {
   byId('setup').hidden = !release
   byId('esp').hidden = !esp()
   byId('v4-only').hidden = id !== 'heltec_v4'
-  byId('v4-revision').hidden = id !== 'heltec_v4' || family !== families[1]
+  byId('v4-revision').hidden = id !== 'heltec_v4' || family?.id !== 'cascade'
   byId('pico').hidden = !manual()
   byId('uf2').open = manual()
   byId('confirm').hidden = byId('actions').hidden = manual()
@@ -264,7 +311,7 @@ async function init() {
   const devices = Object.entries(boards).filter(([id]) => {
     if (grouped.has(id) && !models[id]) return false
     const targets = models[id] ? Object.keys(models[id]) : [id]
-    return targets.every(target => boards[target] && families.some(family => supported(target, family)))
+    return !repeater || targets.every(target => boards[target] && families.some(family => supported(target, family)))
   }).map(([id, {name, maker}]) => ({
     id, name: id === 'rak_3401' ? 'RAK3401' : name, maker: maker === 'RAK WisBlock' ? 'RAK' : maker
   }))
@@ -291,7 +338,7 @@ window.addEventListener('beforeunload', e => {
 })
 byId('dfu').onclick = async () => {
   if (busy || esp() || manual() || !match.checked) return
-  pair.hidden = true
+  pair.hidden = byId('on-radio').hidden = true
   busy = true
   controls()
   progress.hidden = true
@@ -354,7 +401,9 @@ install.onclick = () => transfer(false)
 byId('erase').onclick = () => transfer(true)
 async function transfer(eraseOnly) {
   if (busy || manual() || !match.checked || !release) return
-  pair.hidden = true
+  const family = families.find(item => item.release === release && supported(selected, item))
+  if (!family) return
+  pair.hidden = byId('on-radio').hidden = true
   if (repeater && (!ready() || (eraseOnly && keep.checked))) return
   done.hidden = resume.hidden = true
   if (eraseOnly && esp()) return
@@ -390,7 +439,7 @@ async function transfer(eraseOnly) {
       await finish(port)
       return
     }
-    if (!eraseOnly) pair.hidden = false
+    if (!eraseOnly) showNextStep(selected, family)
     status.textContent = eraseOnly ? 'Erase utility sent. Wait for the restart. If the drive is missing, enter DFU again. Then choose Flash.' : 'Transfer complete. Wait for your radio to restart.'
   } catch (error) {
     progress.hidden = true
