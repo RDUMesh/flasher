@@ -4,7 +4,7 @@ const byId = id => document.getElementById(id)
 const choices = byId('choices'), status = byId('status'), match = byId('match')
 const install = byId('install'), download = byId('download')
 const progress = document.querySelector('progress')
-let release, selected, busy = false
+let boards, release, selected, busy = false
 const firmware = byId('firmware')
 const alternate = byId('alternate')
 const retry = byId('retry')
@@ -14,12 +14,19 @@ const families = [
   {name:'KeyMind Cascade', path:'/cascade.json', prefix:'cascade-', description:'RDUMesh defaults · Additional power controls and custom alerts'}
 ]
 const mode = byId('mode')
-const esp = () => selected === 'heltec_v4'
+const pair = byId('pair')
+const esp = (id = selected) => boards[id].chip.startsWith('ESP32')
+const manual = (id = selected) => boards[id].chip === 'uf2'
+function supported(id, family) {
+  const extensions = esp(id) ? ['.bin', '-merged.bin'] : manual(id) ? ['.uf2'] : ['.zip', '.uf2']
+  return extensions.every(ext => family.release?.files?.[id + ext])
+}
 function confirmModel() {
+  pair.hidden = true
   match.checked = false
   byId('warning').hidden = mode.value !== 'new'
   byId('confirm').querySelector('span').textContent = mode.value === 'new'
-    ? 'I have a standard Heltec V4 and agree to erase all its data.'
+    ? 'I checked the model and agree to erase all data on my ' + boards[selected].name + '.'
     : 'I checked the model. My radio is a ' + byId('change').querySelector('span').textContent + '.'
   controls()
 }
@@ -32,7 +39,7 @@ async function fetchFile(path) {
 }
 
 function controls() {
-  install.disabled = busy || !match.checked || !navigator.serial
+  install.disabled = manual() || busy || !match.checked || !navigator.serial
   for (const action of ['erase','dfu']) {
     byId(action).hidden = esp()
     byId(action).disabled = install.disabled || esp()
@@ -75,20 +82,18 @@ change.onclick = () => {
 }
 
 function deviceImage(id) {
-  return '/img/' + id + (id === 'pocket_ranger' ? '.jpg' : '.svg')
+  return '/img/' + boards[id].image
 }
 
 function select(id, name) {
   if (busy) return
   byId('picker').hidden = true
-  byId('pair').hidden = byId('installation').hidden = change.hidden = false
+  byId('installation').hidden = change.hidden = false
   change.querySelector('img').src = deviceImage(id)
   change.querySelector('span').textContent = name
   firmware.replaceChildren()
   for (const family of families) {
-    const files = family.release?.files
-    const extensions = id === 'heltec_v4' ? ['.bin','-merged.bin'] : ['.zip','.uf2']
-    if (!extensions.every(ext => files?.[id + ext])) continue
+    if (!supported(id, family)) continue
     const version = family.release.version.slice(family.prefix.length).split('-')[0]
     firmware.add(new Option(family.name + ' ' + version, family.name))
   }
@@ -119,13 +124,19 @@ function chooseFirmware(id, name) {
     'RAK4631 · Regional defaults confirmed on hardware.' :
     id === 'pocket_ranger' ? 'Standard Ranger · Button gestures confirmed on hardware. PRO untested.' :
     'Experimental · Awaiting hardware testing on this model.'
+  pair.hidden = true
   selected = id
   match.checked = false
   mode.value = ''
-  byId('setup').hidden = !release || !release.files[id + (esp() ? '.bin' : '.zip')]
+  byId('setup').hidden = !release
   byId('esp').hidden = !esp()
-  byId('v4-revision').hidden = !esp() || family !== families[1]
-  byId('nordic').hidden = byId('uf2').hidden = esp()
+  byId('v4-only').hidden = id !== 'heltec_v4'
+  byId('v4-revision').hidden = id !== 'heltec_v4' || family !== families[1]
+  byId('pico').hidden = !manual()
+  byId('uf2').open = manual()
+  byId('confirm').hidden = byId('actions').hidden = manual()
+  byId('nordic').hidden = esp() || manual()
+  byId('uf2').hidden = esp()
   byId('ranger').hidden = id !== 'pocket_ranger'
   byId('tracker').hidden = id !== 'sensecap_t1000e'
   byId('reset').hidden = id === 'sensecap_t1000e'
@@ -133,13 +144,13 @@ function chooseFirmware(id, name) {
   byId('confirm').querySelector('span').textContent = 'I checked the model. My radio is a ' + name + '.'
   download.href = release ? '/firmware/' + (release.folder || release.version) + '/' + id + '.uf2' : '#'
   download.download = id + '-' + release?.version + '-rdumesh.uf2'
-  status.textContent = navigator.serial ? 'Use Chrome or Edge on a computer.' : esp() ? 'Use desktop Chrome or Edge to flash this ESP32 board.' : 'USB flashing needs desktop Chrome or Edge. You can also install by copying the UF2 file from a computer.'
+  status.textContent = manual() ? 'Install using the UF2 file below.' : navigator.serial ? 'Use Chrome or Edge on a computer.' : esp() ? 'Use desktop Chrome or Edge to flash this ESP32 board.' : 'USB flashing needs desktop Chrome or Edge. You can also install by copying the UF2 file from a computer.'
   progress.hidden = true
   controls()
 }
 
 async function init() {
-  const boards = await (await fetchFile('/boards.json')).json()
+  boards = await (await fetchFile('/boards.json')).json()
   await Promise.allSettled(families.map(async family => {
     const data = await (await fetchFile(family.path)).json()
     if (data.version.startsWith(family.prefix) && /^[a-zA-Z0-9.-]+$/.test(data.version)
@@ -147,16 +158,17 @@ async function init() {
       family.release = data
   }))
   const order = new Intl.Collator('en', {numeric:true, sensitivity:'base'})
-  const devices = Object.entries(boards).map(([id, [name, maker]]) => ({
+  const devices = Object.entries(boards).filter(([id]) => families.some(family => supported(id, family))).map(([id, {name, maker}]) => ({
     id, name, maker: maker === 'RAK WisBlock' ? 'RAK' : maker
   }))
+  if (!devices.length) throw Error('No installable packages')
   devices.sort((a,b) => order.compare(a.maker,b.maker) || order.compare(a.name,b.name))
   for (const {id, name, maker} of devices) {
     const label = document.createElement('button')
     label.className = 'board'
     label.innerHTML = '<img alt=""><span></span><b></b>'
     label.value = id
-    if (boards[id][1] === 'RAK WisBlock') label.title = 'WisBlock'
+    label.title = boards[id].upstream || name
     label.querySelector('img').src = deviceImage(id)
     label.querySelector('span').textContent = maker
     label.querySelector('b').textContent = name
@@ -170,7 +182,8 @@ window.addEventListener('beforeunload', e => {
   if (busy) { e.preventDefault(); e.returnValue = true }
 })
 byId('dfu').onclick = async () => {
-  if (busy || esp() || !match.checked) return
+  if (busy || esp() || manual() || !match.checked) return
+  pair.hidden = true
   busy = true
   controls()
   progress.hidden = true
@@ -200,7 +213,8 @@ async function verifiedBlob(url, expected) {
 install.onclick = () => transfer(false)
 byId('erase').onclick = () => transfer(true)
 async function transfer(eraseOnly) {
-  if (busy || !match.checked || !release) return
+  if (busy || manual() || !match.checked || !release) return
+  pair.hidden = true
   if (eraseOnly && esp()) return
   if (eraseOnly || mode.value === 'new') {
     const name = byId('change').querySelector('span').textContent
@@ -217,9 +231,10 @@ async function transfer(eraseOnly) {
     const file = selected + (esp() ? (erase ? '-merged.bin' : '.bin') : '.zip')
     let blob = await verifiedBlob('/firmware/' + (release.folder || release.version) + '/' + file, release.files[file])
     if (eraseOnly) {
-      const version = ['sensecap_t1000e','meshtracker_x1'].includes(selected) ? 'v7' : 'v6'
+      const version = boards[selected].erase
+      const utility = version.endsWith('.zip') ? version : 'FLASH_ERASE_nrf52_softdevice_' + version + '.zip'
       const hashes = await (await fetchFile('/erasers.json')).json()
-      blob = await verifiedBlob('/FLASH_ERASE_nrf52_softdevice_' + version + '.zip', hashes[version])
+      blob = await verifiedBlob('/' + utility, hashes[version])
     }
     progress.value = 0
     progress.hidden = false
@@ -227,13 +242,14 @@ async function transfer(eraseOnly) {
     status.textContent = eraseOnly ? 'Sending erase utility. Keep your radio connected.' : 'Installing firmware. Keep your radio connected.'
     if (esp()) await flashEsp(port, blob, erase)
     else await new Dfu(port).dfuUpdate(blob, n => { progress.value = n })
+    pair.hidden = eraseOnly
     status.textContent = eraseOnly ? 'Erase utility sent. Wait for the restart. If the drive is missing, enter DFU again. Then choose Flash.' : 'Transfer complete. Wait for your radio to restart, then pair your phone.'
   } catch (error) {
     progress.hidden = true
     status.textContent = error.name === 'PartitionMismatch'
-      ? 'V4 storage layout differs. Nothing was written. Back up before choosing a fresh install.'
+      ? 'Radio storage layout differs. Nothing was written. Back up before choosing a fresh install.'
       : writing
-      ? esp() ? 'V4 transfer failed. Check the board, close other serial apps and retry in BOOT mode.' : 'Transfer failed. Check the cable, close other serial apps and enter bootloader mode again. You can also use the UF2 file.'
+      ? esp() ? 'ESP32 transfer failed. Check the board, close other serial apps and retry in BOOT mode.' : 'Transfer failed. Check the cable, close other serial apps and enter bootloader mode again. You can also use the UF2 file.'
       : error.name === 'NotFoundError' ? 'No port selected. Your radio is unchanged.'
       : error.name === 'SecurityError' ? 'USB access blocked. Allow serial access or use the UF2 file.'
       : 'Couldn’t verify the firmware. Nothing was written. Reload the page before trying again.'
@@ -243,7 +259,7 @@ async function transfer(eraseOnly) {
     controls()
   }
 }
-init().catch(() => { byId('version').textContent = 'Couldn’t load the device list. Please reload.' })
+init().catch(() => { byId('count').textContent = 'Couldn’t load verified firmware. Please reload.' })
 
 async function flashEsp(port, blob, eraseAll) {
   const {Transport, ESPLoader} = await import('./lib/esp32.js')
@@ -251,7 +267,7 @@ async function flashEsp(port, blob, eraseAll) {
   const loader = new ESPLoader({transport, baudrate:115200, romBaudrate:115200})
   try {
     await loader.main()
-    if (loader.chip.CHIP_NAME !== 'ESP32-S3') throw Error('Wrong chip')
+    if (loader.chip.CHIP_NAME !== boards[selected].chip) throw Error('Wrong chip')
     await loader.flashId()
     if (!eraseAll) {
       // The Full image may use a larger app slot than the standard image.

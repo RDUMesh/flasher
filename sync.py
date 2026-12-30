@@ -1,5 +1,6 @@
 """Fetch only complete RDUMesh releases. The manifest is the atomic switch."""
 import hashlib, json, re, subprocess, tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 site = Path(__file__).resolve().parent / "site"
@@ -8,29 +9,44 @@ def get(url):
     return subprocess.check_output(["curl", "-fsSL", "--max-time", "60", "--retry", "2", url])
 
 
+def expected_files(boards):
+    files = set()
+    for key, board in boards.items():
+        chip = board["chip"]
+        if chip.startswith("ESP32"):
+            suffixes = (".bin", "-merged.bin")
+        elif chip == "nrf52":
+            suffixes = (".uf2", ".zip")
+        elif chip == "uf2":
+            suffixes = (".uf2",)
+        else:
+            raise ValueError("Unknown board type: " + chip)
+        files.update(key + suffix for suffix in suffixes)
+    return files
+
+
 def install(tag, expected, filename):
     raw = get(base + "download/" + tag + "/manifest.json")
     manifest = json.loads(raw)
     version = manifest["version"]
     if version != expected:
         raise ValueError("Unexpected release version")
-    # rdu5 shipped the same upstream version. Never overwrite its files.
+    boards = json.loads((site / "boards.json").read_text())
+    if set(manifest["files"]) != expected_files(boards):
+        raise ValueError("Missing or unknown hardware target")
     manifest["folder"] = tag
     raw = json.dumps(manifest, indent=2).encode()
     current = site / filename
-    if current.exists():
-        prior = json.loads(current.read_bytes())
-        if prior == manifest:
-            return
-        # Do not displace a qualified test build with the same upstream release.
-        if prior.get("folder", "").startswith("rdu6-") and prior["version"] == version:
-            return
-    boards = json.loads((site / "boards.json").read_text())
-    if set(manifest["files"]) != {b + ext for b in boards for ext in ((".bin", "-merged.bin") if b=="heltec_v4" else (".zip", ".uf2"))}:
-        raise ValueError("Missing or unknown hardware target")
+    if current.exists() and json.loads(current.read_bytes()) == manifest:
+        return
     folder = site / "firmware" / tag
     folder.mkdir(parents=True, exist_ok=True)
-    for name, digest in manifest["files"].items():
+
+    def download(entry):
+        name, digest = entry
+        dest = folder / name
+        if dest.is_file() and hashlib.sha256(dest.read_bytes()).hexdigest() == digest:
+            return
         data = get(base + "download/" + tag + "/" + name)
         if hashlib.sha256(data).hexdigest() != digest:
             raise ValueError("Download failed verification: " + name)
@@ -39,6 +55,9 @@ def install(tag, expected, filename):
         path = Path(temp.name)
         path.chmod(0o644)
         path.replace(folder / name)
+
+    with ThreadPoolExecutor(max_workers=4) as workers:
+        list(workers.map(download, manifest["files"].items()))
     stage = current.with_suffix(".next")
     stage.write_bytes(raw)
     stage.replace(current)

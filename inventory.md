@@ -75,3 +75,15 @@ Source: [MeshCore flasher catalog](https://flasher.meshcore.io/config.json), 202
 | ProMicro nrf52 (faketec) | promicro |
 | RPI Pico W (rp2040) + WaveShare SX1262 | picow |
 | RPI Pico W (rp2350) + WaveShare SX1262 | picow2 |
+
+## How to refresh this inventory
+
+Download [config.json](https://flasher.meshcore.io/config.json) and run `python3 scripts/audit_catalog.py config.json`. Review each new device, its BLE role, radio variant, bootloader, erase filename, and matching environment in both pinned repositories. A listed role does not establish hardware compatibility. Add the appropriate row here and update `site/boards.json` before running both build matrices. Re-run the audit on changes to upstream naming or firmware patterns.
+
+## Classification notes
+
+- [Seeed identifies the Wio Tracker L1 Pro as a Bluetooth companion](https://www.seeedstudio.com/blog/2026/04/22/build-your-first-meshcore-network-using-meshcore-starter-kit/). Its separate Ripple GUI is excluded. Touch expansion kits, the T-Deck family and dedicated pagers stay out even if a BLE image exists.
+- [ThinkNode M4](https://www.elecrow.com/download/product/ILM14004D/ThinkNode_M4_User_Manual.pdf) is a portable power bank. [M6](https://www.elecrow.com/thinknode-m6-outdoor-solar-power-for-meshtastic-powered-by-nrf52840-supports-gps.html) is an outdoor solar node. [M7](https://www.elecrow.com/download/product/LMM15507D/Quick_Guide_of_ThinkNode_M7_for_Meshtastic.pdf) is a PoE installation. The [RAK 1W Booster kit](https://store.rakwireless.com/products/meshtastic-1w-lora-booster-kit-rak3401) is grouped with infrastructure.
+- The V1.19.0 source uses `Heltec_E290_companion_ble` and `Pico2W_companion_radio_ble` for the E290 and RP2350 Pico. The website uses different filename patterns. Both are built from the actual source environments.
+- Cascade T3 S3 and T-Beam Full targets detect SX126x/SX127x at boot. Its T114 target detects the screen. Keep the separate model choices for MeshCore. T096 and Wireless Tracker v2 use Cascade FEM targets. Select the matching power level for Ikoka boards.
+- Nordic erasers are matched to the upstream entry, including board-specific QSPI utilities. Pico W and Pico 2 W are download only. ESP32, S3 and C3 binaries have distinct chip identifiers and bootloader offsets.

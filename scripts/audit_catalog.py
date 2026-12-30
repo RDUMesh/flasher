@@ -1,0 +1,62 @@
+"""Compare the reviewed portable inventory to a downloaded flasher config.json."""
+import json
+from pathlib import Path
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def audit(config):
+    boards = json.loads((ROOT / 'site/boards.json').read_text())
+    upstream = {d['name']: d for d in config['device']}
+    reviewed = {}
+    for line in (ROOT / 'inventory.md').read_text().splitlines():
+        if line.startswith('| ') and not line.startswith(('| ---', '| Upstream')):
+            name, note = (part.strip() for part in line.strip('|').split('|'))
+            reviewed[name] = note
+    errors = []
+    for name in upstream.keys() - reviewed.keys():
+        errors.append('New device to review: ' + name)
+    for name in reviewed.keys() - upstream.keys():
+        errors.append('Removed or renamed: ' + name)
+    for name in reviewed.keys() & upstream.keys():
+        device = upstream[name]
+        ids = [k for k, b in boards.items() if b.get('upstream') == name]
+        note = reviewed[name]
+        if note.startswith(('Standalone ', 'Solar,')):
+            if ids:
+                errors.append('Excluded device selected: ' + name)
+            continue
+        if sorted(note.split(', ')) != sorted(ids):
+            errors.append('Inventory mismatch: ' + name)
+        roles = [f['github']['files'] for f in device['firmware']
+                 if f['role'] == 'companionBle' and 'github' in f]
+        if len(roles) != len(ids):
+            errors.append('Bluetooth variants changed: ' + name)
+        for key in ids:
+            b = boards[key]
+            platform = 'esp32' if b['chip'].startswith('ESP32') else 'noflash' if b['chip'] == 'uf2' else 'nrf52'
+            if device['type'] != platform:
+                errors.append('Flashing transport changed: ' + name)
+            if platform == 'nrf52':
+                erase = b['erase']
+                if erase in ('v6','v7'):
+                    erase = f'FLASH_ERASE_nrf52_softdevice_{erase}.zip'
+                if device.get('erase') != erase:
+                    errors.append('Erase tool changed: ' + name)
+            # Two mismatches in the website patterns have confirmed source environments.
+            upstream_name = {'heltec_e290':'Heltec_E290_companion_radio_ble',
+                             'picow2':'PicoW2_companion_radio_ble'}.get(key, b['meshcore'])
+            suffix = {'nrf52':'.zip','esp32':'-merged.bin','noflash':'.uf2'}[platform]
+            if not any(re.fullmatch(pattern, upstream_name+'-v1.19.0-a292187'+suffix)
+                       for files in roles for pattern in files.values()):
+                errors.append('Target changed: ' + key)
+    return sorted(errors)
+
+
+if __name__ == '__main__':
+    issues = audit(json.loads(Path(sys.argv[1]).read_text()))
+    if issues:
+        sys.exit('\n'.join(issues))
+    print("Reviewed hardware matches upstream inventory")
