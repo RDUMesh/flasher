@@ -13,3 +13,7 @@ site/*_QSPIFlash_Format-*.zip
 /site/data/
 /site/network.js
 /evidence.json
+
+/site/agents/
+/site/llms.txt
+/site/.well-known/webmcp

@@ -354,7 +354,7 @@ async function init() {
   filter(byId('model'), choices, byId('count'))
   if (document.querySelector('meta[name="rdumesh-webmcp"][content="enabled"]') &&
       (window.toolManager || navigator.modelContext)?.registerTool) {
-    const ready = import('./tools.js').then(({registerPicker}) => registerPicker(catalog, prepare))
+    const ready = import('./tools.js?v=discovery1').then(({registerPicker}) => registerPicker(catalog, prepare))
       .catch(()=>console.warn('RDUMesh tools unavailable.'))
     window.toolManager?.waitForToolsUntil?.(ready)
   }

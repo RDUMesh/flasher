@@ -1,9 +1,5 @@
-// One selector for the picker, static API and browser tools. No hardware APIs.
-export async function loadCatalog(repeater, fetchFile) {
-  let boards
-  const esp = id => boards[id].chip.startsWith('ESP32')
-  const manual = id => boards[id].chip === 'uf2'
-  const families = repeater ? [
+export function familiesFor(repeater) {
+  return repeater ? [
     {id:'cascade',name:'KeyMind Cascade',path:'/repeater.json',prefix:'repeater-',description:'KeyMind Cascade'}
   ] : [
     {id:'meshcore',name:'MeshCore', path:'/manifest.json', prefix:'companion-', description:'Start here for simple messaging on your phone.'},
@@ -13,6 +9,14 @@ export async function loadCatalog(repeater, fetchFile) {
     {id:'squatch',name:'Squatch Mesh',path:'/squatch.json',prefix:'squatch-',description:'Type messages and reply on the radio without a phone.'},
     {id:'solo',name:'MeshCore Solo',path:'/solo.json',prefix:'solo-',description:'Read messages on the screen and reply using your KeyShield keypad.'}
   ]
+}
+
+// One selector for the picker, static API and browser tools. No hardware APIs.
+export async function loadCatalog(repeater, fetchFile) {
+  let boards
+  const esp = id => boards[id].chip.startsWith('ESP32')
+  const manual = id => boards[id].chip === 'uf2'
+  const families = familiesFor(repeater)
   function finishProfile(id, family) {
     const profile = boards[id].finish?.[family.id]
     if (manual(id)) return profile === 'manual' ? profile : null
