@@ -20,6 +20,11 @@ class CandidateTests(unittest.TestCase):
         self.assertEqual(watch.eligible('m9',tags,'m9-v1.2.8'), [((1,2,8),'m9-v1.2.8')])
         self.assertFalse(watch.eligible('pager',tags))
 
+    def test_family_triggers(self):
+        for family, count in [('mishmesh',4),('wadamesh',3),('squatch',2),('solo',1)]:
+            rows, errors = watch.matrix(False, set(), family)
+            self.assertEqual((len(rows), errors), (count, []))
+
     def test_incremental(self):
         rows, errors = watch.matrix(False, set())
         self.assertEqual((len(rows), errors),(10,[]))

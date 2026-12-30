@@ -44,7 +44,7 @@ Step 03 depends on the exact board and family. Set finish for each mapping to ph
 
 ## Standalone release watch
 
-Standalone compile checks run at 10:17 UTC daily or via workflow dispatch on main. The watcher queries published GitHub releases, not raw Git tags. It ignores drafts and prereleases except for Squatch M9, where the upstream tools/m9_stable.txt pointer selects the designated release. Wadamesh uses stable releases named beta_N. MishMesh, Solo and Squatch Pager each have their own version patterns.
+Each standalone family has a daily UTC release workflow and manual dispatch. MishMesh runs at 10:17, Wadamesh at 10:47, Squatch Mesh at 11:17 and MeshCore Solo at 11:47. The four workflows share candidate checks. PR verification is separate. The watcher queries published GitHub releases, not raw Git tags. It ignores drafts and prereleases except for Squatch M9, where the upstream tools/m9_stable.txt pointer selects the designated release. Wadamesh uses stable releases named beta_N. MishMesh, Solo and Squatch Pager each have their own version patterns.
 
 Each target builds its next eligible version from the pinned baseline forward. A successful main run stores only report.json with source, patch and file digests. A failed target retries on the next run. Other targets advance independently. Changing the build recipe or losing retained records can trigger a rebuild. PRs use the pinned baseline and do not advance main. Run python3 test_candidates.py to check discovery and python3 scripts/watch_candidates.py to print the offline matrix.
 

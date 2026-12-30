@@ -53,11 +53,14 @@ def upstream(source):
     return eligible(source, api(root+'/releases?per_page=100'))
 
 
-def matrix(discover, completed):
+def matrix(discover, completed, family_filter="all"):
     inputs = ['scripts/candidates.py','scripts/package.py','.github/workflows/candidates.yml']
     revision = sha256(b''.join(Path(p).read_bytes() for p in inputs)).hexdigest()[:16]
     include, errors = [], []
     for source, (repo, baseline, pinned) in SOURCES.items():
+        family_name = 'squatch' if source in ('pager','m9') else source
+        if family_filter not in ('all', family_name):
+            continue
         try:
             releases = upstream(source) if discover else [(version(source, baseline), baseline)]
             if not releases:
@@ -93,6 +96,8 @@ if __name__ == '__main__':
         records = api(f'repos/{repo}/actions/artifacts?per_page=100')
         completed = {a['name'] for a in records['artifacts'] if not a['expired']
                      and a.get('workflow_run',{}).get('head_branch') == 'main'}
-    rows, errors = matrix(discover, completed)
+    rows, errors = matrix(discover, completed, os.getenv('WATCH_FAMILY', 'all'))
+    if not rows and not errors:
+        print('Already up to date', file=sys.stderr)
     print('targets='+json.dumps(rows))
     print('errors='+json.dumps(errors))
