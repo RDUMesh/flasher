@@ -4,11 +4,11 @@ on:
     - cron: '17 9 * * *'
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, portable-companions]
     paths: ['scripts/**', 'patches/**', 'site/boards.json', '.github/workflows/firmware.yml']
 permissions:
   contents: read
-concurrency: companion-releases
+concurrency: companion-releases-${{ github.ref }}
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -32,7 +32,7 @@ jobs:
           sha=$(gh api "repos/meshcore-dev/MeshCore/commits/$tag" --jq .sha)
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "commit=$sha" >> "$GITHUB_OUTPUT"
-          echo "targets=$(jq -c 'keys' site/boards.json)" >> "$GITHUB_OUTPUT"
+          echo "targets=$(jq -c 'keys | sort_by(if . == "heltec_e290" or . == "wiotrackerl1eink" or startswith("pico") then 0 else 1 end)' site/boards.json)" >> "$GITHUB_OUTPUT"
   build:
     needs: check
     if: needs.check.outputs.tag != ''
@@ -57,47 +57,10 @@ jobs:
       - env:
           BOARD: ${{ matrix.board }}
           TAG: ${{ needs.check.outputs.tag }}
-        run: |
-          set -euo pipefail
-          pip install platformio
-          target="$(jq -er --arg b "$BOARD" '.[$b][2]' site/boards.json)_companion_radio_ble"
-          cd upstream
-          if [[ "$BOARD" == pocket_ranger ]]; then
-            git apply --check ../patches/pocket-ranger.patch
-            git apply ../patches/pocket-ranger.patch
-            python3 ../scripts/ranger_button.py
-          fi
-          python3 ../scripts/regional.py
-          FIRMWARE_VERSION="${TAG#companion-}-rdu" bash build.sh build-firmware "$target"
-          mkdir ../packages
-          if [[ "$BOARD" == heltec_v4 ]]; then
-            cp out/"$target"-*-merged.bin "../packages/$BOARD-merged.bin"
-            cp ".pio/build/$target/firmware.bin" "../packages/$BOARD.bin"
-          else
-            for ext in zip uf2; do cp out/"$target"-*."$ext" "../packages/$BOARD.$ext"; done
-          fi
+          FAMILY: meshcore
+        run: bash scripts/build.sh
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.board }}
           path: packages/
           if-no-files-found: error
-  publish:
-    needs: [check, build]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          path: out
-          merge-multiple: true
-      - env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.check.outputs.tag }}
-          UPSTREAM: ${{ needs.check.outputs.commit }}
-        run: |
-          python3 scripts/package.py "$TAG" "$UPSTREAM"
-          gh release create "rdu5-$TAG" out/* --target "$GITHUB_SHA" --title "RDUMesh · $TAG" --notes "Experimental Bluetooth companions built from https://github.com/meshcore-dev/MeshCore/commit/$UPSTREAM with US settings, us-nc and two-byte hashes. Hardware testing pending. Back up before use."

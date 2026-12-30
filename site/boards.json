@@ -1,37 +1,425 @@
 {
-  "meshtracker_x1": [
-    "SenseCAP MeshTracker X1",
-    "Seeed Studio",
-    "MeshTracker_X1"
-  ],
-  "heltec_t096": [
-    "Mesh Node T096",
-    "Heltec",
-    "Heltec_t096"
-  ],
-  "rak_4631": [
-    "RAK4631",
-    "RAK WisBlock",
-    "RAK_4631"
-  ],
-  "rak_wismesh_tag": [
-    "WisMesh Tag",
-    "RAK",
-    "RAK_WisMesh_Tag"
-  ],
-  "sensecap_t1000e": [
-    "SenseCAP T1000-E",
-    "Seeed Studio",
-    "t1000e"
-  ],
-  "heltec_v4": [
-    "LoRa 32 V4",
-    "Heltec",
-    "heltec_v4"
-  ],
-  "pocket_ranger": [
-    "Pocket-Ranger / PRO",
-    "LowMesh",
-    "Pocket_Ranger"
-  ]
+  "wiotrackerl1": {
+    "name": "Wio Tracker L1 Pro",
+    "maker": "Seeed Studio",
+    "chip": "nrf52",
+    "meshcore": "WioTrackerL1_companion_radio_ble",
+    "cascade": "WioTrackerL1_companion_radio_full",
+    "erase": "WioTrackerL1_QSPIFlash_Format-v1.2.zip"
+  },
+  "lilygo_t3s3_sx1262": {
+    "name": "T3 S3 (SX126x)",
+    "maker": "LilyGo",
+    "chip": "ESP32-S3",
+    "meshcore": "LilyGo_T3S3_sx1262_companion_radio_ble",
+    "cascade": "LilyGo_T3S3_companion_radio_full"
+  },
+  "lilygo_t3s3_sx1276": {
+    "name": "T3 S3 (SX127x)",
+    "maker": "LilyGo",
+    "chip": "ESP32-S3",
+    "meshcore": "LilyGo_T3S3_sx1276_companion_radio_ble",
+    "cascade": "LilyGo_T3S3_companion_radio_full"
+  },
+  "tbeam_sx1262": {
+    "name": "T-Beam (SX1262)",
+    "maker": "LilyGo",
+    "chip": "ESP32",
+    "meshcore": "Tbeam_SX1262_companion_radio_ble",
+    "cascade": "Tbeam_companion_radio_full"
+  },
+  "tbeam_sx1276": {
+    "name": "T-Beam 1.2 (SX1276)",
+    "maker": "LilyGo",
+    "chip": "ESP32",
+    "meshcore": "Tbeam_SX1276_companion_radio_ble",
+    "cascade": "Tbeam_companion_radio_full"
+  },
+  "lilygo_tbeam_1w": {
+    "name": "T-Beam 1W",
+    "maker": "LilyGo",
+    "chip": "ESP32-S3",
+    "meshcore": "LilyGo_TBeam_1W_companion_radio_ble",
+    "cascade": "LilyGo_TBeam_1W_companion_radio_full"
+  },
+  "t_beam_s3_supreme_sx1262": {
+    "name": "T-Beam Supreme (SX1262)",
+    "maker": "LilyGo",
+    "chip": "ESP32-S3",
+    "meshcore": "T_Beam_S3_Supreme_SX1262_companion_radio_ble",
+    "cascade": "T_Beam_S3_Supreme_SX1262_companion_radio_full"
+  },
+  "lilygo_t_echo": {
+    "name": "T-Echo",
+    "maker": "LilyGo",
+    "chip": "nrf52",
+    "meshcore": "LilyGo_T-Echo_companion_radio_ble",
+    "cascade": "LilyGo_T-Echo_companion_radio_full",
+    "erase": "LilyGo_T-Echo_QSPIFlash_Format-v1.2.zip"
+  },
+  "lilygo_t_echo_lite": {
+    "name": "T-Echo Lite",
+    "maker": "LilyGo",
+    "chip": "nrf52",
+    "meshcore": "LilyGo_T-Echo-Lite_companion_radio_ble",
+    "cascade": "LilyGo_T-Echo-Lite_companion_radio_full",
+    "erase": "v6"
+  },
+  "lilygo_t_echo_card": {
+    "name": "T-Echo Card",
+    "maker": "LilyGo",
+    "chip": "nrf52",
+    "meshcore": "LilyGo_T-Echo_Card_companion_radio_ble",
+    "cascade": "LilyGo_T-Echo_Card_companion_radio_full",
+    "erase": "v6"
+  },
+  "lilygo_tlora_v2_1_1_6": {
+    "name": "LoRa32 V2.1_1.6",
+    "maker": "LilyGo",
+    "chip": "ESP32",
+    "meshcore": "LilyGo_TLora_V2_1_1_6_companion_radio_ble",
+    "cascade": "LilyGo_TLora_V2_1_1_6_companion_radio_full"
+  },
+  "gat562_mesh_tracker_pro": {
+    "name": "GAT562 Tracker",
+    "maker": "GAT-IoT",
+    "chip": "nrf52",
+    "meshcore": "GAT562_Mesh_Tracker_Pro_companion_radio_ble",
+    "cascade": "GAT562_Mesh_Tracker_Pro_companion_radio_full",
+    "erase": "v6"
+  },
+  "gat562_30s_mesh_kit": {
+    "name": "GAT562 30s",
+    "maker": "GAT-IoT",
+    "chip": "nrf52",
+    "meshcore": "GAT562_30S_Mesh_Kit_companion_radio_ble",
+    "cascade": "GAT562_30S_Mesh_Kit_companion_radio_full",
+    "erase": "v6"
+  },
+  "heltec_e213": {
+    "name": "Vision Master E213",
+    "maker": "Heltec",
+    "chip": "ESP32-S3",
+    "meshcore": "Heltec_E213_companion_radio_ble",
+    "cascade": "Heltec_E213_companion_radio_full"
+  },
+  "heltec_e290": {
+    "name": "Vision Master E290",
+    "maker": "Heltec",
+    "chip": "ESP32-S3",
+    "meshcore": "Heltec_E290_companion_ble",
+    "cascade": "Heltec_E290_companion_radio_full"
+  },
+  "heltec_v2": {
+    "name": "LoRa 32 V2",
+    "maker": "Heltec",
+    "chip": "ESP32",
+    "meshcore": "Heltec_v2_companion_radio_ble",
+    "cascade": "Heltec_v2_companion_radio_full"
+  },
+  "heltec_v3": {
+    "name": "LoRa 32 V3",
+    "maker": "Heltec",
+    "chip": "ESP32-S3",
+    "meshcore": "Heltec_v3_companion_radio_ble",
+    "cascade": "Heltec_v3_companion_radio_full"
+  },
+  "heltec_v4": {
+    "name": "LoRa 32 V4",
+    "maker": "Heltec",
+    "chip": "ESP32-S3",
+    "meshcore": "heltec_v4_companion_radio_ble",
+    "cascade": "heltec_v4_2_v4_3_companion_radio_full_femon",
+    "image": "heltec_v4.svg"
+  },
+  "heltec_v4_r8": {
+    "name": "LoRa 32 V4 R8",
+    "maker": "Heltec",
+    "chip": "ESP32-S3",
+    "meshcore": "heltec_v4_r8_companion_radio_ble",
+    "cascade": "heltec_v4_r8_companion_radio_full"
+  },
+  "heltec_t096": {
+    "name": "Mesh Node T096",
+    "maker": "Heltec",
+    "chip": "nrf52",
+    "meshcore": "Heltec_t096_companion_radio_ble",
+    "cascade": "Heltec_t096_companion_radio_full_femon",
+    "erase": "v6",
+    "image": "heltec_t096.svg"
+  },
+  "heltec_t1": {
+    "name": "Mesh Node T1",
+    "maker": "Heltec",
+    "chip": "nrf52",
+    "meshcore": "Heltec_t1_companion_radio_ble",
+    "cascade": "Heltec_t1_companion_radio_full",
+    "erase": "v6"
+  },
+  "heltec_t114": {
+    "name": "T114 · display",
+    "maker": "Heltec",
+    "chip": "nrf52",
+    "meshcore": "Heltec_t114_companion_radio_ble",
+    "cascade": "Heltec_t114_companion_radio_full",
+    "erase": "v6"
+  },
+  "heltec_t114_without_display": {
+    "name": "T114 · no display",
+    "maker": "Heltec",
+    "chip": "nrf52",
+    "meshcore": "Heltec_t114_without_display_companion_radio_ble",
+    "cascade": "Heltec_t114_companion_radio_full",
+    "erase": "v6"
+  },
+  "heltec_tracker_v2": {
+    "name": "Wireless Tracker v2",
+    "maker": "Heltec",
+    "chip": "ESP32-S3",
+    "meshcore": "heltec_tracker_v2_companion_radio_ble",
+    "cascade": "heltec_tracker_v2_companion_radio_full_femon"
+  },
+  "mesh_pocket": {
+    "name": "MeshPocket (original)",
+    "maker": "Heltec",
+    "chip": "nrf52",
+    "meshcore": "Mesh_pocket_companion_radio_ble",
+    "cascade": "Mesh_pocket_companion_radio_full",
+    "erase": "v6"
+  },
+  "heltec_wireless_tracker": {
+    "name": "Wireless Tracker",
+    "maker": "Heltec",
+    "chip": "ESP32-S3",
+    "meshcore": "Heltec_Wireless_Tracker_companion_radio_ble",
+    "cascade": "Heltec_Wireless_Tracker_companion_radio_full"
+  },
+  "heltec_wireless_paper": {
+    "name": "Wireless Paper",
+    "maker": "Heltec",
+    "chip": "ESP32-S3",
+    "meshcore": "Heltec_Wireless_Paper_companion_radio_ble",
+    "cascade": "Heltec_Wireless_Paper_companion_radio_full"
+  },
+  "heltec_wsl3": {
+    "name": "WSL3",
+    "maker": "Heltec",
+    "chip": "ESP32-S3",
+    "meshcore": "Heltec_WSL3_companion_radio_ble",
+    "cascade": "Heltec_WSL3_companion_radio_full"
+  },
+  "ikoka_stick_nrf_22dbm": {
+    "name": "Stick · 22 dBm",
+    "maker": "Ikoka",
+    "chip": "nrf52",
+    "meshcore": "ikoka_stick_nrf_22dbm_companion_radio_ble",
+    "cascade": "ikoka_stick_nrf_22dbm_companion_radio_full",
+    "erase": "v7"
+  },
+  "ikoka_stick_nrf_30dbm": {
+    "name": "Stick · 30 dBm",
+    "maker": "Ikoka",
+    "chip": "nrf52",
+    "meshcore": "ikoka_stick_nrf_30dbm_companion_radio_ble",
+    "cascade": "ikoka_stick_nrf_30dbm_companion_radio_full",
+    "erase": "v7"
+  },
+  "ikoka_stick_nrf_33dbm": {
+    "name": "Stick · 33 dBm",
+    "maker": "Ikoka",
+    "chip": "nrf52",
+    "meshcore": "ikoka_stick_nrf_33dbm_companion_radio_ble",
+    "cascade": "ikoka_stick_nrf_33dbm_companion_radio_full",
+    "erase": "v7"
+  },
+  "ikoka_nano_nrf_22dbm": {
+    "name": "Nano · 22 dBm",
+    "maker": "Ikoka",
+    "chip": "nrf52",
+    "meshcore": "ikoka_nano_nrf_22dbm_companion_radio_ble",
+    "cascade": "ikoka_nano_nrf_22dbm_companion_radio_full",
+    "erase": "v7"
+  },
+  "ikoka_nano_nrf_30dbm": {
+    "name": "Nano · 30 dBm",
+    "maker": "Ikoka",
+    "chip": "nrf52",
+    "meshcore": "ikoka_nano_nrf_30dbm_companion_radio_ble",
+    "cascade": "ikoka_nano_nrf_30dbm_companion_radio_full",
+    "erase": "v7"
+  },
+  "ikoka_nano_nrf_33dbm": {
+    "name": "Nano · 33 dBm",
+    "maker": "Ikoka",
+    "chip": "nrf52",
+    "meshcore": "ikoka_nano_nrf_33dbm_companion_radio_ble",
+    "cascade": "ikoka_nano_nrf_33dbm_companion_radio_full",
+    "erase": "v7"
+  },
+  "keepteenlt1": {
+    "name": "LT1",
+    "maker": "Keepteen",
+    "chip": "nrf52",
+    "meshcore": "KeepteenLT1_companion_radio_ble",
+    "cascade": "KeepteenLT1_companion_radio_full",
+    "erase": "v6"
+  },
+  "rak_3112": {
+    "name": "WisBlock 3112",
+    "maker": "RAK",
+    "chip": "ESP32-S3",
+    "meshcore": "RAK_3112_companion_radio_ble",
+    "cascade": "RAK_3112_companion_radio_full"
+  },
+  "rak_4631": {
+    "name": "RAK4631",
+    "maker": "RAK WisBlock",
+    "chip": "nrf52",
+    "meshcore": "RAK_4631_companion_radio_ble",
+    "cascade": "RAK_4631_companion_radio_full",
+    "erase": "v6",
+    "image": "rak_4631.svg"
+  },
+  "rak_wismesh_tag": {
+    "name": "WisMesh Tag",
+    "maker": "RAK",
+    "chip": "nrf52",
+    "meshcore": "RAK_WisMesh_Tag_companion_radio_ble",
+    "cascade": "RAK_WisMesh_Tag_companion_radio_full",
+    "erase": "v6",
+    "image": "rak_wismesh_tag.svg"
+  },
+  "sensecap_t1000e": {
+    "name": "SenseCAP T1000-E",
+    "maker": "Seeed Studio",
+    "chip": "nrf52",
+    "meshcore": "t1000e_companion_radio_ble",
+    "cascade": "t1000e_companion_radio_full",
+    "erase": "v7",
+    "image": "sensecap_t1000e.svg"
+  },
+  "meshtracker_x1": {
+    "name": "SenseCAP MeshTracker X1",
+    "maker": "Seeed Studio",
+    "chip": "nrf52",
+    "meshcore": "MeshTracker_X1_companion_radio_ble",
+    "cascade": "MeshTracker_X1_companion_radio_full",
+    "erase": "v7",
+    "image": "meshtracker_x1.svg"
+  },
+  "wiotrackerl1eink": {
+    "name": "Wio Tracker L1 EINK",
+    "maker": "Seeed Studio",
+    "chip": "nrf52",
+    "meshcore": "WioTrackerL1Eink_companion_radio_ble",
+    "cascade": "WioTrackerL1Eink_companion_radio_ble",
+    "erase": "WioTrackerL1_QSPIFlash_Format-v1.2.zip"
+  },
+  "xiao_c3": {
+    "name": "Xiao C3",
+    "maker": "Seeed Studio",
+    "chip": "ESP32-C3",
+    "meshcore": "Xiao_C3_companion_radio_ble",
+    "cascade": "Xiao_C3_companion_radio_full"
+  },
+  "xiao_s3_wio": {
+    "name": "Xiao S3 WIO",
+    "maker": "Seeed Studio",
+    "chip": "ESP32-S3",
+    "meshcore": "Xiao_S3_WIO_companion_radio_ble",
+    "cascade": "Xiao_S3_WIO_companion_radio_full"
+  },
+  "xiao_nrf52": {
+    "name": "Xiao nRF52 WIO",
+    "maker": "Seeed Studio",
+    "chip": "nrf52",
+    "meshcore": "Xiao_nrf52_companion_radio_ble",
+    "cascade": "Xiao_nrf52_companion_radio_full",
+    "erase": "Xiao_nrf52_QSPIFlash_Format-v1.2.zip"
+  },
+  "thinknode_m1": {
+    "name": "ThinkNode M1",
+    "maker": "Elecrow",
+    "chip": "nrf52",
+    "meshcore": "ThinkNode_M1_companion_radio_ble",
+    "cascade": "ThinkNode_M1_companion_radio_full",
+    "erase": "ThinkNode_M1_QSPIFlash_Format-v1.2.zip"
+  },
+  "thinknode_m2": {
+    "name": "ThinkNode M2",
+    "maker": "Elecrow",
+    "chip": "ESP32-S3",
+    "meshcore": "ThinkNode_M2_companion_radio_ble",
+    "cascade": "ThinkNode_M2_companion_radio_full"
+  },
+  "thinknode_m3": {
+    "name": "ThinkNode M3",
+    "maker": "Elecrow",
+    "chip": "nrf52",
+    "meshcore": "ThinkNode_M3_companion_radio_ble",
+    "cascade": "ThinkNode_M3_companion_radio_full",
+    "erase": "v6"
+  },
+  "thinknode_m4": {
+    "name": "ThinkNode M4",
+    "maker": "Elecrow",
+    "chip": "nrf52",
+    "meshcore": "ThinkNode_M4_companion_radio_ble",
+    "cascade": "ThinkNode_M4_companion_radio_full",
+    "erase": "v6"
+  },
+  "thinknode_m5": {
+    "name": "ThinkNode M5",
+    "maker": "Elecrow",
+    "chip": "ESP32-S3",
+    "meshcore": "ThinkNode_M5_companion_radio_ble",
+    "cascade": "ThinkNode_M5_companion_radio_full"
+  },
+  "nano_g2_ultra": {
+    "name": "Nano G2 Ultra",
+    "maker": "UnitEng",
+    "chip": "nrf52",
+    "meshcore": "Nano_G2_Ultra_companion_radio_ble",
+    "cascade": "Nano_G2_Ultra_companion_radio_full",
+    "erase": "Nano_G2_Ultra_QSPIFlash_Format-v1.2.zip"
+  },
+  "r1neo": {
+    "name": "R1 Neo",
+    "maker": "Muzi Works",
+    "chip": "nrf52",
+    "meshcore": "R1Neo_companion_radio_ble",
+    "cascade": "R1Neo_companion_radio_full",
+    "erase": "v6"
+  },
+  "promicro": {
+    "name": "nRF52 (Faketec)",
+    "maker": "ProMicro",
+    "chip": "nrf52",
+    "meshcore": "ProMicro_companion_radio_ble",
+    "cascade": "ProMicro_companion_radio_full",
+    "erase": "v6"
+  },
+  "picow": {
+    "name": "RPI Pico W (rp2040) + WaveShare SX1262",
+    "maker": "Raspberry Pi",
+    "chip": "uf2",
+    "meshcore": "PicoW_companion_radio_ble",
+    "cascade": "PicoW_companion_radio"
+  },
+  "picow2": {
+    "name": "RPI Pico W (rp2350) + WaveShare SX1262",
+    "maker": "Raspberry Pi",
+    "chip": "uf2",
+    "meshcore": "Pico2W_companion_radio_ble",
+    "cascade": "Pico2W_companion_radio_ble"
+  },
+  "pocket_ranger": {
+    "name": "Pocket-Ranger / PRO",
+    "maker": "LowMesh",
+    "chip": "nrf52",
+    "meshcore": "Pocket_Ranger_companion_radio_ble",
+    "cascade": "RAK_4631_companion_radio_full",
+    "erase": "v6",
+    "image": "pocket_ranger.jpg"
+  }
 }
