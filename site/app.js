@@ -1,4 +1,4 @@
-import {loadCatalog} from './catalog.js'
+import {loadCatalog} from './catalog.js?v=catalog2'
 let families, models, supported, finishProfile, releaseFor, hasPrevious
 import {Dfu, DfuMode, readDfuPackage} from './lib/dfu.js'
 
