@@ -58,6 +58,10 @@ def upstream(source):
     return eligible(source, api(root+'/releases?per_page=100'))
 
 
+def supported(board, tag):
+    return (board, tag) != ('l2_pro', 'mishmesh-v1.7.0')
+
+
 def matrix(discover, completed, family_filter="all"):
     inputs = ['scripts/ble_prefix.py','scripts/candidates.py','scripts/package.py','.github/workflows/candidates.yml',
               'scripts/stage_standalone.py']
@@ -76,8 +80,10 @@ def matrix(discover, completed, family_filter="all"):
                 if family != source:
                     continue
                 prefix = f'checked-{revision}-{board}-'
+                shipped = {record.split('-'+board+'-', 1)[1] for record in completed
+                           if '-'+board+'-' in record}
                 pending = [tag for _, tag in sorted(releases, reverse=True)[:2]
-                           if prefix+tag not in completed]
+                           if supported(board, tag) and tag not in shipped]
                 if not pending:
                     continue
                 tag = pending[0]

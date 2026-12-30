@@ -57,16 +57,20 @@ def stage(path, dest):
         info.update(name=name,maker=maker,image='standalone.svg')
     else:
         info = {}
+    restrictions = {}
     if board == 'tlora_pager':
         app = (path/'check'/(key+'.bin')).read_bytes()
-        if b'neither SX1262 nor LR1121 answered' not in app:
+        if (report['tag'] == 'v1.2.19' and report['commit'] == 'cb073c7a0ca007711196971a575087b381467e57'
+                and b'SX1262' in app):
+            restrictions['radioOnly'] = 'SX1262'
+        elif b'neither SX1262 nor LR1121 answered' not in app:
             raise ValueError('Review Pager detection before staging')
     if parent:
         info.update(parent=parent,accessory=name)
     help_text = reason + ' After restart, open #test and send /test or reply to a local message.'
     return board, dict(hardware=info, family=family, target=target, reason=reason, help=help_text,
                        release=dict(folder=folder,version=family+'-'+report['tag'],files=assets,
-                                    board=board,validation="automated",qualified=False,target=target))
+                                    board=board,validation="automated",qualified=False,target=target,**restrictions))
 
 
 if __name__ == '__main__':

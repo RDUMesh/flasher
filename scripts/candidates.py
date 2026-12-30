@@ -78,7 +78,8 @@ def regional(source, family):
 
 def patch(root, family, target):
     ble_prefix.apply(root, family, target)
-    if family in ('pager','m9','mishmesh'):
+    legacy_mish = family == 'mishmesh' and not (root/'variants/wio-tracker-l2').exists()
+    if family in ('pager','m9') or (family == 'mishmesh' and not legacy_mish):
         ini = root / ('variants/wio-tracker-l2/platformio.ini' if family == 'mishmesh' else 'platformio.ini')
         ini.write_text(once(ini.read_text(), 'lovyan03/LovyanGFX @ 1.2.30',
                             'https://github.com/lovyan03/LovyanGFX.git#3527e99d4635bd3ddce7c5c312e98f6e613f93ab'))
