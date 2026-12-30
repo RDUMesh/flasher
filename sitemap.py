@@ -20,15 +20,16 @@ class Canonical(HTMLParser):
 
 def generate(site):
     sitemap = ET.Element('urlset', xmlns=NS)
-    for page in sorted(site.rglob('index.html')):
+    for page in sorted(site.rglob('index.html'), key=lambda p: p.relative_to(site).as_posix().removesuffix('index.html')):
         parser = Canonical()
         parser.feed(page.read_text(encoding='utf-8'))
         expected = ROOT + page.relative_to(site).as_posix().removesuffix('index.html')
         if parser.urls != [expected]:
             raise ValueError(f'Expected one canonical for {expected}, got {parser.urls}')
         ET.SubElement(ET.SubElement(sitemap, 'url'), 'loc').text = expected
-    if not (site / 'index.html').is_file():
-        raise ValueError('Missing flasher homepage')
+    urls = [entry.text for entry in sitemap.iter(ET.QName(NS, 'loc').text)]
+    if not {ROOT, ROOT+'agents/'} <= set(urls) or len(set(urls)) != len(urls):
+        raise ValueError('Missing homepage or guide, or duplicate sitemap entry')
     ET.ElementTree(sitemap).write(site / 'sitemap.xml', encoding='utf-8', xml_declaration=True)
     (site / 'robots.txt').write_text(f'User-agent: *\nAllow: /\nSitemap: {ROOT}sitemap.xml\n')
 
