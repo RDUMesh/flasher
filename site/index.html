@@ -3,9 +3,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Companion flasher · RDUMesh</title>
-<link rel="stylesheet" href="/style.css?v=portable2">
+<link rel="stylesheet" href="/style.css?v=usb1">
 <a class="skip" href="#main">Skip to setup</a><header><nav><a class="brand" href="https://rdumesh.brandyapple.com/" target="_blank" rel="noopener"><img src="img/nc.png" alt="">RDUMesh</a>
-<a href="https://github.com/RDUMesh/flasher/releases" target="_blank" rel="noopener">Releases ↗</a></nav></header>
+<div class="actions"><a href="/usb/">USB Client</a>
+<a href="https://github.com/RDUMesh/flasher/releases" target="_blank" rel="noopener">Releases ↗</a></div></nav></header>
 <main id="main">
 <div class="intro"><small>North Carolina &nbsp; / &nbsp; Bluetooth companion</small>
 <h1>Flash your radio</h1>
@@ -63,8 +64,10 @@
 <details><summary>Firmware defaults</summary>
 <p>Both builds apply the US preset (910.525 MHz, 62.5 kHz, SF7, CR 4/5), <b>us-nc</b> scope and two-byte path hashes on startup. Saved channels take precedence over the starter channels. Back up before switching firmware. Flashing without erasing leaves stored data in place, but compatibility between firmware families is untested.</p></details>
 </section>
-<section id="pair" hidden><h2>03 &nbsp; Pair your phone</h2>
+<section id="pair" hidden><h2>03 &nbsp; <span id="next-title">Pair your phone</span></h2>
+<p id="usb-step" hidden>Keep the cable connected to view radio settings or change the name. <a href="/usb/">Open USB Client</a></p>
+<h3 id="phone-heading" hidden>Pair your phone</h3>
 <p>Open MeshCore, connect to your radio and choose a name. Open <b>#test</b> and send <code>/test</code>. <a href="https://meshomatic.net" target="_blank" rel="noopener">MeshOMatic ↗</a> should reply within a minute. Say hello in <b>#rdumesh</b>.</p>
 </section>
 <footer><a href="/img/upstream/LICENSE.txt" target="_blank" rel="noopener">Device artwork</a> · RDUMesh community firmware · <a href="https://github.com/RDUMesh/flasher" target="_blank" rel="noopener">Source ↗</a> · <a href="https://meshcore.io/" target="_blank" rel="noopener">MeshCore ↗</a></footer>
-</main><script type="module" src="/app.js?v=portable2"></script></html>
+</main><script type="module" src="/app.js?v=usb1"></script></html>

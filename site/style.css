@@ -52,3 +52,6 @@ select{font:inherit;padding:8px;max-width:100%}
 #firmware{display:block;width:100%;margin:.45rem 0 .75rem;padding:.8rem;border:1px solid #74868c;border-radius:.5rem;background:white;color:#152f35;font-weight:600}
 #retry{background:transparent;color:#9c164e;text-decoration:underline;padding:0;margin:0 1em .7rem 0;display:block}
 #retry:disabled{color:#526565}
+#rename input{min-width:0;max-width:100%;padding:9px;border:1px solid #788984;border-radius:9px;font:inherit}
+#device,#message{overflow-wrap:anywhere}
+#pair h3{font-size:1rem;margin:1.25rem 0 0}

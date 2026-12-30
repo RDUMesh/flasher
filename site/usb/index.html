@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>USB Client · RDUMesh</title>
+<link rel="stylesheet" href="/style.css?v=usb1">
+<a class="skip" href="#main">Skip to USB Client</a><header><nav><a class="brand" href="https://rdumesh.brandyapple.com/" target="_blank" rel="noopener"><img src="/img/nc.png" alt="">RDUMesh</a>
+<a href="/">Back to flasher</a></nav></header>
+<main id="main">
+<div class="intro"><h1>USB Client</h1>
+<p>Connect a companion radio with MeshCore USB support. Standard RDUMesh Bluetooth builds use the phone app instead.</p></div>
+<section>
+<h2>Connect your radio</h2>
+<p>Plug in a USB data cable and wait for the radio to start. Close other serial apps, then choose the radio’s serial port.</p>
+<button id="connect">Connect via USB</button>
+<p id="message" role="status"></p>
+</section>
+<section id="info" hidden>
+<h2 id="device"></h2>
+<p id="radio"></p>
+<form id="rename">
+<label>Radio name <input name="nickname" required maxlength="31"></label>
+<p><button>Save name</button></p>
+</form></section>
+</main><script type="module" src="/usb/client.js"></script></html>

@@ -144,6 +144,7 @@ with sync_playwright() as pw:
                 page.click('#install')
                 page.wait_for_function("document.querySelector('#status').innerText.startsWith('Transfer complete')")
                 assert page.is_visible('#pair')
+                assert page.is_visible('#usb-step a') == (cascade and board != 'wiotrackerl1eink')
                 write = page.evaluate('window.espWrite')
                 assert write[:2] == [address,mode=='new'] and write[2]>65536
             print(board, 'update and explicit fresh install verified')
@@ -180,6 +181,7 @@ with sync_playwright() as pw:
         transfers += 1
         assert page.evaluate('writes') == transfers
         assert page.is_visible('#pair')
+        assert page.is_visible('#usb-step a') == (cascade and board != 'wiotrackerl1eink')
         print(board, 'verified UF2 and decoded DFU')
     page.click('#change')
     page.locator('.board[value="meshtracker_x1"]').click()

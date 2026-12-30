@@ -14,6 +14,22 @@ const families = [
 ]
 const mode = byId('mode')
 const pair = byId('pair')
+const profiles = {
+  'companion-ble': {role:'companion', usb:null},
+  'companion-dual': {role:'companion', usb:'meshcore-binary'}
+}
+function showNextStep(id, image) {
+  // The first Cascade release predates manifest profiles.
+  const legacyDual = image.folder === 'rdu2-cascade-v1.19.0.2-halo-keymind-cascade-dev-86ece2b4'
+    && image.upstream === '86ece2b45326f9d4ad4e8ab76c5afd35473b3c37'
+    && (boards[id].cascade.endsWith('_radio_full') || boards[id].cascade.endsWith('_radio_full_femon') || id === 'picow')
+  const profile = profiles[image.profiles?.[id] ?? (legacyDual ? 'companion-dual' : 'companion-ble')]
+  if (profile?.role !== 'companion') return
+  const usb = profile.usb === 'meshcore-binary'
+  byId('next-title').textContent = usb ? 'Connect to your radio' : 'Pair your phone'
+  byId('usb-step').hidden = byId('phone-heading').hidden = !usb
+  pair.hidden = false
+}
 const esp = (id = selected) => boards[id].chip.startsWith('ESP32')
 const manual = (id = selected) => boards[id].chip === 'uf2'
 function supported(id, family) {
@@ -233,8 +249,8 @@ async function transfer(eraseOnly) {
     status.textContent = eraseOnly ? 'Sending erase utility. Keep your radio connected.' : 'Installing firmware. Keep your radio connected.'
     if (esp()) await flashEsp(port, blob, erase)
     else await new Dfu(port).dfuUpdate(blob, n => { progress.value = n })
-    pair.hidden = eraseOnly
-    status.textContent = eraseOnly ? 'Erase utility sent. Wait for the restart. If the drive is missing, enter DFU again. Then choose Flash.' : 'Transfer complete. Wait for your radio to restart, then pair your phone.'
+    if (!eraseOnly) showNextStep(selected, release)
+    status.textContent = eraseOnly ? 'Erase utility sent. Wait for the restart. If the drive is missing, enter DFU again. Then choose Flash.' : 'Transfer complete. Wait for your radio to restart.'
   } catch (error) {
     progress.hidden = true
     status.textContent = error.name === 'PartitionMismatch'
