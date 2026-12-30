@@ -18,7 +18,7 @@ Object.defineProperty(navigator,'serial',{value:{requestPort:async()=>{
  writable:new WritableStream({write(bytes){
  const query=new TextDecoder().decode(bytes).trim()
  commands.push(query)
- const replies={'advert.zerohop':'OK - zerohop advert sent','get radio':'> '+(window.radioValue||'910.5250244,62.500,7,5'),'get repeat':'> on','gps advert none':'ok','gps advert':'> none',
+ const replies={'advert.zerohop':'OK - zerohop advert sent','get radio':'> '+(window.radioValue||'910.5250244,62.500,7,5'),'get repeat':'> on','gps advert none':'ok','gps advert':window.policy||'> prefs','get lat':'> 0.0000000','get lon':'> 0',
  'set gps clock':'OK - GPS clock (saved)','get gps':window.gpsState||'off, unpowered','get password':'> '+window.secret,'ver':'VERSION_PLACEHOLDER (Build: test)','get role':'> repeater',
   'get public.key':'> '+identity.repeat(8),'get name':'> '+window.radioName,'region default':'default scope is '+(window.defaultRegion||'*'),
   'region get *':window.wildcard||'* except-text','get path.hash.mode':'> 2','get advert.interval':'> '+local,
@@ -62,6 +62,7 @@ Object.defineProperty(navigator,'serial',{value:{requestPort:async()=>{
  }
  if(query==='region save')replies[query]='OK'
  if(query==='set gps clock' && !window.rejectCommand)window.gpsState='clock, powered'
+ if(query==='gps advert none' && query!==window.rejectCommand)window.policy='> none'
  if(query===window.rejectCommand)replies[query]='Err - rejected'
 
  if(window.drop && query==='get name'){queue.close();return}
@@ -173,7 +174,7 @@ with sync_playwright() as p:
         assert page.is_enabled('#install')
         if board=='rak_4631':
             assert not page.locator('#gps-option').count()
-            page.evaluate("window.rejectCommand='set gps clock'")
+            page.evaluate("window.rejectCommand='gps advert none';window.gpsState='GPS unavailable'")
             page.click('#dfu')
             page.wait_for_selector('text=Look for the radio’s USB drive')
             page.once('dialog',lambda dialog:dialog.accept())
@@ -193,11 +194,12 @@ with sync_playwright() as p:
             assert any(url.endswith('/rak_4631_unified.zip') for url in downloads)
             commands=page.evaluate('commands')
             assert 'gps advert none' in commands and 'gps advert' in commands
-            assert 'set gps clock' in commands and 'get gps' in commands
+            assert 'set gps clock' not in commands and 'get gps' in commands
+            assert 'get lat' in commands and 'get lon' in commands
             assert page.inner_text('#status')=='Setup complete. No GPS clock detected.'
             assert not page.is_visible('#resume')
-            assert page.inner_text('#gps-result')=='Position advertising off.'
-            page.evaluate('window.rejectCommand=null')
+            assert page.inner_text('#gps-result')=='No saved position configured.'
+            page.evaluate('window.rejectCommand=null;window.gpsState=null')
         name='RDU-3A7F92BC' if board=='rak_4631' else 'Oak Hill'
         assert page.evaluate('radioName')==name
         assert page.inner_text('#result').startswith(name+' ·')

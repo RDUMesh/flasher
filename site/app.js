@@ -308,7 +308,7 @@ function chooseFirmware(id, name, family) {
 }
 
 async function init() {
-  if (repeater) provisioning = await import('./repeater.js?v=7')
+  if (repeater) provisioning = await import('./repeater.js?v=8')
   else {
     boards = await (await fetchFile('/boards.json')).json()
     for (const [id, board] of Object.entries(boards)) {
@@ -412,7 +412,8 @@ async function finish(port, reconnect = false) {
     byId('announcement').textContent = result.announcement || ''
     byId('key').textContent = result.key
     byId('password').value = byId('again').value = ''
-    status.textContent = result.clockNote ? 'Setup complete. '+result.clockNote : 'Setup complete.'
+    status.textContent = result.canAnnounce === false ? 'Repeater configured. Check position advertising.' :
+      result.clockNote ? 'Setup complete. '+result.clockNote : 'Setup complete.'
     done.hidden = false
     done.scrollIntoView({block:'nearest'})
   } catch (error) {

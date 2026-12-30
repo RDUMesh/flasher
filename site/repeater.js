@@ -239,10 +239,12 @@ async function configure(query,{name,password,version,gpsControl,preserve,reconn
    await query('get repeat',/^>\s*on$/)
    after.timeStatus=await syncClock(query)
    if(gpsControl){
-     await query('gps advert none',/^ok$/i)
-     await query('gps advert',/^>\s*none$/i)
-     after.gps='Position advertising off.'
-     Object.assign(after,await configureClock(query))
+     const location=await configureLocation(query)
+     Object.assign(after,location)
+     if(!location.canAnnounce){
+       after.announcement='Zero-hop announcement withheld because position privacy could not be confirmed.'
+       return after
+     }
    }
    // Cascade queues the packet after replying. Never retry or fall back to a flood.
    try {
@@ -254,24 +256,55 @@ async function configure(query,{name,password,version,gpsControl,preserve,reconn
    return after
 }
 
-// A compiled GPS command does not guarantee a receiver is attached.
-// Only attempt this optional step after the privacy setting is verified.
-export async function configureClock(query) {
- const missing = /can't find GPS|GPS unavailable|GPS provider not found/i
+const missingGps = /can['’]t find gps|gps unavailable|gps provider not found|no gps|gps not (?:found|installed|available)|unknown command|unsupported command/i
+const noClock = 'No GPS clock detected.'
+
+// Some modular boards include GPS commands even without a receiver. Verify
+// the policy by reading it back, independent of the setter acknowledgement.
+export async function configureLocation(query) {
+ const read = command => query(command,/^(.+)$/)
+ const disabled = value => /^(?:>\s*)?none$/i.test(value)
+ const unverified = {canAnnounce:false, gps:'Check position advertising on the radio.'}
+ try {
+   const state=await read('get gps')
+   let policy=await read('gps advert')
+   if(!disabled(policy) && !missingGps.test(policy)){
+     await read('gps advert none')
+     policy=await read('gps advert')
+   }
+   if(disabled(policy)){
+     return {canAnnounce:true,gps:'Position advertising off.',...await configureClock(query,state)}
+   }
+   // A fresh install can default to "prefs". A missing GPS alone does
+   // not rule out saved coordinates on a previously configured radio.
+   if(/\bshare\b/i.test(policy)) return unverified
+   const prefs=/^(?:>\s*)?prefs$/i.test(policy)
+   if(!prefs && !missingGps.test(policy) && !missingGps.test(state)) return unverified
+   const zero = value => /^(?:>\s*)?[+-]?0+(?:\.0+)?$/.test(value)
+   if(!zero(await read('get lat')) || !zero(await read('get lon'))) return unverified
+   const clockNote = missingGps.test(state) || missingGps.test(policy) || /^off/i.test(state)
+     ? noClock : 'GPS clock mode unconfirmed.'
+   return {canAnnounce:true,gps:'No saved position configured.',clockNote}
+ } catch {
+   return unverified
+ }
+}
+
+export async function configureClock(query,state) {
  const clock = /^(?:>\s*)?clock(?:[, ]|$)/i
  const note = clockNote => ({clockNote})
  try {
-   let state=await query('get gps',/^(.+)$/)
-   if(missing.test(state)) return note('No GPS clock detected.')
+   state ??= await query('get gps',/^(.+)$/)
+   if(missingGps.test(state)) return note(noClock)
    if(!clock.test(state)){
      const reply=await query('set gps clock',/^(.+)$/)
-     if(missing.test(reply)) return note('No GPS clock detected.')
+     if(missingGps.test(reply)) return note(noClock)
      if(/paused/i.test(reply)) return note('GPS is paused by the serial bridge.')
      if(/could not be saved/i.test(reply)) return note('GPS clock mode could not be saved.')
      state=await query('get gps',/^(.+)$/)
    }
    if(clock.test(state)) return {gps:'Position advertising off. GPS clock mode verified.'}
-   return note('No GPS clock detected.')
+   return note(noClock)
  } catch {
    return note('Could not read GPS clock mode over USB.')
  }
