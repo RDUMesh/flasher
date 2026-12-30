@@ -163,6 +163,8 @@ with sync_playwright() as p:
         assert page.inner_text('#password-error')==''
         assert page.is_enabled('#install')
         if board=='rak_4631':
+            assert page.is_visible('#gps-option') and not page.is_checked('#gps-installed')
+            page.evaluate("window.rejectCommand='set gps clock'")
             page.click('#dfu')
             page.wait_for_selector('text=Look for the radio’s USB drive')
             page.once('dialog',lambda dialog:dialog.accept())
@@ -179,6 +181,11 @@ with sync_playwright() as p:
         page.wait_for_function("!document.querySelector('#change').disabled")
         if board=='rak_4631':
             assert any(url.endswith('/rak_4631_unified.zip') for url in downloads)
+            commands=page.evaluate('commands')
+            assert 'gps advert none' in commands and 'gps advert' in commands
+            assert 'set gps clock' not in commands and 'get gps' not in commands
+            assert page.inner_text('#gps-result')=='Position advertising off.'
+            page.evaluate('window.rejectCommand=null')
         print(board,page.inner_text('#status'),flush=True)
         assert page.is_visible('#done') and not page.is_visible('#pair')
         assert not page.input_value('#password')
@@ -186,6 +193,10 @@ with sync_playwright() as p:
         page.click('#change')
     assert not any(c.startswith('set radio ') for c in page.evaluate('commands'))
     page.click('.board[value="rak_4631"]')
+    page.check('#gps-installed')
+    page.click('#change')
+    page.click('.board[value="rak_4631"]')
+    assert not page.is_checked('#gps-installed')
     page.check('#keep')
     page.check('#match')
     page.evaluate("window.commands=[];window.rejectCommand='get role'")

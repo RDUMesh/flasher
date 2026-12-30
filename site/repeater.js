@@ -182,7 +182,7 @@ async function verifyRadio(query, preserve) {
  if (!matchesPreset(actual)) throw Error('Radio preset mismatch. Expected '+preset+' but received '+actual+'.')
 }
 
-async function configure(query,{name,password,version,gpsControl,preserve,reconnect}) {
+async function configure(query,{name,password,version,gpsControl,gpsClock,preserve,reconnect}) {
  const before=await snapshot(query)
  if(!before.version.includes(version)) throw Error('Unexpected firmware version.')
  if(preserve) {
@@ -239,11 +239,31 @@ async function configure(query,{name,password,version,gpsControl,preserve,reconn
    if(gpsControl){
      await query('gps advert none',/^ok$/i)
      await query('gps advert',/^>\s*none$/i)
-     const state=await query('get gps',/^(.+)$/)
-     if(!/can't find GPS|GPS unavailable/i.test(state)){
-       await query('set gps clock',/^OK - GPS clock/i)
-       await query('get gps',/clock/i)
-     }
+     after.gps='Position advertising off.'
+     if(gpsClock) Object.assign(after,await configureClock(query))
    }
    return after
+}
+
+// A compiled GPS command does not guarantee a receiver is attached.
+// Only attempt this optional step after the privacy setting is verified.
+export async function configureClock(query) {
+ const missing = /can't find GPS|GPS unavailable|GPS provider not found/i
+ const clock = /^(?:>\s*)?clock(?:[, ]|$)/i
+ const warning = reason => ({clockWarning:true,gps:'Position advertising off. '+reason})
+ try {
+   let state=await query('get gps',/^(.+)$/)
+   if(missing.test(state)) return warning('GPS unavailable.')
+   if(!clock.test(state)){
+     const reply=await query('set gps clock',/^(.+)$/)
+     if(missing.test(reply)) return warning('GPS unavailable.')
+     if(/paused/i.test(reply)) return warning('GPS is paused by the serial bridge.')
+     if(/could not be saved/i.test(reply)) return warning('GPS clock mode could not be saved.')
+     state=await query('get gps',/^(.+)$/)
+   }
+   if(clock.test(state)) return {gps:'Position advertising off. GPS clock mode verified.'}
+   return warning('The radio did not confirm GPS clock mode.')
+ } catch {
+   return warning('Could not read GPS clock mode over USB.')
+ }
 }
