@@ -1,0 +1,70 @@
+"""Native WebMCP through Chromium. Never open a physical device."""
+import json
+import sys
+from playwright.sync_api import sync_playwright
+
+base = sys.argv[1].rstrip('/')
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(args=['--enable-blink-features=WebMCP,WebMCPTesting'])
+    page = browser.new_page(accept_downloads=False)
+    page.add_init_script("""
+      window.attempts = 0
+      for (const api of ['serial','usb','bluetooth','hid']) {
+        const reject = () => { window.attempts++; throw Error('Device access forbidden') }
+        Object.defineProperty(navigator,api,{value:{requestPort:reject,requestDevice:reject,getPorts:reject,getDevices:reject}})
+      }
+    """)
+    violations=[]
+    page.on('request',lambda req: violations.append(req.url) if '/firmware/' in req.url else None)
+    page.on('download',lambda file:violations.append(file.suggested_filename))
+    page.on('pageerror',lambda e:violations.append(str(e)))
+    def data(key):
+        return page.request.get(base+'/data/v1/'+key+'.json').json()
+    manifest=data('manifest')
+    hardware=data('hardware')
+    releases=data('releases')
+    def call(name,**args):
+        raw=page.evaluate("([name,args])=>navigator.modelContextTesting.executeTool(name,JSON.stringify(args))",[name,args])
+        result=json.loads(raw)
+        assert result['revision']==manifest['revision'] and result['source']=='https://flasher.rdumesh.org/data/v1/manifest.json'
+        return result
+
+    for role in ('companion','repeater'):
+        page.goto(base+'/?role='+role)
+        page.wait_for_function('navigator.modelContextTesting?.listTools().length===4',timeout=15000)
+        devices=call('list_supported_devices')['devices']
+        assert [{k:v for k,v in d.items() if k!='families'} for d in devices]==[d for d in hardware if d['role']==role]
+        assert 'error' in call('get_device_capabilities',id='ambiguous')
+        assert 'error' in call('list_supported_devices',search=' ')
+        count=0
+        for d in devices:
+            id=d['id']
+            assert call('get_device_capabilities',id=id)['device']==d
+            builds=call('list_firmware_releases',id=id)['releases']
+            expected=[{k:v for k,v in item.items() if k not in ('files','id','role')}
+                      for item in releases if item['id']==id and item['role']==role]
+            assert builds==expected
+            for build in builds:
+                args=dict(id=id,family=build['family'],folder=build['folder'])
+                if not count:
+                    assert 'error' in call('prepare_flash',**dict(args,folder='expired'))
+                # Check every UI option in CI, sample each variant and transport over HTTPS.
+                if '--sample' in sys.argv and count and not d['variant'] and id not in ('pocket_ranger','heltec_v4','pico_w'):
+                    continue
+                result=call('prepare_flash',**args)
+                assert result.get('confirmed') is False and result['build']==build,(args,result)
+                assert page.input_value('#options input:checked')==build['family']
+                if d['variant']:
+                    assert page.input_value('#variant')==id
+                if build['previous']:
+                    assert page.input_value('#revision')=='previous'
+                assert not page.is_checked('#match') and page.is_disabled('#install')
+                assert not page.evaluate('window.attempts') and not violations,violations
+                count+=1
+        assert count
+        page.route('**/data/v1/manifest.json',lambda route:route.fulfill(json={'revision':'old'}))
+        assert 'error' in call('prepare_flash',**args)
+        assert page.is_visible('#picker') and page.is_hidden('#installation')
+        page.unroute('**/data/v1/manifest.json')
+        assert not page.evaluate('window.attempts') and not violations,violations
+        print(browser.version,role,len(devices),'devices',count,'selections, zero downloads or device requests')
