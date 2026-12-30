@@ -54,9 +54,13 @@ jobs:
           COMMIT: ${{ matrix.sha }}
         run: python scripts/candidates.py "$BOARD" "$TAG" "$COMMIT"
       - uses: actions/upload-artifact@v4
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           name: ${{ matrix.record }}
-          path: report.json
+          path: |
+            report.json
+            check/
+            source.tar.gz
+            regional.patch
+            NOTICES.txt
           if-no-files-found: error
           retention-days: 90

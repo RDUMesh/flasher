@@ -1,4 +1,4 @@
-"""Compile isolated candidates. Never write release assets or picker mappings."""
+"""Build self-contained test-site bundles without changing production approvals."""
 import base64
 import hashlib
 import json
@@ -106,6 +106,13 @@ def build(board, tag, sha):
         raise ValueError('Moved tag')
     patch(root, family)
     diff = subprocess.check_output(['git','diff'],cwd=root)
+    # Archive tracked sources with the exact regional edits before build hooks run.
+    subprocess.run(['git','add','-u'], cwd=root,check=True)
+    tree = subprocess.check_output(['git','write-tree'],cwd=root,text=True).strip()
+    subprocess.run(['git','archive','--format=tar.gz','-o','../source.tar.gz',tree],cwd=root,check=True)
+    Path('regional.patch').write_bytes(diff)
+    notice = next(p for p in root.iterdir() if p.name.lower() in ('license', 'license.txt', 'license.md'))
+    Path('NOTICES.txt').write_bytes((f'{repo} {tag} ({sha})\nRDUMesh regional build. See source.tar.gz for third-party notices.\n').encode()+notice.read_bytes())
     output = root / '.pio/build' / target
     if family in ('solo','mishmesh'):
         import os
@@ -133,6 +140,8 @@ def build(board, tag, sha):
     report = dict(board=board,target=target,repo=repo,tag=tag,commit=sha,
                   patch=hashlib.sha256(diff).hexdigest(),qualified=False,
                   files={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in folder.iterdir()})
+    report['sources'] = {name:hashlib.sha256(Path(name).read_bytes()).hexdigest()
+                         for name in ('source.tar.gz','regional.patch','NOTICES.txt')}
     Path('report.json').write_text(json.dumps(report,indent=2))
     print(json.dumps(report,indent=2))
 
