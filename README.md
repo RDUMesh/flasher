@@ -22,7 +22,13 @@ Cascade uses Full Companion where available and standard companion targets for t
 
 The isolated LowMesh build applies patches/cascade-ranger.patch to the Cascade RAK4631 Full target. It uses Cascade’s companion button wake mechanism and the Ranger pin map and PRO detection. The separate RAK4631 job runs without that patch. Ranger hardware observations below apply to MeshCore only.
 
-On saru deploy site/, compose.yaml, sync.py and the Python modules in scripts/ to ~/docker-compose/rdumesh-flasher. Run docker compose up -d. The host runs python3 sync.py under flock to collect published RDUMesh assets. It needs only public HTTPS access. The manifest switches after all downloads verify. Historical files remain in versioned folders. For rollback pause the sync job, verify the prior release files against their manifest and atomically replace site/manifest.json or site/cascade.json with its saved site manifest including the versioned folder. Frontend changes are deployed separately.
+## Container deployment
+
+The Flasher image workflow packages the frontend, erase utilities, verified firmware and source bundles into ghcr.io/rdumesh/flasher:latest. It runs on main updates, daily at 13:45 UTC and on manual dispatch. The site uses the existing Traefik network and hostname. No writable web root or host sync jobs are needed.
+
+For each target, the current build is selected by default. Previous selects the immediately preceding distinct build from the last published container, even when the upstream version is unchanged. A first release has no downgrade. Rebuilding the same release preserves the previous choice. The first container imports the last deployed regional revisions and starts the repeater history with its first RDUMesh build.
+
+On saru in ~/docker-compose/rdumesh-flasher, install compose.yaml and run `docker compose pull site && docker compose up -d site` with registry read access. Alternatively load the one-day flasher artifact from a successful main run with `docker load -i flasher.tar.gz` and run `docker compose up -d --pull never site`. Check the served manifests and run the browser tests below. Keep the prior local image ID until verification completes. To roll back, retag that image locally as ghcr.io/rdumesh/flasher:latest and recreate with --pull never.
 
 ## Verification
 
@@ -50,4 +56,4 @@ Each standalone family has a daily UTC release workflow and manual dispatch. Mis
 
 Each target advances independently. Scheduled and manually dispatched main runs automatically publish complete, verified firmware, patched source, notices and digests. The watcher tracks GitHub releases rather than temporary build artifacts. A failure retries on the next run. PRs use the pinned baseline and never publish.
 
-The existing sync job checks every 15 minutes. It verifies and installs each standalone package and switches standalone.json atomically. No manual staging, approval record, hardware test or hostname-specific setting is required. See [standalone delivery and recovery](standalone-release.md). The Pager target retains its historical CI name pager_sx1262. Its shared image detects SX1262 and LR1121 at startup. Use 915 MHz hardware.
+The image workflow verifies each standalone package before publishing the container. See [standalone delivery and recovery](standalone-release.md). The Pager target retains its historical CI name pager_sx1262. Its shared image detects SX1262 and LR1121 at startup. Use 915 MHz hardware.

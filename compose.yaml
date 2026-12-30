@@ -1,9 +1,7 @@
 services:
   site:
-    image: nginx:alpine
+    image: ghcr.io/rdumesh/flasher:latest
     restart: unless-stopped
-    volumes:
-      - ./site:/usr/share/nginx/html:ro
     networks: [traefik]
     labels:
       traefik.enable: "true"
