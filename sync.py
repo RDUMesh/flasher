@@ -14,13 +14,16 @@ def install(tag, expected, filename):
     version = manifest["version"]
     if version != expected:
         raise ValueError("Unexpected release version")
+    # rdu5 shipped the same upstream version. Never overwrite its files.
+    manifest["folder"] = tag
+    raw = json.dumps(manifest, indent=2).encode()
     current = site / filename
     if current.exists() and current.read_bytes() == raw:
         return
     boards = json.loads((site / "boards.json").read_text())
     if set(manifest["files"]) != {b + ext for b in boards for ext in ((".bin", "-merged.bin") if b=="heltec_v4" else (".zip", ".uf2"))}:
         raise ValueError("Missing or unknown hardware target")
-    folder = site / "firmware" / version
+    folder = site / "firmware" / tag
     folder.mkdir(parents=True, exist_ok=True)
     for name, digest in manifest["files"].items():
         data = get(base + "download/" + tag + "/" + name)
@@ -41,7 +44,7 @@ def sync():
     releases = json.loads(get("https://api.github.com/repos/RDUMesh/flasher/releases?per_page=100"))
     errors = []
     for filename, prefix, pattern in [
-        ("manifest.json", "rdu5-", r"companion-v(\d+\.\d+\.\d+)"),
+        ("manifest.json", "rdu6-", r"companion-v(\d+\.\d+\.\d+)"),
         ("cascade.json", "rdu1-", r"cascade-v(\d+\.\d+\.\d+\.\d+)-halo-keymind-cascade-dev-[a-f0-9]{8,40}"),
     ]:
         candidates = {}

@@ -35,12 +35,13 @@
 </details>
 <div id="nordic">
 <p>Connect one radio with a USB data cable. Choose <b>Enter DFU</b>. If its USB drive is already visible, you’re ready.</p>
-<p><b>Update</b> · Flash directly to keep your settings.<br>
+<p><b>Update</b> · Choose <b>Flash</b> to install without erasing.<br>
 <b>Clean start</b> · Back up first. Choose <b>Erase</b>, wait for the radio to restart, then <b>Flash</b>. Erase before switching from Meshtastic or whenever you want to start over. This clears your identity, contacts and settings.</p>
 <details id="reset"><summary>Can’t enter DFU?</summary><p>Close other serial apps. If your radio has a Reset button, press it twice quickly and look for a USB drive.</p></details>
 </div>
 <p id="tracker" hidden><strong>Mesh T1000-E only. Flashing a LoRaWAN tracker can permanently damage it.</strong> For manual DFU, hold the button and quickly connect the magnetic charging cable twice. Look for a steady green light. <a href="https://wiki.seeedstudio.com/sensecap_t1000_e_meshcore/" target="_blank" rel="noopener">Seeed instructions ↗</a></p>
 <div id="esp" hidden>
+<p id="v4-revision" hidden><strong>Cascade supports V4.2 and V4.3 with FEM only.</strong> Check your board revision before flashing.</p>
 <p><strong>Standard Heltec V4 only.</strong> R8 and touchscreen variants need different firmware. Choose a fresh install for a clean start, or update without erasing. Connect over USB. If the board won’t connect, hold BOOT, tap RESET, then release BOOT.</p>
 <label>Installation
 <select id="mode">
@@ -57,7 +58,7 @@
 <details id="uf2"><summary>Using the UF2 file?</summary><p><a id="download" download>Download UF2</a> and copy the file to the radio’s bootloader drive. Wait for the drive to disappear and the radio to restart before unplugging.</p></details>
 </div>
 <details><summary>Firmware defaults</summary>
-<p>Fresh installs use the US preset (910.525 MHz), <b>us-nc</b> scope and two-byte path hashes. Back up before switching firmware. Flashing without erasing leaves stored data in place, but compatibility between firmware families is untested.</p></details>
+<p>Both builds apply the US preset (910.525 MHz, 62.5 kHz, SF7, CR 4/5), <b>us-nc</b> scope and two-byte path hashes on startup. Saved channels take precedence over the starter channels. Back up before switching firmware. Flashing without erasing leaves stored data in place, but compatibility between firmware families is untested.</p></details>
 </section>
 <section id="pair" hidden><h2>03 &nbsp; Pair your phone</h2>
 <p>Open MeshCore, connect to your radio and choose a name. Open <b>#test</b> and send <code>/test</code>. <a href="https://meshomatic.net" target="_blank" rel="noopener">MeshOMatic ↗</a> should reply within a minute. Say hello in <b>#rdumesh</b>.</p>

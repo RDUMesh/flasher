@@ -106,13 +106,14 @@ function chooseFirmware(id, name) {
   mode.value = ''
   byId('setup').hidden = !release || !release.files[id + (esp() ? '.bin' : '.zip')]
   byId('esp').hidden = !esp()
+  byId('v4-revision').hidden = !esp() || family !== families[1]
   byId('nordic').hidden = byId('uf2').hidden = esp()
   byId('ranger').hidden = id !== 'pocket_ranger'
   byId('tracker').hidden = id !== 'sensecap_t1000e'
   byId('reset').hidden = id === 'sensecap_t1000e'
   byId('warning').hidden = true
   byId('confirm').querySelector('span').textContent = 'I checked the model. My radio is a ' + name + '.'
-  download.href = release ? '/firmware/' + release.version + '/' + id + '.uf2' : '#'
+  download.href = release ? '/firmware/' + (release.folder || release.version) + '/' + id + '.uf2' : '#'
   download.download = id + '-' + release?.version + '-rdumesh.uf2'
   status.textContent = navigator.serial ? 'Use Chrome or Edge on a computer.' : esp() ? 'Use desktop Chrome or Edge to flash this ESP32 board.' : 'USB flashing needs desktop Chrome or Edge. You can also install by copying the UF2 file from a computer.'
   progress.hidden = true
@@ -123,7 +124,8 @@ async function init() {
   const boards = await (await fetchFile('/boards.json')).json()
   await Promise.allSettled(families.map(async family => {
     const data = await (await fetchFile(family.path)).json()
-    if (data.version.startsWith(family.prefix) && /^[a-zA-Z0-9.-]+$/.test(data.version))
+    if (data.version.startsWith(family.prefix) && /^[a-zA-Z0-9.-]+$/.test(data.version)
+        && (!data.folder || /^rdu[0-9]+-[a-zA-Z0-9.-]+$/.test(data.folder)))
       family.release = data
   }))
   const order = new Intl.Collator('en', {numeric:true, sensitivity:'base'})
@@ -195,7 +197,7 @@ async function transfer(eraseOnly) {
     status.textContent = 'Checking firmware…'
     const erase = mode.value === 'new'
     const file = selected + (esp() ? (erase ? '-merged.bin' : '.bin') : '.zip')
-    let blob = await verifiedBlob('/firmware/' + release.version + '/' + file, release.files[file])
+    let blob = await verifiedBlob('/firmware/' + (release.folder || release.version) + '/' + file, release.files[file])
     if (eraseOnly) {
       const version = ['sensecap_t1000e','meshtracker_x1'].includes(selected) ? 'v7' : 'v6'
       const hashes = await (await fetchFile('/erasers.json')).json()
@@ -210,7 +212,9 @@ async function transfer(eraseOnly) {
     status.textContent = eraseOnly ? 'Erase utility sent. Wait for the restart. If the drive is missing, enter DFU again. Then choose Flash.' : 'Transfer complete. Wait for your radio to restart, then pair your phone.'
   } catch (error) {
     progress.hidden = true
-    status.textContent = writing
+    status.textContent = error.name === 'PartitionMismatch'
+      ? 'V4 storage layout differs. Nothing was written. Back up before choosing a fresh install.'
+      : writing
       ? esp() ? 'V4 transfer failed. Check the board, close other serial apps and retry in BOOT mode.' : 'Transfer failed. Check the cable, close other serial apps and enter bootloader mode again. You can also use the UF2 file.'
       : error.name === 'NotFoundError' ? 'No port selected. Your radio is unchanged.'
       : error.name === 'SecurityError' ? 'USB access blocked. Allow serial access or use the UF2 file.'
@@ -231,6 +235,15 @@ async function flashEsp(port, blob, eraseAll) {
     await loader.main()
     if (loader.chip.CHIP_NAME !== 'ESP32-S3') throw Error('Wrong chip')
     await loader.flashId()
+    if (!eraseAll) {
+      // The Full image may use a larger app slot than the standard image.
+      const file = selected + '-merged.bin'
+      const merged = await verifiedBlob('/firmware/' + (release.folder || release.version) + '/' + file, release.files[file])
+      const expected = new Uint8Array(await merged.slice(0x8000, 0x8c00).arrayBuffer())
+      const current = await loader.readFlash(0x8000, 4096)
+      if (expected.length !== 3072 || !expected.every((byte, i) => byte === current[i]))
+        throw new DOMException('Different partition layout', 'PartitionMismatch')
+    }
     await loader.writeFlash({
       fileArray:[{address:eraseAll ? 0 : 0x10000, data:new Uint8Array(await blob.arrayBuffer())}],
       eraseAll, compress:true, flashSize:'keep', flashMode:'keep', flashFreq:'keep',

@@ -29,6 +29,10 @@ with sync_playwright() as pw:
       const {ESPLoader, Transport} = await import('/lib/esp32.js')
       ESPLoader.prototype.main = async function(){ this.chip = {CHIP_NAME:'ESP32-S3'} }
       ESPLoader.prototype.flashId = ESPLoader.prototype.after = Transport.prototype.disconnect = async () => {}
+      ESPLoader.prototype.readFlash = async function(address, length) {
+        if (address !== 0x8000 || length !== 4096) throw Error('Wrong partition address')
+        return window.partition
+      }
       ESPLoader.prototype.writeFlash = async function(options) {
         const file = options.fileArray[0]
         if (file.data[0] !== 0xe9) throw Error('Invalid ESP image')
@@ -69,7 +73,7 @@ with sync_playwright() as pw:
     for name, digest in manifest['files'].items():
         if name.endswith('.uf2') or name.endswith('-merged.bin'):
             continue
-        payload = page.request.get(url+'/firmware/'+manifest['version']+'/'+name).body()
+        payload = page.request.get(url+'/firmware/'+manifest.get('folder',manifest['version'])+'/'+name).body()
         assert hashlib.sha256(payload).hexdigest()==digest
         if name.endswith('.zip'):
             with zipfile.ZipFile(io.BytesIO(payload)) as archive:
@@ -101,6 +105,15 @@ with sync_playwright() as pw:
             assert page.evaluate('document.body.scrollWidth') == width
         if board == 'heltec_v4':
             assert page.is_disabled('#match') and not page.is_visible('#download')
+            merged = page.request.get(url+'/firmware/'+manifest.get('folder',manifest['version'])+'/heltec_v4-merged.bin').body()
+            assert hashlib.sha256(merged).hexdigest() == manifest['files']['heltec_v4-merged.bin']
+            page.evaluate("window.partition = []")
+            page.select_option('#mode','update')
+            page.check('#match')
+            page.click('#install')
+            page.wait_for_selector('text=V4 storage layout differs')
+            assert page.evaluate("window.espWrite === undefined")
+            page.evaluate("bytes => {window.partition = bytes}",list(merged[0x8000:0x9000]))
             for mode, address in [('update',65536), ('new',0)]:
                 page.select_option('#mode',mode)
                 assert not page.is_checked('#match')
