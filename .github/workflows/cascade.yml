@@ -8,7 +8,9 @@ on:
     paths: ['scripts/**', 'patches/**', 'site/boards.json', '.github/workflows/cascade.yml']
 permissions:
   contents: read
-concurrency: cascade-releases
+concurrency:
+  group: cascade-releases-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -59,7 +61,7 @@ jobs:
           TAG: ${{ needs.check.outputs.tag }}
         run: |
           set -euo pipefail
-          pip install platformio
+          pip install platformio -r upstream/requirements-build.txt
           target="$(jq -er --arg b "$BOARD" '.[$b][2]' site/boards.json)_companion_radio_full"
           cd upstream
           case "$BOARD" in
