@@ -4,7 +4,7 @@ on:
     - cron: '47 9 * * *'
   workflow_dispatch:
   push:
-    branches: [main, portable-companions]
+    branches: [main]
     paths: ['scripts/build.sh', 'scripts/cascade.py', 'scripts/cascade_next.py', 'scripts/package.py', 'patches/cascade-ranger.patch', 'site/boards.json', '.github/workflows/cascade.yml']
 permissions:
   contents: read

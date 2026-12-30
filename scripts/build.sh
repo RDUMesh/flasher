@@ -29,7 +29,10 @@ for ext in "${extensions[@]}"; do
   if [[ "$ext" == merged.bin ]]; then
     cp out/"$target"-*-merged.bin "../packages/$BOARD-merged.bin"
   elif [[ "$ext" == bin ]]; then
-    cp ".pio/build/$target/firmware.bin" "../packages/$BOARD.bin"
+    # Full Companion aliases may compile a BLE environment under a different name.
+    merged=(out/"$target"-*-merged.bin)
+    [[ ${#merged[@]} == 1 ]]
+    cp "${merged[0]%-merged.bin}.bin" "../packages/$BOARD.bin"
   else
     cp out/"$target"-*."$ext" "../packages/$BOARD.$ext"
   fi
