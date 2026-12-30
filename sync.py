@@ -2,6 +2,9 @@
 import hashlib, json, re, subprocess, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent/'scripts'))
+from standalone_sync import collect
 
 site = Path(__file__).resolve().parent / "site"
 base = "https://github.com/RDUMesh/flasher/releases/"
@@ -99,8 +102,16 @@ def sync_pairing(key, family, approval, available):
 
 
 def sync():
-    releases = json.loads(get("https://api.github.com/repos/RDUMesh/flasher/releases?per_page=100"))
-    errors = []
+    url = "https://api.github.com/repos/RDUMesh/flasher/releases?per_page=100"
+    releases = []
+    page = 1
+    while True:
+        batch = json.loads(get(url + "&page=" + str(page)))
+        releases.extend(batch)
+        if len(batch) < 100:
+            break
+        page += 1
+    errors = collect(site, releases, get, base)
     for filename, prefix, pattern in [
         ("manifest.json", "rdu7-", r"companion-v(\d+\.\d+\.\d+)"),
         ("cascade.json", "rdu2-", r"cascade-v(\d+\.\d+\.\d+\.\d+)-halo-keymind-cascade-dev-[a-f0-9]{8,40}"),

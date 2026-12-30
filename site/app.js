@@ -330,8 +330,6 @@ function chooseFirmware(id, name, family) {
 }
 
 async function loadStandalone() {
-  // Only the test deployment has a staged catalog. Production approval stays independent.
-  if (location.hostname !== 'flasher.brandyapple.com') return
   const staged = await (await fetchFile('/standalone.json')).json()
   for (const [id, entry] of Object.entries(staged)) {
     const {hardware, family, target, reason, help, release: image} = entry

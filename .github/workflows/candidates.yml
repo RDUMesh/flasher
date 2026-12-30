@@ -1,6 +1,9 @@
 name: Standalone compile checks
 on:
   workflow_call:
+    outputs:
+      targets:
+        value: ${{ jobs.catalog.outputs.targets }}
     inputs:
       family:
         type: string
@@ -18,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python3 test_candidates.py
+      - run: python3 -m unittest test_candidates test_releases test_sync_pairing
       - id: list
         env:
           WATCH_FAMILY: ${{ inputs.family }}

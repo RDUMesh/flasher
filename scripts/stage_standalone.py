@@ -66,7 +66,7 @@ def stage(path, dest):
     help_text = reason + ' After restart, open #test and send /test or reply to a local message.'
     return board, dict(hardware=info, family=family, target=target, reason=reason, help=help_text,
                        release=dict(folder=folder,version=family+'-'+report['tag'],files=assets,
-                                    board=board,qualified=False,target=target))
+                                    board=board,validation="automated",qualified=False,target=target))
 
 
 if __name__ == '__main__':

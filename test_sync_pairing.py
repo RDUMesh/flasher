@@ -12,32 +12,56 @@ from promote import prepare
 
 
 class Pairing(unittest.TestCase):
-    def test_bundle(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            folder = Path(tmp)
-            catalog = {'lite':{'solo':'keys','chip':'nrf52'}}
-            tag = 'rdu1-solo-v2.5.2-lite'
-            def write(name, payload):
-                (folder/name).write_bytes(payload)
-                return hashlib.sha256(payload).hexdigest()
-            files = {name:write(name,b'test') for name in ['lite.zip','lite.uf2']}
-            docs = {name:write(name,b'test') for name in ['source.tar.gz','NOTICES.txt']}
-            report = dict(board='lite', target='keys', commit='a'*40, files=files)
-            evidence = dict(board='lite', family='solo', record='fixture', physical_pass=False,
-                            report_sha256=write('report.json',json.dumps(report).encode()),
-                            corresponding_source=docs)
-            write('qualification.json',json.dumps(evidence).encode())
-            with self.assertRaisesRegex(ValueError,'qualification'):
-                prepare(folder,catalog,tag)
-            evidence['physical_pass'] = True
-            write('qualification.json',json.dumps(evidence).encode())
-            with patch('promote.check_board',return_value=['.zip','.uf2']):
-                raw, names = prepare(folder,catalog,tag)
-                self.assertEqual(json.loads(raw)['files'],files)
-                self.assertIn('source.tar.gz',names)
-                write('lite.zip',b'changed')
-                with self.assertRaisesRegex(ValueError,'changed'):
-                    prepare(folder,catalog,tag)
+    def test_automated_delivery(self):
+        from standalone_sync import collect
+        from candidates import TARGETS, SOURCES
+        with tempfile.TemporaryDirectory() as tmp, patch('stage_standalone.check_board',return_value=['.zip','.uf2']):
+            root = Path(tmp)
+            site = root/'site'
+            site.mkdir()
+            files = {}
+            def package(key, number):
+                bundle = root/(key+str(number))
+                (bundle/'check').mkdir(parents=True)
+                def write(path):
+                    path.write_bytes(str(number).encode())
+                    return hashlib.sha256(path.read_bytes()).hexdigest()
+                family,target,_ = TARGETS[key]
+                upstream = 'mishmesh-v2.0.'+str(number)
+                row = dict(board=key,tag=upstream,sha='a'*40,record='checked-'+'b'*16+'-'+key+'-'+upstream)
+                report = dict(board=key,tag=upstream,commit=row['sha'],qualified=False,
+                    target=target,repo=SOURCES[family][0],
+                    sources={n:write(bundle/n) for n in ('source.tar.gz','regional.patch','NOTICES.txt')},
+                    files={key+ext:write(bundle/'check'/(key+ext)) for ext in ('.zip','.uf2')})
+                (bundle/'report.json').write_text(json.dumps(report))
+                with self.assertRaises(ValueError):
+                    prepare(bundle,dict(row,sha='f'*40))
+                tag, paths = prepare(bundle,row)
+                files.update({'download/'+tag+'/'+p.name:p.read_bytes() for p in paths})
+                return dict(tag_name=tag,id=number,prerelease=False,draft=False)
+
+            first = package('l1_pro',1)
+            second = package('l1_pro',2)
+            sibling = package('l1_eink',1)
+            def run(*items):
+                return collect(site,items,files.__getitem__,'')
+            self.assertFalse(run(first))
+            manifest = site/'standalone.json'
+            old = json.loads(manifest.read_bytes())['wiotrackerl1']
+            path = 'download/'+second['tag_name']+'/'
+            for file in ('report.json','source.tar.gz','l1_pro.zip'):
+                with patch.dict(files,{path+file:b'bad'}):
+                    self.assertTrue(run(second,sibling))
+                    current = json.loads(manifest.read_bytes())
+                    self.assertEqual(old,current['wiotrackerl1'])
+                    self.assertIn('wiotrackerl1eink',current)
+            self.assertFalse(run(second))
+            saved = manifest.read_bytes()
+            self.assertNotEqual(old,json.loads(saved)['wiotrackerl1'])
+            with patch.dict(files,{},clear=True):
+                self.assertFalse(run(first,second))
+                self.assertFalse(run(first))
+            self.assertEqual(manifest.read_bytes(),saved)
 
     def test_promote_reject_and_restore(self):
         data = b"simulated UF2"

@@ -1,4 +1,4 @@
-"""Build self-contained test-site bundles without changing production approvals."""
+"""Build standalone release bundles for independent verification."""
 import base64
 import hashlib
 import json
