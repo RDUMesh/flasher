@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - 'site/**'
+      - 'catalog/**'
+      - sync_catalog.py
       - Dockerfile
       - image_site.py
       - site_metadata.py
@@ -29,6 +31,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Verify pinned catalog
+        run: |
+          revision=$(python3 sync_catalog.py --verify-source)
+          echo "CATALOG_SHA=$revision" >> "$GITHUB_ENV"
       - name: Verify both upstream releases
         id: assemble
         env:
@@ -42,7 +48,7 @@ jobs:
         run: python3 sitemap.py
       - name: Build and test
         run: |
-          docker build --provenance=false --label "org.opencontainers.image.source=https://github.com/RDUMesh/flasher" --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$IMAGE:candidate" .
+          docker build --provenance=false --label "org.rdumesh.catalog=$CATALOG_SHA" --label "org.opencontainers.image.source=https://github.com/RDUMesh/flasher" --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$IMAGE:candidate" .
           docker run -d -p 127.0.0.1:8080:80 "$IMAGE:candidate"
           curl --retry 6 --retry-all-errors -fsS http://127.0.0.1:8080/manifest.json -o served.json
           cmp served.json site/manifest.json
