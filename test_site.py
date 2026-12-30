@@ -122,8 +122,8 @@ with sync_playwright() as pw:
             assert page.evaluate('document.body.scrollWidth') == width
         if esp:
             assert page.is_disabled('#match') and not page.is_visible('#download')
-            merged = page.request.get(url+'/firmware/'+manifest.get('folder',manifest['version'])+'/heltec_v4-merged.bin').body()
-            assert hashlib.sha256(merged).hexdigest() == manifest['files']['heltec_v4-merged.bin']
+            merged = page.request.get(url+'/firmware/'+manifest.get('folder',manifest['version'])+'/'+board+'-merged.bin').body()
+            assert hashlib.sha256(merged).hexdigest() == manifest['files'][board+'-merged.bin']
             page.evaluate("chip => {window.chip = chip; window.partition = []; delete window.espWrite}", chip)
             page.select_option('#mode','update')
             page.check('#match')

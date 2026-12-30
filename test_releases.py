@@ -24,11 +24,11 @@ class Releases(unittest.TestCase):
                         dict(release(TAG.replace(".2-", ".11-")), prerelease=True),
                         release("companion-v1.19.0")]
             (root / "releases.json").write_text(json.dumps(releases))
-            script = Path("scripts/cascade_next.py").resolve()
-            for ours, expected in [([], releases[1]["tag_name"]),
-                                   (["cascade-verified-" + releases[1]["tag_name"]], "")]:
+            script = Path("scripts/next.py").resolve()
+            for ours, expected in [([], TAG), ([release("rdu2-cascade-" + TAG)], releases[1]["tag_name"]),
+                                   ([release("rdu2-cascade-" + releases[1]["tag_name"])], "")]:
                 (root / "ours.json").write_text(json.dumps(ours))
-                result = subprocess.check_output([sys.executable, script], cwd=root, text=True)
+                result = subprocess.check_output([sys.executable, script, 'cascade'], cwd=root, text=True)
                 self.assertEqual(result.strip(), expected)
 
     def test_portable_files(self):
@@ -51,7 +51,7 @@ class Releases(unittest.TestCase):
     def test_failed_family_keeps_prior_manifest(self):
         def get(url):
             if "api.github.com" in url:
-                return json.dumps([release("rdu5-companion-v1.19.0"), release("rdu1-cascade-" + TAG)])
+                return json.dumps([release("rdu7-companion-v1.19.0"), release("rdu2-cascade-" + TAG)])
             if url.endswith("manifest.json"):
                 version = url.split("/")[-2].split("-", 1)[1]
                 return json.dumps(dict(version=version, files=files)).encode()

@@ -68,8 +68,8 @@ def sync():
     releases = json.loads(get("https://api.github.com/repos/RDUMesh/flasher/releases?per_page=100"))
     errors = []
     for filename, prefix, pattern in [
-        ("manifest.json", "rdu5-", r"companion-v(\d+\.\d+\.\d+)"),
-        ("cascade.json", "rdu1-", r"cascade-v(\d+\.\d+\.\d+\.\d+)-halo-keymind-cascade-dev-[a-f0-9]{8,40}"),
+        ("manifest.json", "rdu7-", r"companion-v(\d+\.\d+\.\d+)"),
+        ("cascade.json", "rdu2-", r"cascade-v(\d+\.\d+\.\d+\.\d+)-halo-keymind-cascade-dev-[a-f0-9]{8,40}"),
     ]:
         candidates = {}
         for item in releases:

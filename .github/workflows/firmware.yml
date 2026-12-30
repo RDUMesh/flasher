@@ -3,9 +3,6 @@ on:
   schedule:
     - cron: '17 9 * * *'
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['scripts/**', 'patches/**', 'site/boards.json', '.github/workflows/firmware.yml']
 permissions:
   contents: read
 concurrency: companion-releases-${{ github.ref }}
@@ -25,14 +22,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api 'repos/meshcore-dev/MeshCore/releases?per_page=100' > releases.json
-          gh api 'repos/RDUMesh/flasher/releases?per_page=100' > ours.json
-          tag=$(python3 scripts/next.py)
+          gh api 'repos/meshcore-dev/MeshCore/releases?per_page=100' --jq '[.[]|{tag_name,draft,prerelease}]' > releases.json
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[]|{tag_name,draft,prerelease}]' > ours.json
+          tag=$(python3 scripts/next.py meshcore)
           if [ -z "$tag" ]; then echo "Already up to date"; exit 0; fi
           sha=$(gh api "repos/meshcore-dev/MeshCore/commits/$tag" --jq .sha)
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "commit=$sha" >> "$GITHUB_OUTPUT"
-          echo "targets=$(jq -c 'keys | sort_by(if . == "heltec_e290" or . == "wiotrackerl1eink" or startswith("pico") then 0 else 1 end)' site/boards.json)" >> "$GITHUB_OUTPUT"
+          echo "targets=$(jq -c 'keys' site/boards.json)" >> "$GITHUB_OUTPUT"
   build:
     needs: check
     if: needs.check.outputs.tag != ''
@@ -64,3 +61,47 @@ jobs:
           name: ${{ matrix.board }}
           path: packages/
           if-no-files-found: error
+
+  verify:
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - env:
+          TAG: ${{ needs.check.outputs.tag }}
+          UPSTREAM: ${{ needs.check.outputs.commit }}
+        run: |
+          python3 test_releases.py
+          python3 scripts/package.py "$TAG" "$UPSTREAM"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-meshcore
+          path: out/
+          if-no-files-found: error
+
+  publish:
+    needs: [check, verify]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-meshcore
+          path: out
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.check.outputs.tag }}
+          UPSTREAM: ${{ needs.check.outputs.commit }}
+        run: |
+          gh release create "rdu7-$TAG" out/* --latest --target "$GITHUB_SHA" \
+            --title "RDUMesh · MeshCore $TAG" \
+            --notes "Regional Bluetooth companions from https://github.com/meshcore-dev/MeshCore/commit/$UPSTREAM. Check the exact model and back up before flashing. Packages validated in CI. Hardware coverage varies."
