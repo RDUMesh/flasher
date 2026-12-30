@@ -8,6 +8,7 @@ on:
 permissions:
   contents: read
   packages: write
+  actions: read
 concurrency: flasher-image
 jobs:
   publish:
@@ -21,16 +22,15 @@ jobs:
           persist-credentials: false
       - name: Restore production release history
         env:
-          TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          if docker pull "$IMAGE:latest" 2>pull.log; then
+          run=$(gh run list -w image.yml -b main --status success -L 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [[ -n "$run" ]]; then
+            gh run download "$run" -n flasher -D prior
+            docker load -i prior/flasher.tar.gz
             id=$(docker create "$IMAGE:latest")
             docker cp "$id:/usr/share/nginx/html" seed
             docker rm "$id"
-          else
-            cat pull.log
-            grep -Eiq 'manifest unknown|not found|name unknown' pull.log
           fi
       - name: Verify and assemble releases
         env:
@@ -41,7 +41,7 @@ jobs:
           python3 -u image_site.py
       - name: Build and test
         run: |
-          docker build -t "$IMAGE:candidate" .
+          docker build --provenance=false --label "org.opencontainers.image.source=https://github.com/RDUMesh/flasher" --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$IMAGE:candidate" .
           docker run -d -p 127.0.0.1:8080:80 "$IMAGE:candidate"
           curl --retry 6 --retry-all-errors -fsS http://127.0.0.1:8080/manifest.json -o served.json
           cmp served.json site/manifest.json
@@ -54,12 +54,17 @@ jobs:
       - name: Publish
         run: |
           docker tag "$IMAGE:candidate" "$IMAGE:latest"
-          docker push "$IMAGE:latest"
           docker save "$IMAGE:latest" | gzip -1 > flasher.tar.gz
           sha256sum flasher.tar.gz
       - uses: actions/upload-artifact@v4
         with:
           name: flasher
           path: flasher.tar.gz
-          retention-days: 1
+          retention-days: 7
           compression-level: 0
+      - name: Mirror to GHCR
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:latest" || echo "::warning::Registry mirror unavailable. Deploy the verified Actions archive."

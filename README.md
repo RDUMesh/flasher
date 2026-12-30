@@ -28,7 +28,7 @@ The Flasher image workflow packages the frontend, erase utilities, verified firm
 
 For each target, the current build is selected by default. Previous selects the immediately preceding distinct build from the last published container, even when the upstream version is unchanged. A first release has no downgrade. Rebuilding the same release preserves the previous choice. The first container imports the last deployed regional revisions and starts the repeater history with its first RDUMesh build.
 
-On saru in ~/docker-compose/rdumesh-flasher, install compose.yaml and run `docker compose pull site && docker compose up -d site` with registry read access. Alternatively load the one-day flasher artifact from a successful main run with `docker load -i flasher.tar.gz` and run `docker compose up -d --pull never site`. Check the served manifests and run the browser tests below. Keep the prior local image ID until verification completes. To roll back, retag that image locally as ghcr.io/rdumesh/flasher:latest and recreate with --pull never.
+On saru in ~/docker-compose/rdumesh-flasher, install compose.yaml and run `docker compose pull site && docker compose up -d site` with registry read access. If the optional registry mirror is unavailable, load the seven-day flasher artifact from a successful main run with `docker load -i flasher.tar.gz` and run `docker compose up -d --pull never site`. Check the served manifests and run the browser tests below. Keep the prior local image ID until verification completes. To roll back, retag that image locally as ghcr.io/rdumesh/flasher:latest and recreate with --pull never.
 
 ## Verification
 
