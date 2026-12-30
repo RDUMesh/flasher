@@ -18,8 +18,13 @@ def install(tag, expected, filename):
     manifest["folder"] = tag
     raw = json.dumps(manifest, indent=2).encode()
     current = site / filename
-    if current.exists() and current.read_bytes() == raw:
-        return
+    if current.exists():
+        prior = json.loads(current.read_bytes())
+        if prior == manifest:
+            return
+        # Do not displace a qualified test build with the same upstream release.
+        if prior.get("folder", "").startswith("rdu6-") and prior["version"] == version:
+            return
     boards = json.loads((site / "boards.json").read_text())
     if set(manifest["files"]) != {b + ext for b in boards for ext in ((".bin", "-merged.bin") if b=="heltec_v4" else (".zip", ".uf2"))}:
         raise ValueError("Missing or unknown hardware target")
@@ -44,7 +49,7 @@ def sync():
     releases = json.loads(get("https://api.github.com/repos/RDUMesh/flasher/releases?per_page=100"))
     errors = []
     for filename, prefix, pattern in [
-        ("manifest.json", "rdu6-", r"companion-v(\d+\.\d+\.\d+)"),
+        ("manifest.json", "rdu5-", r"companion-v(\d+\.\d+\.\d+)"),
         ("cascade.json", "rdu1-", r"cascade-v(\d+\.\d+\.\d+\.\d+)-halo-keymind-cascade-dev-[a-f0-9]{8,40}"),
     ]:
         candidates = {}

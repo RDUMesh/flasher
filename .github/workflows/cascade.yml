@@ -4,10 +4,11 @@ on:
     - cron: '47 9 * * *'
   workflow_dispatch:
   push:
-    branches: [main, cascade-picker]
-    paths: ['scripts/**', 'patches/**', 'site/boards.json', '.github/workflows/cascade.yml']
+    branches: [main]
+    paths: ['scripts/cascade.py', 'scripts/cascade_next.py', 'scripts/package.py', 'patches/cascade-ranger.patch', 'site/boards.json', '.github/workflows/cascade.yml']
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: cascade-releases-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
@@ -28,7 +29,10 @@ jobs:
         run: |
           set -euo pipefail
           gh api 'repos/mikecarper/MeshCore/releases?per_page=100' > releases.json
-          gh api 'repos/RDUMesh/flasher/releases?per_page=100' > ours.json
+          echo '[]' > ours.json
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" --jq '[.artifacts[] | select(.expired == false and .workflow_run.head_branch == "main") | .name]' > ours.json
+          fi
           tag=$(python3 scripts/cascade_next.py)
           if [ -z "$tag" ]; then echo "Already up to date"; exit 0; fi
           sha=$(gh api "repos/mikecarper/MeshCore/commits/$tag" --jq .sha)
@@ -106,5 +110,5 @@ jobs:
           python3 scripts/package.py "cascade-$TAG" "$UPSTREAM"
       - uses: actions/upload-artifact@v4
         with:
-          name: cascade-verified
+          name: cascade-verified-${{ needs.check.outputs.tag }}
           path: out/

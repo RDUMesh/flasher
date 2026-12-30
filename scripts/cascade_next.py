@@ -11,6 +11,5 @@ for item in json.loads(Path("releases.json").read_text()):
 if not tags:
     raise ValueError("No stable Cascade release found")
 latest = tags[max(tags)]
-if not any(r["tag_name"] == "rdu1-cascade-" + latest and not r["draft"]
-           for r in json.loads(Path("ours.json").read_text())):
+if "cascade-verified-" + latest not in json.loads(Path("ours.json").read_text()):
     print(latest)

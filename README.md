@@ -31,3 +31,7 @@ Hardware references include [LowMesh pin definitions](https://github.com/lowmesh
 ## Sources
 
 Board drawings, ESP flashing, serial DFU and bundled ZIP support come from [the upstream flasher](https://github.com/meshcore-dev/flasher.meshcore.io/tree/fdb52197c36391f3ee2f85d06bf75a17d2b67751). See site/lib/LICENSE, site/lib/esp32-LICENSE, site/lib/zip-LICENSE and site/lib/MeshCore-LICENSE. The state mark is from RDUMesh.
+
+Cascade builds are read-only. A successful run stores cascade-verified-TAG as a GitHub Actions artifact. Daily checks skip an unexpired verified main artifact for the latest release. Run manually to rebuild it. Publication to the test host is separate. Download the verified artifact, check every digest, place its files in site/firmware/rdu1-cascade-TAG and add that folder basename to its manifest as folder before atomically installing it as site/cascade.json. Run the browser tests for both families. Do not replace the MeshCore manifest with a Cascade manifest.
+
+Before a non-erasing Heltec V4 write the flasher compares the installed partition table with the selected merged image. If they differ, back up and use a fresh install. The flasher never changes an update to an erase automatically.
