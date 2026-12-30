@@ -1,0 +1,39 @@
+name: Standalone compile checks
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - scripts/candidates.py
+      - .github/workflows/candidates.yml
+permissions:
+  contents: read
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    outputs:
+      targets: ${{ steps.list.outputs.targets }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: list
+        run: echo "targets=$(python3 scripts/candidates.py matrix)" >> "$GITHUB_OUTPUT"
+  compile:
+    needs: catalog
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        board: ${{ fromJSON(needs.catalog.outputs.targets) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install platformio==6.1.18
+      - env:
+          BOARD: ${{ matrix.board }}
+        run: python scripts/candidates.py "$BOARD"
