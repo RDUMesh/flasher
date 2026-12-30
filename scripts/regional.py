@@ -35,7 +35,20 @@ static_assert(LORA_FREQ == 910.525 && LORA_BW == 62.5 && LORA_SF == 7 && LORA_CR
 static_assert(DEFAULT_PATH_HASH_MODE == 1, "Expected two-byte hashes");
 static_assert(__builtin_strcmp(DEFAULT_FLOOD_SCOPE_NAME, "us-nc") == 0, "Wrong scope");
 """
-mesh.write_text(code + guard)
+# Restore the regional fields after preferences load, leaving personal fields alone.
+load = "  _store->loadPrefs(_prefs);"
+if code.count(load) != 1:
+    raise ValueError("Review upstream preference loading")
+scope_start = code.index("#ifdef DEFAULT_FLOOD_SCOPE_NAME")
+scope_end = code.index("#endif", scope_start) + len("#endif")
+radio = """
+  _prefs.freq = LORA_FREQ;
+  _prefs.bw = LORA_BW;
+  _prefs.sf = LORA_SF;
+  _prefs.cr = LORA_CR;
+  _prefs.path_hash_mode = DEFAULT_PATH_HASH_MODE;
+"""
+mesh.write_text(code.replace(load, load + radio + code[scope_start:scope_end]) + guard)
 
 # Match MeshCore public hashtag derivation. The upstream loader restores the
 # saved table (including cleared slots) after these factory defaults.

@@ -4,11 +4,11 @@ on:
     - cron: '17 9 * * *'
   workflow_dispatch:
   push:
-    branches: [main]
-    paths: ['scripts/**', 'patches/**', 'site/boards.json', '.github/workflows/firmware.yml']
+    branches: [main, cascade-picker]
+    paths: ['scripts/regional.py', 'scripts/next.py', 'scripts/ranger_button.py', 'scripts/package.py', 'patches/pocket-ranger.patch', 'site/boards.json', '.github/workflows/firmware.yml']
 permissions:
   contents: read
-concurrency: companion-releases
+concurrency: companion-releases-${{ github.ref }}
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -81,11 +81,11 @@ jobs:
           name: ${{ matrix.board }}
           path: packages/
           if-no-files-found: error
-  publish:
+  verify:
     needs: [check, build]
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -100,4 +100,7 @@ jobs:
           UPSTREAM: ${{ needs.check.outputs.commit }}
         run: |
           python3 scripts/package.py "$TAG" "$UPSTREAM"
-          gh release create "rdu5-$TAG" out/* --target "$GITHUB_SHA" --title "RDUMesh · $TAG" --notes "Experimental Bluetooth companions built from https://github.com/meshcore-dev/MeshCore/commit/$UPSTREAM with US settings, us-nc and two-byte hashes. Hardware testing pending. Back up before use."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meshcore-verified
+          path: out/
