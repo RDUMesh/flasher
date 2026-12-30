@@ -71,12 +71,24 @@ with sync_playwright() as pw:
         archive.writestr('test.dat', b'test metadata')
     payload = buf.getvalue()
     files[target+'.zip'] = hashlib.sha256(payload).hexdigest()
-    page.route('**/firmware/**', lambda route: route.fulfill(body=payload))
+    urls = []
+    def transfer(route):
+        urls.append(route.request.url)
+        route.fulfill(body=payload)
+    page.route('**/firmware/**', transfer)
     page.add_init_script("""Object.defineProperty(navigator, 'serial', {
         value:{requestPort:async()=>({})}})""")
-    boards[target]['radioHelp'] = {'cascade':'Use the joystick to reply on #test.'}
+    page.evaluate('sessionStorage.clear()')
+    del boards[target]['cascade']
+    version = 'mishmesh-v2.0.0-'+target
+    folder = 'rdu1-'+version
+    boards[target].update(preferred='mishmesh', mishmesh='joystick',
+                          approved={'mishmesh':{'tag':folder}})
+    fixtures['mishmesh-'+target+'.json'] = dict(version=version, board=target,
+        family='mishmesh', target='joystick', qualified=True, folder=folder, files=files)
+    boards[target]['radioHelp'] = {'mishmesh':'Use the joystick to reply on #test.'}
     for profile in ['radio', 'radio-phone']:
-        boards[target]['finish']['cascade'] = profile
+        boards[target]['finish']['mishmesh'] = profile
         pick()
         page.evaluate("""async () => {
             const {Dfu} = await import('/lib/dfu.js')
@@ -86,11 +98,12 @@ with sync_playwright() as pw:
         page.check('#match')
         page.click('#install')
         page.wait_for_selector('#on-radio')
+        assert urls[-1].endswith('/firmware/'+folder+'/'+target+'.zip')
         assert not page.is_visible('#pair')
         assert page.is_visible('#optional-phone') == (profile == 'radio-phone')
         page.click('#change')
         assert not page.is_visible('#on-radio')
-    del boards[target]['cascade']
+    del boards[target]['mishmesh']
     pick()
     assert page.locator('#options input').count() == 0
     assert not page.is_visible('#setup')
@@ -120,7 +133,11 @@ with sync_playwright() as pw:
             board.update(parent=base, accessory=label)
         boards[variant] = board
         suffixes = ['.zip','.uf2'] if board['chip']=='nrf52' else ['.bin','-merged.bin']
-        fixtures[family+'.json'] = dict(version=family+'-v1',files={variant+ext:'a'*64 for ext in suffixes})
+        version = family+'-v1-'+variant
+        board['approved'] = {family: {'tag':'rdu1-'+version}}
+        path = family+'-'+variant+'.json'
+        fixtures[path] = dict(version=version, folder='rdu1-'+version, board=variant, family=family,
+                              qualified=True, target='fixture',files={variant+ext:'a'*64 for ext in suffixes})
         pick(base if label else variant)
         if label:
             assert not page.locator('#options input').count()
@@ -128,6 +145,11 @@ with sync_playwright() as pw:
         assert checked.input_value() == family
         assert page.locator('#options small').count() == 1
         assert page.locator('#options label').inner_text().splitlines()[1].strip()
+        if not label:
+            fixtures[path]['target'] = 'wrong-variant'
+            pick(variant)
+            assert not page.is_visible('#setup')
+            fixtures[path]['target'] = 'fixture'
         if label:
             page.select_option('#variant',base)
             assert not page.is_visible('#setup')
