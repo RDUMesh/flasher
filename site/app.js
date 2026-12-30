@@ -245,14 +245,14 @@ function select(id, name, model = id) {
     }
     const copy = document.createElement('span')
     const title = document.createElement('strong')
-    title.textContent = family.name + ' ' + releaseFor(id, family).version.slice(family.prefix.length).replace(/^mishmesh-|^m9-/, '').split('-')[0]
+    title.textContent = family.name
     const optional = finishProfile(id, family) === 'radio-phone'
     copy.append(title, document.createElement('br'), family.description +
       (optional ? ' You can also use your phone.' : ''))
     if (family === recommended) {
       const reason = document.createElement('small')
-      reason.textContent = 'Recommended · ' + (preferred ? boards[id].reason :
-        'The preferred build is unavailable. Use MeshCore on this model.')
+      reason.textContent = preferred ? 'Recommended' :
+        'The preferred build is unavailable. Use MeshCore on this model.'
       copy.append(reason)
     }
     label.append(radio, copy)
@@ -283,14 +283,15 @@ function chooseFirmware(id, name, family, previous = false) {
   byId('revision-label').hidden = !available
   revision.replaceChildren()
   if (available) {
-    revision.add(new Option('Current · ' + buildName(current), 'current'))
+    revision.add(new Option('Latest stable · ' + buildName(current), 'current'))
     revision.add(new Option('Previous · ' + buildName(older), 'previous'))
     revision.value = previous ? 'previous' : 'current'
     revision.onchange = () => chooseFirmware(id, name, family, revision.value === 'previous')
   }
   release = previous && available ? older : current
   byId('downgrade').hidden = release === current
-  byId('version').textContent = family?.name || 'No verified firmware available for this radio.'
+  byId('version').textContent = !release ? 'No verified firmware available for this radio.' :
+    available ? '' : 'Latest stable · ' + buildName(release)
   const standalone = release?.qualified === false
   const assets = byId('package-links')
   assets.hidden = !standalone
@@ -324,7 +325,7 @@ function chooseFirmware(id, name, family, previous = false) {
   if (repeater) {
     clearSetup()
     byId('provision').hidden = false
-    byId('version').textContent = 'KeyMind Cascade ' + release.version.split('-')[1] + ' · Repeater'
+    byId('version').textContent = 'KeyMind Cascade · Repeater' + (available ? '' : ' · ' + buildName(release))
     byId('validation').textContent = 'Experimental · Hardware testing pending.'
   }
   match.checked = false

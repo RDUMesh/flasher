@@ -11,6 +11,8 @@ with sync_playwright() as pw:
     })""")
     page.goto(url)
     page.click('.board[value=rak_4631]')
+    assert page.locator('#options strong').all_text_contents() == ['MeshCore', 'KeyMind Cascade']
+    assert not page.is_visible('#version')
     page.evaluate("""async () => {
         const {Dfu} = await import('/lib/dfu.js')
         Dfu.prototype.sendImage = async function(image, progress) {
@@ -22,6 +24,8 @@ with sync_playwright() as pw:
         page.check('#options input[value=' + family + ']')
         current = page.request.get(url + '/' + name + '.json').json()
         assert page.input_value('#revision') == 'current'
+        assert page.text_content('#revision option:checked').startswith('Latest stable · ')
+        assert page.locator('#revision option').count() == 2
         page.select_option('#revision', 'previous')
         assert page.evaluate('document.body.scrollWidth') == 320
         previous = current['previous']

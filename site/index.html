@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Radio flasher · RDUMesh</title>
-<link rel="stylesheet" href="/style.css?v=picker6">
+<link rel="stylesheet" href="/style.css?v=family1">
 <a class="skip" href="#main">Skip to setup</a><header><nav><a class="brand" href="https://rdumesh.brandyapple.com/" target="_blank" rel="noopener"><img src="img/nc.png" alt="">RDUMesh</a>
 <div class="actions">
 <a href="https://github.com/RDUMesh/flasher/releases" target="_blank" rel="noopener">Releases ↗</a></div></nav></header>
@@ -27,20 +27,20 @@
 <section id="installation" hidden>
 <h2>02 &nbsp; Install firmware</h2>
 <fieldset id="firmware" aria-describedby="version" disabled>
-<legend id="firmware-label">Choose firmware</legend>
+<legend id="firmware-label">Choose firmware family</legend>
 <div id="options"></div>
 </fieldset>
 <button id="retry" type="button" hidden>Reload firmware list</button>
 <p id="version" role="status">Checking for a release…</p>
+<label id="revision-label" hidden>Version
+<select id="revision"></select></label>
+<p id="downgrade" hidden>Previous build selected. Back up your identity, channels and settings before downgrading.</p>
 <details id="hardware" hidden>
 <summary id="hardware-title"></summary>
 <label for="variant">Hardware configuration</label>
 <select id="variant"></select>
 <p id="variant-help"></p>
 </details>
-<label id="revision-label" hidden>Upstream release
-<select id="revision"></select></label>
-<p id="downgrade" hidden>Previous build selected. Back up your identity, channels and settings before downgrading.</p>
 <p id="validation"></p>
 <details id="package-links" hidden><summary>Firmware downloads and source</summary><ul id="package-list"></ul></details>
 <div id="setup" hidden>
@@ -108,4 +108,4 @@
 <a href="https://meshcore.io/" target="_blank" rel="noopener">MeshCore ↗</a> ·
 <a href="https://github.com/mikecarper/MeshCore" target="_blank" rel="noopener">KeyMind Cascade ↗</a>
 </footer>
-</main><script type="module" src="/app.js?v=upstream2"></script></html>
+</main><script type="module" src="/app.js?v=family1"></script></html>

@@ -120,7 +120,9 @@ with sync_playwright() as pw:
             assert page.input_value('#firmware input:checked') == 'meshcore'
             page.check('#firmware input[value=cascade]')
             assert not page.is_checked('#match') and not page.input_value('#mode')
-            assert manifest['version'].split('-')[1] in page.inner_text('#firmware')
+            assert page.locator('#options strong').all_text_contents()[:2] == ['MeshCore', 'KeyMind Cascade']
+            version_label = '#revision option:checked' if page.is_visible('#revision') else '#version'
+            assert manifest['version'].split('-')[1] in page.text_content(version_label)
             if not esp:
                 assert manifest['version'] in page.get_attribute('#download','href')
         if board == 'pocket_ranger':

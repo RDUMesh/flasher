@@ -154,7 +154,7 @@ with sync_playwright() as p:
         assert not page.is_visible('#firmware')
         if '--previous' in sys.argv:
             page.select_option('#revision', 'previous')
-            assert version.split('-')[0] in page.inner_text('#version')
+            assert version.split('-')[0] in page.text_content('#revision option:checked')
         if board=='heltec_v3':
             page.evaluate("window.chip='ESP32-S3'")
             page.select_option('#mode','new')

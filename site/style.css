@@ -68,7 +68,12 @@ select{font:inherit;padding:8px;max-width:100%}
 #firmware{min-width:0;box-sizing:border-box}
 #options label{font-weight:400;align-items:flex-start;flex-wrap:nowrap;gap:.65rem;padding:.75rem;border:2px solid transparent;border-radius:.5rem;cursor:pointer}
 #options label:has(:checked){background:#edf7f4;border-color:#146358}
-#options label:focus-within{outline:3px solid #ae1756}
+#options label:has(:focus-visible){outline:3px solid #ae1756}
 #options input{accent-color:#146358;flex:none;width:18px;height:18px}
 #options small{display:block;color:#145448;font-size:.94rem;margin-top:.35rem}
 #options small{text-transform:none;letter-spacing:normal;font-weight:600}
+
+#version:empty{display:none}
+#revision-label{gap:.35rem .75rem;margin:.75rem 0;font-weight:600}
+#revision{min-width:0;font-weight:400}
+@media(max-width:420px){#revision{width:100%}}
