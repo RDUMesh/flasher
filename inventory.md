@@ -88,39 +88,24 @@ Download [config.json](https://flasher.meshcore.io/config.json) and run `python3
 - Cascade T3 S3 and T-Beam Full targets detect SX126x/SX127x at boot. Its T114 target detects the screen. Keep the separate model choices for MeshCore. T096 and Wireless Tracker v2 use Cascade FEM targets. Select the matching power level for Ikoka boards.
 - Nordic erasers are matched to the upstream entry, including board-specific QSPI utilities. Pico W and Pico 2 W are download only. ESP32, S3 and C3 binaries have distinct chip identifiers and bootloader offsets.
 
-## USB Client after a companion install
+## Cascade repeaters
 
-| Regional build | Radios | USB Client | Automatic offer after transfer |
-| --- | ---: | --- | --- |
-| MeshCore v1.19.0 BLE | 55 | No | No |
-| Cascade 86ece2b4 full and full_femon, including Pocket Ranger | 52 | Yes | Yes |
-| Cascade Pico W | 1 | Yes | No, manual UF2 |
-| Cascade Pico 2 W and Wio Tracker L1 EINK | 2 | No | No |
+The role selector defaults to Companion. Repeater uses its own manifest.
+The 1.19.0.2 full-profile inventory comprises 113 offered targets (49 linked
+to companion artwork and 64 additional entries) and 23 exclusions. See
+repeaters.json and repeater-exclusions.json for exact names and reasons.
+These counts describe build targets, including hardware variants.
+The flasher never installs bootloader packages or utility/expander images.
 
-The 53 USB-capable Cascade images include the 52 with automatic handoff.
-This is a source and packaged image inventory, not physical testing. Check
-the target in site/boards.json and Cascade's UsbAsciiBinarySwitch.h and
-companion_radio/MyMesh.cpp when updating the rules. scripts/package.py
-requires both a recognized target and the terminal switch marker in the
-application payload. A missing marker falls back to phone pairing.
-The manifest profiles map identifies each board's post-install behavior.
-The original Cascade release has a pinned fallback in site/app.js.
+Run sync_repeaters.py daily next to sync.py. It checks stable upstream tags,
+matches reviewed targets across four release groups, checks GitHub digests,
+chip layouts and Nordic DFU/UF2 consistency, then switches repeater.json.
+Keep the previous manifest if a target or release component disappears.
+Review new targets before adding them. Cascade publishes the images.
+Regional setup runs after USB flashing, before the verified result.
+Recheck site/repeater.js against rdumesh.org/src/cascade.ts on policy changes.
+The update checkbox checks the radio and forwarding without changing settings.
+No clock-setting or immediate advert command is issued.
 
-A flashing port alone does not establish USB companion support. The header
-opens /usb/ independently for already installed radios. Use the primary data
-port after reboot with serial logging off. The client speaks framed companion
-commands. Future repeater and room server profiles need a separate CLI
-adapter and setup instructions. Never send companion requests automatically
-after a flash.
-
-Run python3 test_usb.py https://flasher.brandyapple.com for simulated serial
-checks and test_site.py with and without --cascade for the handoff matrix.
-
-### Browser client source
-
-The USB page adapts the [upstream Vue test client](https://github.com/meshcore-dev/meshcore.js/blob/af77cb02e7e089ec0ac9258a069a8fa2457b2255/index.html).
-The browser modules in site/usb/meshcore are unmodified files from that
-commit (1.15.1, MIT). Vue 3.5.22 is served locally with its license.
-Keep the RDUMesh CSS, in-page results, slot selection and editable values
-when refreshing the template. Exclude sample payload actions and private
-key controls. Run test_usb.py against the preview and deployed page.
+Run python3 test_repeater.py https://flasher.brandyapple.com for simulated
+USB tests. Physical flashing and RF behavior need separate validation.

@@ -52,6 +52,13 @@ select{font:inherit;padding:8px;max-width:100%}
 #firmware{display:block;width:100%;margin:.45rem 0 .75rem;padding:.8rem;border:1px solid #74868c;border-radius:.5rem;background:white;color:#152f35;font-weight:600}
 #retry{background:transparent;color:#9c164e;text-decoration:underline;padding:0;margin:0 1em .7rem 0;display:block}
 #retry:disabled{color:#526565}
-#rename input{min-width:0;max-width:100%;padding:9px;border:1px solid #788984;border-radius:9px;font:inherit}
-#device,#message{overflow-wrap:anywhere}
-#pair h3{font-size:1rem;margin:1.25rem 0 0}
+.roles{display:inline-flex;border:1px solid #bccbc7;border-radius:11px;background:white;padding:4px}
+.roles a{text-decoration:none;padding:8px 16px;border-radius:8px}
+.roles [aria-current]{background:#9c164e;color:white}
+#provision{margin:18px 0;border:1px solid #bbc8c4;border-radius:12px;padding:16px;min-width:0}
+#provision legend{font-weight:bold}
+#credentials label{justify-content:space-between;max-width:34rem;margin-top:10px;gap:4px}
+#credentials input{padding:8px;border:1px solid #758882;border-radius:8px;font:inherit;max-width:100%}
+#hint{color:#526565;font-size:.9rem}
+#key{font-family:monospace;overflow-wrap:anywhere}
+#status{overflow-wrap:anywhere}

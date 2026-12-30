@@ -1,0 +1,518 @@
+{
+  "ebyte_eora_s3": {
+    "maker": "Ebyte",
+    "name": "EoRa-S3",
+    "target": "Ebyte_EoRa-S3_Repeater-full-usb-wifi-ota"
+  },
+  "gat562_30s_mesh_kit": {
+    "shared": "gat562_30s_mesh_kit",
+    "target": "GAT562_30S_Mesh_Kit_repeater_lora_ota_no_external_sensors-full-ota"
+  },
+  "gat562_mesh_evb_pro": {
+    "maker": "GAT562",
+    "name": "Mesh EVB Pro",
+    "target": "GAT562_Mesh_EVB_Pro_repeater_lora_ota_no_external_sensors-full-ota"
+  },
+  "gat562_mesh_tracker_pro": {
+    "shared": "gat562_mesh_tracker_pro",
+    "target": "GAT562_Mesh_Tracker_Pro_repeater_lora_ota_no_external_sensors-full-ota"
+  },
+  "geprc_linkflow_900": {
+    "maker": "GEPRC",
+    "name": "Linkflow 900",
+    "target": "GEPRC_Linkflow_900_repeater-full-logging-ota"
+  },
+  "generic_e22_m33s": {
+    "maker": "Generic",
+    "name": "E22 M33S",
+    "target": "Generic_E22_m33s_repeater-full-logging-ota"
+  },
+  "generic_e22_sx1262": {
+    "maker": "Generic",
+    "name": "E22 SX1262",
+    "target": "Generic_E22_sx1262_repeater-full-logging-ota"
+  },
+  "heltec_e213": {
+    "shared": "heltec_e213",
+    "target": "Heltec_E213_repeater-full-usb-wifi-ota"
+  },
+  "heltec_e290": {
+    "shared": "heltec_e290",
+    "target": "Heltec_E290_repeater-full-usb-wifi-ota"
+  },
+  "heltec_t190": {
+    "maker": "Heltec",
+    "name": "T190",
+    "target": "Heltec_T190_repeater_-full-usb-wifi-ota"
+  },
+  "heltec_wsl3": {
+    "shared": "heltec_wsl3",
+    "target": "Heltec_WSL3_repeater-full-usb-wifi-ota"
+  },
+  "heltec_wireless_paper": {
+    "shared": "heltec_wireless_paper",
+    "target": "Heltec_Wireless_Paper_repeater-full-usb-wifi-ota"
+  },
+  "heltec_wireless_tracker": {
+    "shared": "heltec_wireless_tracker",
+    "target": "Heltec_Wireless_Tracker_repeater-full-usb-wifi-ota"
+  },
+  "heltec_ct62": {
+    "maker": "Heltec",
+    "name": "CT62",
+    "target": "Heltec_ct62_repeater-full-logging-ota"
+  },
+  "heltec_mesh_solar": {
+    "maker": "Heltec",
+    "name": "Mesh Solar",
+    "target": "Heltec_mesh_solar_repeater_lora_ota_no_external_sensors-full-ota"
+  },
+  "heltec_t096": {
+    "shared": "heltec_t096",
+    "target": "Heltec_t096_repeater_lora_ota_no_external_sensors-full-ota"
+  },
+  "heltec_t114": {
+    "shared": "heltec_t114",
+    "target": "Heltec_t114_repeater_lora_ota_no_external_sensors-full-ota"
+  },
+  "heltec_t1": {
+    "shared": "heltec_t1",
+    "target": "Heltec_t1_repeater_lora_ota_no_external_sensors-full-ota"
+  },
+  "heltec_tower_v2_sdcard": {
+    "maker": "Heltec",
+    "name": "Tower V2 SD card",
+    "target": "Heltec_tower_v2_sdcard_repeater_lora_ota_no_external_sensors-full-ota"
+  },
+  "heltec_v2": {
+    "shared": "heltec_v2",
+    "target": "Heltec_v2_repeater-full-usb-wifi-ota"
+  },
+  "heltec_v3": {
+    "shared": "heltec_v3",
+    "target": "Heltec_v3_repeater-full-usb-wifi-ota"
+  },
+  "keepteenlt1": {
+    "shared": "keepteenlt1",
+    "target": "KeepteenLT1_repeater_lora_ota_no_external_sensors-full-ota"
+  },
+  "lilygo_t_echo_lite": {
+    "shared": "lilygo_t_echo_lite",
+    "target": "LilyGo_T-Echo-Lite_repeater_lora_ota-full-ota"
+  },
+  "lilygo_t_echo_card": {
+    "shared": "lilygo_t_echo_card",
+    "target": "LilyGo_T-Echo_Card_repeater_lora_ota_no_external_sensors-full-ota"
+  },
+  "lilygo_t_echo": {
+    "shared": "lilygo_t_echo",
+    "target": "LilyGo_T-Echo_repeater-full-ota"
+  },
+  "lilygo_t3s3_sx1262": {
+    "shared": "lilygo_t3s3_sx1262",
+    "target": "LilyGo_T3S3_sx1262_repeater-full-usb-wifi-ota"
+  },
+  "lilygo_t3s3_sx1276": {
+    "shared": "lilygo_t3s3_sx1276",
+    "target": "LilyGo_T3S3_sx1276_repeater-full-usb-wifi-ota"
+  },
+  "lilygo_tbeam_1w": {
+    "shared": "lilygo_tbeam_1w",
+    "target": "LilyGo_TBeam_1W_repeater-full-usb-wifi-ota"
+  },
+  "lilygo_tdeck": {
+    "maker": "LilyGo",
+    "name": "T-Deck",
+    "target": "LilyGo_TDeck_repeater-full-logging-ota"
+  },
+  "lilygo_teth_elite_sx1262": {
+    "maker": "LilyGo",
+    "name": "TETH Elite SX1262",
+    "target": "LilyGo_TETH_Elite_sx1262_repeater-full-usb-wifi-ota"
+  },
+  "lilygo_tlora_v2_1_1_6": {
+    "shared": "lilygo_tlora_v2_1_1_6",
+    "target": "LilyGo_TLora_V2_1_1_6_repeater-full-logging-ota"
+  },
+  "lilygo_t_impulse_plus": {
+    "maker": "LilyGo",
+    "name": "T Impulse Plus",
+    "target": "LilyGo_T_Impulse_Plus_repeater_lora_ota_no_external_sensors-full-ota"
+  },
+  "lilygo_tlora_c6": {
+    "maker": "LilyGo",
+    "name": "Tlora C6",
+    "target": "LilyGo_Tlora_C6_repeater_-full-logging-ota"
+  },
+  "m5stack_cardputer_adv": {
+    "maker": "M5Stack",
+    "name": "Cardputer Adv",
+    "target": "M5Stack_Cardputer_Adv_repeater-full-logging-ota"
+  },
+  "m5stack_unit_c6l": {
+    "maker": "M5Stack",
+    "name": "Unit C6L",
+    "target": "M5Stack_Unit_C6L_repeater-full-logging-ota"
+  },
+  "mke_s3": {
+    "maker": "MKE",
+    "name": "s3",
+    "target": "MKE_s3_repeater-full-logging-ota"
+  },
+  "meshtracker_x1": {
+    "shared": "meshtracker_x1",
+    "target": "MeshTracker_X1_repeater_lora_ota_no_external_sensors-full-ota"
+  },
+  "mesh_pocket": {
+    "shared": "mesh_pocket",
+    "target": "Mesh_pocket_repeater_lora_ota_no_external_sensors-full-ota"
+  },
+  "meshadventurer_m33s": {
+    "maker": "Meshadventurer",
+    "name": "M33S",
+    "target": "Meshadventurer_m33s_repeater-full-logging-ota"
+  },
+  "meshadventurer": {
+    "maker": "Other",
+    "name": "Meshadventurer",
+    "target": "Meshadventurer_repeater-full-logging-ota"
+  },
+  "meshimi": {
+    "maker": "Other",
+    "name": "Meshimi",
+    "target": "Meshimi_repeater_-full-logging-ota"
+  },
+  "minewsemi_me25ls01": {
+    "maker": "Minewsemi",
+    "name": "me25ls01",
+    "target": "Minewsemi_me25ls01_repeater_lora_ota_no_external_sensors-full-ota"
+  },
+  "nano_g2_ultra": {
+    "shared": "nano_g2_ultra",
+    "target": "Nano_G2_Ultra_repeater_lora_ota_no_external_sensors-full-ota"
+  },
+  "promicro_m33s": {
+    "maker": "ProMicro",
+    "name": "M33S",
+    "target": "ProMicro_m33s_repeater_lora_ota_no_external_sensors-full-ota"
+  },
+  "promicro": {
+    "shared": "promicro",
+    "target": "ProMicro_repeater_lora_ota_no_external_sensors-full-ota"
+  },
+  "r1neo": {
+    "shared": "r1neo",
+    "target": "R1Neo_repeater_lora_ota_no_external_sensors-full-ota"
+  },
+  "rak_3112": {
+    "shared": "rak_3112",
+    "target": "RAK_3112_repeater-full-usb-wifi-ota"
+  },
+  "rak_3401": {
+    "maker": "RAK",
+    "name": "3401",
+    "target": "RAK_3401_repeater_lora_ota_no_external_sensors-full-ota"
+  },
+  "rak_3401_rak13302_w25q16": {
+    "maker": "RAK",
+    "name": "3401 RAK13302 W25Q16",
+    "target": "RAK_3401_repeater_rak13302_w25q16_lora_ota-full-ota"
+  },
+  "rak_3401_unified": {
+    "maker": "RAK",
+    "name": "3401 Unified",
+    "target": "RAK_3401_repeater_unified_lora_ota-full-ota"
+  },
+  "rak_4631_ethernet": {
+    "maker": "RAK",
+    "name": "4631 Ethernet",
+    "target": "RAK_4631_repeater_ethernet-full-ota"
+  },
+  "rak_4631_gps_power": {
+    "maker": "RAK",
+    "name": "4631 GPS Power",
+    "target": "RAK_4631_repeater_gps_power-full-ota"
+  },
+  "rak_4631": {
+    "shared": "rak_4631",
+    "target": "RAK_4631_repeater_lora_ota_no_external_sensors-full-ota"
+  },
+  "rak_4631_rak15001_slot_c": {
+    "maker": "RAK",
+    "name": "4631 RAK15001 Slot C",
+    "target": "RAK_4631_repeater_rak15001_slot_c_lora_ota-full-ota"
+  },
+  "rak_4631_unified": {
+    "maker": "RAK",
+    "name": "4631 Unified",
+    "target": "RAK_4631_repeater_unified_lora_ota-full-ota"
+  },
+  "rak_4631_w25q16": {
+    "maker": "RAK",
+    "name": "4631 W25Q16",
+    "target": "RAK_4631_repeater_w25q16_lora_ota-full-ota"
+  },
+  "rak_wismesh_tag": {
+    "shared": "rak_wismesh_tag",
+    "target": "RAK_WisMesh_Tag_repeater_lora_ota_no_external_sensors-full-ota"
+  },
+  "sensecapindicator_lora_n16r2": {
+    "maker": "Seeed Studio",
+    "name": "SenseCAP Indicator-LoRa-N16R2",
+    "target": "SenseCapIndicator-LoRa-N16R2_repeater-full-logging-ota"
+  },
+  "sensecapindicator_lora": {
+    "maker": "Seeed Studio",
+    "name": "SenseCAP Indicator-LoRa",
+    "target": "SenseCapIndicator-LoRa_repeater-full-logging-ota"
+  },
+  "sensecap_solar": {
+    "maker": "Seeed Studio",
+    "name": "SenseCAP Solar P1",
+    "target": "SenseCap_Solar_repeater-full-ota"
+  },
+  "station_g2": {
+    "maker": "Station",
+    "name": "G2",
+    "target": "Station_G2_repeater-full-usb-wifi-ota"
+  },
+  "station_g3_esp32": {
+    "maker": "Station",
+    "name": "G3 ESP32",
+    "target": "Station_G3_ESP32_repeater-full-usb-wifi-ota"
+  },
+  "t_beam_s3_supreme_sx1262": {
+    "shared": "t_beam_s3_supreme_sx1262",
+    "target": "T_Beam_S3_Supreme_SX1262_repeater-full-usb-wifi-ota"
+  },
+  "tenstar_c3_sx1262": {
+    "maker": "Tenstar",
+    "name": "C3 SX1262",
+    "target": "Tenstar_C3_sx1262_repeater-full-logging-ota"
+  },
+  "thinknode_m1": {
+    "shared": "thinknode_m1",
+    "target": "ThinkNode_M1_repeater-full-ota"
+  },
+  "thinknode_m2": {
+    "shared": "thinknode_m2",
+    "target": "ThinkNode_M2_Repeater-full-logging-ota"
+  },
+  "thinknode_m3": {
+    "shared": "thinknode_m3",
+    "target": "ThinkNode_M3_repeater_lora_ota_no_external_sensors-full-ota"
+  },
+  "thinknode_m4": {
+    "shared": "thinknode_m4",
+    "target": "ThinkNode_M4_repeater_lora_ota_no_external_sensors-full-ota"
+  },
+  "thinknode_m5": {
+    "shared": "thinknode_m5",
+    "target": "ThinkNode_M5_Repeater-full-logging-ota"
+  },
+  "thinknode_m6": {
+    "maker": "ThinkNode",
+    "name": "M6",
+    "target": "ThinkNode_M6_repeater-full-ota"
+  },
+  "thinknode_m7": {
+    "maker": "ThinkNode",
+    "name": "M7",
+    "target": "ThinkNode_M7_repeater-full-usb-wifi-ota"
+  },
+  "thinknode_m8": {
+    "maker": "ThinkNode",
+    "name": "M8",
+    "target": "ThinkNode_M8_repeater_lora_ota_no_external_sensors-full-ota"
+  },
+  "thinknode_m9": {
+    "maker": "ThinkNode",
+    "name": "M9",
+    "target": "ThinkNode_M9_repeater_-full-logging-ota"
+  },
+  "why2025_badge": {
+    "maker": "WHY2025",
+    "name": "badge",
+    "target": "WHY2025_badge_repeater_-full-logging-ota"
+  },
+  "wiotrackerl1_1w": {
+    "maker": "Seeed Studio",
+    "name": "Wio Tracker L1 1W",
+    "target": "WioTrackerL1-1W_repeater_lora_ota_no_external_sensors-full-ota"
+  },
+  "wiotrackerl1eink": {
+    "shared": "wiotrackerl1eink",
+    "target": "WioTrackerL1Eink_repeater_lora_ota_no_external_sensors-full-ota"
+  },
+  "wiotrackerl1": {
+    "shared": "wiotrackerl1",
+    "target": "WioTrackerL1_repeater-full-ota"
+  },
+  "wio_tracker_l2": {
+    "maker": "Seeed Studio",
+    "name": "Wio Tracker L2",
+    "target": "Wio_Tracker_L2_repeater-full-logging-ota"
+  },
+  "xiao_c3": {
+    "shared": "xiao_c3",
+    "target": "Xiao_C3_repeater-full-logging-ota"
+  },
+  "xiao_c6": {
+    "maker": "Seeed Studio",
+    "name": "XIAO C6",
+    "target": "Xiao_C6_repeater_-full-logging-ota"
+  },
+  "xiao_s3_wio_nogps": {
+    "maker": "Seeed Studio",
+    "name": "XIAO S3 WIO NoGPS",
+    "target": "Xiao_S3_WIO_NoGPS_repeater-full-logging-ota"
+  },
+  "xiao_s3_wio": {
+    "shared": "xiao_s3_wio",
+    "target": "Xiao_S3_WIO_repeater-full-usb-wifi-ota"
+  },
+  "xiao_s3": {
+    "maker": "Seeed Studio",
+    "name": "XIAO S3",
+    "target": "Xiao_S3_repeater-full-usb-wifi-ota"
+  },
+  "xiao_nrf52_m33s": {
+    "maker": "Seeed Studio",
+    "name": "XIAO nRF52 M33S",
+    "target": "Xiao_nrf52_m33s_repeater-full-ota"
+  },
+  "xiao_nrf52": {
+    "shared": "xiao_nrf52",
+    "target": "Xiao_nrf52_repeater-full-ota"
+  },
+  "heltec_meshpocket_v2": {
+    "maker": "Heltec",
+    "name": "meshpocket v2",
+    "target": "heltec_meshpocket_v2_repeater_lora_ota_no_external_sensors-full-ota"
+  },
+  "heltec_rc32": {
+    "maker": "Heltec",
+    "name": "RC32",
+    "target": "heltec_rc32_repeater-full-usb-wifi-ota"
+  },
+  "heltec_rc32_without_display": {
+    "maker": "Heltec",
+    "name": "RC32 without display",
+    "target": "heltec_rc32_without_display_repeater-full-usb-wifi-ota"
+  },
+  "heltec_rc52": {
+    "maker": "Heltec",
+    "name": "RC52",
+    "target": "heltec_rc52_repeater_lora_ota_no_external_sensors-full-ota"
+  },
+  "heltec_rc52_without_display": {
+    "maker": "Heltec",
+    "name": "RC52 without display",
+    "target": "heltec_rc52_without_display_repeater_lora_ota_no_external_sensors-full-ota"
+  },
+  "heltec_tracker_v2": {
+    "shared": "heltec_tracker_v2",
+    "target": "heltec_tracker_v2_repeater-full-usb-wifi-ota"
+  },
+  "heltec_v4_expansionkit": {
+    "maker": "Heltec",
+    "name": "V4 Expansion Kit",
+    "target": "heltec_v4_expansionkit_repeater-full-usb-wifi-ota"
+  },
+  "heltec_v4_r8": {
+    "shared": "heltec_v4_r8",
+    "target": "heltec_v4_r8_repeater-full-usb-wifi-ota"
+  },
+  "heltec_v4_r8_tft": {
+    "maker": "Heltec",
+    "name": "V4 R8 TFT",
+    "target": "heltec_v4_r8_tft_repeater-full-usb-wifi-ota"
+  },
+  "heltec_v4": {
+    "shared": "heltec_v4",
+    "target": "heltec_v4_repeater-full-usb-wifi-ota"
+  },
+  "heltec_v4_tft": {
+    "maker": "Heltec",
+    "name": "V4 TFT",
+    "target": "heltec_v4_tft_repeater-full-logging-ota"
+  },
+  "ikoka_handheld_nrf_e22_30dbm": {
+    "maker": "Ikoka",
+    "name": "handheld nrf e22 30dbm",
+    "target": "ikoka_handheld_nrf_e22_30dbm_repeater-full-ota"
+  },
+  "ikoka_handheld_nrf_e22_33dbm": {
+    "maker": "Ikoka",
+    "name": "handheld nrf e22 33dbm",
+    "target": "ikoka_handheld_nrf_e22_33dbm_repeater-full-ota"
+  },
+  "ikoka_nano_nrf_22dbm": {
+    "shared": "ikoka_nano_nrf_22dbm",
+    "target": "ikoka_nano_nrf_22dbm_repeater-full-ota"
+  },
+  "ikoka_nano_nrf_30dbm": {
+    "shared": "ikoka_nano_nrf_30dbm",
+    "target": "ikoka_nano_nrf_30dbm_repeater-full-ota"
+  },
+  "ikoka_nano_nrf_33dbm": {
+    "shared": "ikoka_nano_nrf_33dbm",
+    "target": "ikoka_nano_nrf_33dbm_repeater-full-ota"
+  },
+  "ikoka_stick_nrf_22dbm": {
+    "shared": "ikoka_stick_nrf_22dbm",
+    "target": "ikoka_stick_nrf_22dbm_repeater-full-ota"
+  },
+  "ikoka_stick_nrf_30dbm": {
+    "shared": "ikoka_stick_nrf_30dbm",
+    "target": "ikoka_stick_nrf_30dbm_repeater-full-ota"
+  },
+  "ikoka_stick_nrf_33dbm": {
+    "shared": "ikoka_stick_nrf_33dbm",
+    "target": "ikoka_stick_nrf_33dbm_repeater-full-ota"
+  },
+  "meshnology_w12": {
+    "maker": "MeshNology",
+    "name": "w12",
+    "target": "meshnology_w12_repeater-full-usb-wifi-ota"
+  },
+  "muzi_base_duo": {
+    "maker": "Muzi",
+    "name": "base duo",
+    "target": "muzi_base_duo_repeater_lora_ota_no_external_sensors-full-ota"
+  },
+  "muzi_base_uno": {
+    "maker": "Muzi",
+    "name": "base uno",
+    "target": "muzi_base_uno_repeater_lora_ota_no_external_sensors-full-ota"
+  },
+  "nibble_screen_connect": {
+    "maker": "Nibble",
+    "name": "screen connect",
+    "target": "nibble_screen_connect_repeater_-full-logging-ota"
+  },
+  "nibble_zero_connect": {
+    "maker": "Nibble",
+    "name": "zero connect",
+    "target": "nibble_zero_connect_repeater_-full-logging-ota"
+  },
+  "solarxiao_30s": {
+    "maker": "SolarXiao",
+    "name": "30S",
+    "target": "solarxiao_30S_repeater-full-ota"
+  },
+  "solarxiao_33s": {
+    "maker": "SolarXiao",
+    "name": "33S",
+    "target": "solarxiao_33S_repeater-full-ota"
+  },
+  "sensecap_t1000e": {
+    "shared": "sensecap_t1000e",
+    "target": "t1000e_repeater_lora_ota_no_external_sensors-full-ota"
+  },
+  "wio_wm1110": {
+    "maker": "Seeed Studio",
+    "name": "Wio WM1110",
+    "target": "wio_wm1110_repeater_lora_ota_no_external_sensors-full-ota"
+  }
+}

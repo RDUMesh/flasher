@@ -57,10 +57,10 @@ def check_board(folder, key, board):
         require(int.from_bytes(app[12:14], 'little') == ESP_IDS[chip], "Wrong ESP chip")
         require(merged[0x10000:0x10000+len(app)] == app, "Merged app mismatch")
         check_region(app)
-        return ('.bin', '-merged.bin'), app
+        return ('.bin', '-merged.bin')
     if chip == 'uf2':
-        payload = read_uf2(folder / (key+'.uf2'), int(board['uf2Family'], 16))
-        return ('.uf2',), payload
+        read_uf2(folder / (key+'.uf2'), int(board['uf2Family'], 16))
+        return ('.uf2',)
     require(chip == 'nrf52', "Unknown board type")
     with zipfile.ZipFile(folder / (key+'.zip')) as z:
         app = json.loads(z.read("manifest.json"))["manifest"]
@@ -74,20 +74,14 @@ def check_board(folder, key, board):
             require(b'Pocket-Ranger' in binary and b'$PAIR650,0' in binary, "Missing Ranger support")
         uf2 = read_uf2(folder / (key+'.uf2'), 0xADA52840)
         require(binary in uf2, "UF2 and DFU applications differ")
-    return ('.zip', '.uf2'), binary
+    return ('.zip', '.uf2')
 
 
 def package(folder, version, commit):
-    manifest = dict(version=version, upstream=commit, files={}, profiles={})
+    manifest = dict(version=version, upstream=commit, files={})
     for key, board in BOARDS.items():
         try:
-            suffixes, payload = check_board(folder, key, board)
-            dual = (version.startswith('cascade-') and
-                    (board['cascade'].endswith(('_radio_full', '_radio_full_femon')) or
-                     board['cascade'] == 'PicoW_companion_radio') and
-                    b'+++MESHCORE-TERM-STOP' in payload)
-            manifest['profiles'][key] = 'companion-dual' if dual else 'companion-ble'
-            for suffix in suffixes:
+            for suffix in check_board(folder, key, board):
                 name = key + suffix
                 manifest['files'][name] = sha256((folder / name).read_bytes()).hexdigest()
         except Exception as error:

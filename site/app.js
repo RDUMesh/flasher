@@ -8,35 +8,51 @@ let boards, release, selected, busy = false
 const firmware = byId('firmware')
 const retry = byId('retry')
 retry.onclick = () => location.reload()
-const families = [
+const repeater = new URLSearchParams(location.search).get('role') === 'repeater'
+const keep = byId('keep'), resume = byId('resume'), done = byId('done')
+let provisioning
+byId(repeater ? 'repeater-role' : 'companion-role').setAttribute('aria-current','page')
+if (repeater) {
+  byId('intro').textContent = 'Extend the mesh with a KeyMind Cascade repeater.'
+  byId('firmware-label').hidden = firmware.hidden = true
+  byId('defaults').innerHTML = '<summary>RDUMesh settings</summary><p>910.525 MHz · 62.5 kHz · SF7 · CR 4/5. Wildcard default with RDU regions and five flood rules. Three-byte paths. Local interval 240 minutes, flood interval 47 hours. GPS for clock only where supported.</p>'
+}
+const families = repeater ? [
+  {name:'KeyMind Cascade',path:'/repeater.json',prefix:'repeater-',description:'KeyMind Cascade'}
+] : [
   {name:'MeshCore', path:'/manifest.json', prefix:'companion-', description:'RDUMesh defaults · Standard Bluetooth companion'},
   {name:'KeyMind Cascade', path:'/cascade.json', prefix:'cascade-', description:'RDUMesh defaults · Additional power controls and custom alerts'}
 ]
 const mode = byId('mode')
 const pair = byId('pair')
-const profiles = {
-  'companion-ble': {role:'companion', usb:null},
-  'companion-dual': {role:'companion', usb:'meshcore-binary'}
-}
-function showNextStep(id, image) {
-  // The first Cascade release predates manifest profiles.
-  const legacyDual = image.folder === 'rdu2-cascade-v1.19.0.2-halo-keymind-cascade-dev-86ece2b4'
-    && image.upstream === '86ece2b45326f9d4ad4e8ab76c5afd35473b3c37'
-    && (boards[id].cascade.endsWith('_radio_full') || boards[id].cascade.endsWith('_radio_full_femon') || id === 'picow')
-  const profile = profiles[image.profiles?.[id] ?? (legacyDual ? 'companion-dual' : 'companion-ble')]
-  if (profile?.role !== 'companion') return
-  const usb = profile.usb === 'meshcore-binary'
-  byId('next-title').textContent = usb ? 'Connect to your radio' : 'Pair your phone'
-  byId('usb-step').hidden = byId('phone-heading').hidden = !usb
-  pair.hidden = false
-}
 const esp = (id = selected) => boards[id].chip.startsWith('ESP32')
 const manual = (id = selected) => boards[id].chip === 'uf2'
 function supported(id, family) {
   const extensions = esp(id) ? ['.bin', '-merged.bin'] : manual(id) ? ['.uf2'] : ['.zip', '.uf2']
   return extensions.every(ext => family.release?.files?.[id + ext])
 }
+function clearSetup() {
+  done.hidden = resume.hidden = true
+  byId('password').value = byId('again').value = ''
+  keep.checked = false
+}
+function settings() {
+  return {name:byId('node').value.trim(), password:byId('password').value,
+    preserve:keep.checked, gpsControl:boards[selected].gpsControl,
+    version:release.version.slice('repeater-'.length)}
+}
+function ready() {
+  if (!repeater || keep.checked) return true
+  const {name,password} = settings()
+  const valid = provisioning.validSettings(name,password)
+  const same = password === byId('again').value
+  byId('hint').textContent = !valid ? 'Use a name starting with a letter or number (up to 24 characters) and 8–15 printable ASCII password characters without spaces. Avoid the default password.' : !same ? 'Passwords must match.' : ''
+  return valid && same
+}
+byId('provision').oninput = () => {done.hidden = true; controls()}
 function confirmModel() {
+  done.hidden = resume.hidden = true
+  if (mode.value === 'new') keep.checked = false
   pair.hidden = true
   match.checked = false
   byId('warning').hidden = mode.value !== 'new'
@@ -58,6 +74,16 @@ function controls() {
   for (const action of ['erase','dfu']) {
     byId(action).hidden = esp()
     byId(action).disabled = install.disabled || esp()
+  }
+  if (repeater) {
+    byId('keep-label').hidden = mode.value === 'new'
+    byId('credentials').hidden = keep.checked
+    byId('provision').disabled = busy
+    const valid = ready()
+    install.disabled ||= !valid
+    resume.disabled = busy || !valid
+    if (keep.checked) byId('erase').disabled = true
+    document.querySelector('.roles').inert = busy
   }
   install.textContent = mode.value === 'new' ? 'Erase and flash' : 'Flash'
   firmware.disabled = busy || !release
@@ -89,6 +115,8 @@ const change = byId('change')
 change.onclick = () => {
   if (busy) return
   match.checked = false
+  clearSetup()
+  byId('node').value = ''
   change.hidden = byId('pair').hidden = byId('installation').hidden = true
   byId('picker').hidden = false
   byId('model').value = ''
@@ -97,7 +125,7 @@ change.onclick = () => {
 }
 
 function deviceImage(id) {
-  return '/img/' + boards[id].image
+  return '/img/' + (boards[id].image || 'repeater.svg')
 }
 
 function select(id, name) {
@@ -117,7 +145,8 @@ function select(id, name) {
   firmware.selectedIndex = 0
   firmware.onchange = () => chooseFirmware(id, name)
   chooseFirmware(id, name)
-  if (firmware.options.length) firmware.focus()
+  if (repeater) byId('installation').scrollIntoView({block:'nearest'})
+  else if (firmware.options.length) firmware.focus()
 }
 
 function chooseFirmware(id, name) {
@@ -133,6 +162,12 @@ function chooseFirmware(id, name) {
     'Experimental · Awaiting hardware testing on this model.'
   pair.hidden = true
   selected = id
+  if (repeater) {
+    clearSetup()
+    byId('provision').hidden = false
+    byId('version').textContent = 'KeyMind Cascade ' + release.version.split('-')[1] + ' · Repeater'
+    byId('validation').textContent = 'Experimental · Hardware testing pending.'
+  }
   match.checked = false
   mode.value = ''
   byId('setup').hidden = !release
@@ -143,7 +178,7 @@ function chooseFirmware(id, name) {
   byId('uf2').open = manual()
   byId('confirm').hidden = byId('actions').hidden = manual()
   byId('nordic').hidden = esp() || manual()
-  byId('uf2').hidden = esp()
+  byId('uf2').hidden = repeater || esp()
   byId('ranger').hidden = id !== 'pocket_ranger'
   byId('tracker').hidden = id !== 'sensecap_t1000e'
   byId('reset').hidden = id === 'sensecap_t1000e'
@@ -151,19 +186,21 @@ function chooseFirmware(id, name) {
   byId('confirm').querySelector('span').textContent = 'I checked the model. My radio is a ' + name + '.'
   download.href = release ? '/firmware/' + (release.folder || release.version) + '/' + id + '.uf2' : '#'
   download.download = id + '-' + release?.version + '-rdumesh.uf2'
-  status.textContent = manual() ? 'Install using the UF2 file below.' : navigator.serial ? 'Use Chrome or Edge on a computer.' : esp() ? 'Use desktop Chrome or Edge to flash this ESP32 board.' : 'USB flashing needs desktop Chrome or Edge. You can also install by copying the UF2 file from a computer.'
+  status.textContent = manual() ? 'Install using the UF2 file below.' : navigator.serial ? 'Use Chrome or Edge on a computer.' : esp() ? 'Use desktop Chrome or Edge to flash this ESP32 board.' : 'USB flashing needs desktop Chrome or Edge. '
   progress.hidden = true
   controls()
 }
 
 async function init() {
-  boards = await (await fetchFile('/boards.json')).json()
+  if (repeater) provisioning = await import('./repeater.js?v=1')
+  else boards = await (await fetchFile('/boards.json')).json()
   await Promise.allSettled(families.map(async family => {
     const data = await (await fetchFile(family.path)).json()
     if (data.version.startsWith(family.prefix) && /^[a-zA-Z0-9.-]+$/.test(data.version)
         && (!data.folder || /^rdu[0-9]+-[a-zA-Z0-9.-]+$/.test(data.folder)))
       family.release = data
   }))
+  if (repeater) boards = families[0].release.boards
   const order = new Intl.Collator('en', {numeric:true, sensitivity:'base'})
   const devices = Object.entries(boards).filter(([id]) => families.some(family => supported(id, family))).map(([id, {name, maker}]) => ({
     id, name, maker: maker === 'RAK WisBlock' ? 'RAK' : maker
@@ -217,11 +254,38 @@ async function verifiedBlob(url, expected) {
   return blob
 }
 
+async function finish(port, reconnect = false) {
+  progress.hidden = true
+  resume.hidden = done.hidden = true
+  try {
+    const result = await provisioning.provision(port, {...settings(),reconnect}, text => {status.textContent = text})
+    byId('result').textContent = result.name + (keep.checked ? ' · Existing settings preserved. Radio preset and forwarding verified.' : ' · RDUMesh settings and admin password verified.')
+    byId('key').textContent = result.key
+    byId('password').value = byId('again').value = ''
+    status.textContent = 'Setup complete.'
+    done.hidden = false
+    done.scrollIntoView({block:'nearest'})
+  } catch (error) {
+    status.textContent = 'Firmware transferred. Setup incomplete. ' +
+      (error.name === 'Error' ? error.message : 'Wait for the restart and select the repeater’s USB port.')
+    resume.hidden = false
+  }
+}
+resume.onclick = async () => {
+  if (busy || !ready()) return
+  busy = true
+  controls()
+  try { await finish(await navigator.serial.requestPort(), true) }
+  catch { status.textContent = 'Select the restarted repeater to finish setup.' }
+  finally { busy = false; controls() }
+}
 install.onclick = () => transfer(false)
 byId('erase').onclick = () => transfer(true)
 async function transfer(eraseOnly) {
   if (busy || manual() || !match.checked || !release) return
   pair.hidden = true
+  if (repeater && !eraseOnly && !ready()) return
+  done.hidden = resume.hidden = true
   if (eraseOnly && esp()) return
   if (eraseOnly || mode.value === 'new') {
     const name = byId('change').querySelector('span').textContent
@@ -249,14 +313,20 @@ async function transfer(eraseOnly) {
     status.textContent = eraseOnly ? 'Sending erase utility. Keep your radio connected.' : 'Installing firmware. Keep your radio connected.'
     if (esp()) await flashEsp(port, blob, erase)
     else await new Dfu(port).dfuUpdate(blob, n => { progress.value = n })
-    if (!eraseOnly) showNextStep(selected, release)
+    if (repeater && !eraseOnly) {
+      status.textContent = 'Firmware transferred. Waiting for the repeater to restart…'
+      await new Promise(resolve => setTimeout(resolve,4000))
+      await finish(port)
+      return
+    }
+    if (!eraseOnly) pair.hidden = false
     status.textContent = eraseOnly ? 'Erase utility sent. Wait for the restart. If the drive is missing, enter DFU again. Then choose Flash.' : 'Transfer complete. Wait for your radio to restart.'
   } catch (error) {
     progress.hidden = true
     status.textContent = error.name === 'PartitionMismatch'
       ? 'Radio storage layout differs. Nothing was written. Back up before choosing a fresh install.'
       : writing
-      ? esp() ? 'ESP32 transfer failed. Check the board, close other serial apps and retry in BOOT mode.' : 'Transfer failed. Check the cable, close other serial apps and enter bootloader mode again. You can also use the UF2 file.'
+      ? esp() ? 'ESP32 transfer failed. Check the board, close other serial apps and retry in BOOT mode.' : 'Transfer failed. Check the cable, close other serial apps and enter bootloader mode again. '
       : error.name === 'NotFoundError' ? 'No port selected. Your radio is unchanged.'
       : error.name === 'SecurityError' ? 'USB access blocked. Allow serial access or use the UF2 file.'
       : 'Couldn’t verify the firmware. Nothing was written. Reload the page before trying again.'
@@ -266,7 +336,7 @@ async function transfer(eraseOnly) {
     controls()
   }
 }
-init().catch(() => { byId('count').textContent = 'Couldn’t load verified firmware. Please reload.' })
+init().catch(error => { console.error(error); byId('count').textContent = 'Couldn’t load verified firmware. Please reload.' })
 
 async function flashEsp(port, blob, eraseAll) {
   const {Transport, ESPLoader} = await import('./lib/esp32.js')
