@@ -237,6 +237,7 @@ async function configure(query,{name,password,version,gpsControl,preserve,reconn
    await verifyRadio(query,false)
    if(await query('get repeat',/^>\s*(.+)$/)!=='on') await query('set repeat on',/^OK/i)
    await query('get repeat',/^>\s*on$/)
+   after.timeStatus=await syncClock(query)
    if(gpsControl){
      await query('gps advert none',/^ok$/i)
      await query('gps advert',/^>\s*none$/i)
@@ -273,5 +274,29 @@ export async function configureClock(query) {
    return note('No GPS clock detected.')
  } catch {
    return note('Could not read GPS clock mode over USB.')
+ }
+}
+
+// Local USB uses epoch seconds. "clock sync" uses a remote sender timestamp.
+// The clock command reports UTC to the minute and Cascade refuses backwards steps.
+export async function syncClock(query, now=Date.now) {
+ const start=now()
+ const epoch=Math.floor(start/1000)
+ const failed='Clock sync could not be verified. Check the repeater clock.'
+ try {
+   const reply=await query('time '+epoch,/^(.+)$/)
+   const ahead=/clock cannot go backwards/i.test(reply)
+   if(!ahead && !/^OK - clock(?: set)?:/i.test(reply)) return failed
+   const utc=await query('clock',/^(.+)$/)
+   const parts=/^(\d{2}):(\d{2}) - (\d{1,2})\/(\d{1,2})\/(\d{4}) UTC$/.exec(utc)
+   if(!parts) return failed
+   const [,hour,minute,day,month,year]=parts.map(Number)
+   const reported=Date.UTC(year,month-1,day,hour,minute)
+   if(reported>Math.floor(now()/60000)*60000)
+     return 'Repeater clock is ahead of this computer. Cascade will not move it backward.'
+   if(reported<Math.floor(start/60000)*60000) return failed
+   return 'Clock verified · '+utc
+ } catch {
+   return failed
  }
 }

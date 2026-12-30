@@ -28,6 +28,12 @@ Object.defineProperty(navigator,'serial',{value:{requestPort:async()=>{
   regions['us-east']='us-east (us) F'
   replies[query]='OK - (flood allowed)'
  }
+ if(query.startsWith('time ')){
+   const date=new Date(Number(query.slice(5))*1000)
+   window.utc=date.toISOString().slice(11,16)+' - '+date.getUTCDate()+'/'+(date.getUTCMonth()+1)+'/'+date.getUTCFullYear()+' UTC'
+   replies[query]='OK - clock set: '+window.utc
+ }
+ if(query==='clock')replies[query]=window.utc
  if(query.startsWith('set radio '))replies[query]='OK'
  if(query.startsWith('password ')){window.secret=query.slice(9);replies[query]='password now: '+secret}
  if(query.startsWith('set name ')){window.radioName=query.slice(9);replies[query]='OK'}
@@ -196,6 +202,9 @@ with sync_playwright() as p:
         assert page.evaluate('radioName')==name
         assert page.inner_text('#result').startswith(name+' ·')
         assert page.evaluate('commands').index('set name '+name)<page.evaluate('commands').index('advert.zerohop')
+        assert page.inner_text('#time-result').startswith('Clock verified')
+        assert page.is_visible('#policy-result')
+        assert sum(c.startswith('time ') for c in page.evaluate('commands'))==1
         print(board,name,page.inner_text('#status'),flush=True)
         assert page.is_visible('#done') and not page.is_visible('#pair')
         assert page.evaluate('commands').count('advert.zerohop')==1
@@ -221,6 +230,6 @@ with sync_playwright() as p:
     page.evaluate("window.radioValue='910.525,62.5,7,5'")
     page.click('#resume')
     page.wait_for_selector('#done')
-    assert not any(c.startswith(('set ','password ','del ','advert')) for c in page.evaluate('commands'))
+    assert not any(c.startswith(('set ','password ','del ','advert','time ')) for c in page.evaluate('commands'))
     assert page.evaluate('radioName')=='Oak Hill'
     print('Wrong role, retry and preservation passed')

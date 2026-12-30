@@ -251,7 +251,7 @@ function chooseFirmware(id, name) {
 }
 
 async function init() {
-  if (repeater) provisioning = await import('./repeater.js?v=6')
+  if (repeater) provisioning = await import('./repeater.js?v=7')
   else boards = await (await fetchFile('/boards.json')).json()
   await Promise.allSettled(families.map(async family => {
     const data = await (await fetchFile(family.path)).json()
@@ -324,6 +324,9 @@ async function finish(port, reconnect = false) {
   try {
     const result = await provisioning.provision(port, {...settings(),reconnect}, text => {status.textContent = text})
     byId('result').textContent = result.name + (keep.checked ? ' · Existing settings preserved. Radio preset and forwarding verified.' : ' · RDUMesh settings and admin password verified.')
+    byId('time-result').hidden = !result.timeStatus
+    byId('time-result').textContent = result.timeStatus || ''
+    byId('policy-result').hidden = !provisioning.matchesPolicy(result)
     byId('gps-result').hidden = !result.gps
     byId('gps-result').textContent = result.gps || ''
     byId('announcement').hidden = !result.announcement

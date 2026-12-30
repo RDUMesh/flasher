@@ -106,7 +106,11 @@ Regional setup runs after USB flashing, before the verified result.
 Recheck site/repeater.js against rdumesh.org/src/cascade.ts on policy changes.
 The update checkbox checks the radio and forwarding without changing settings.
 After successful new setup the flasher requests one zero-hop advert.
-It never requests a flood or sets the clock directly. Missing GPS is informational.
+New setup sends the computer's epoch seconds over USB and checks UTC to the
+minute. Cascade refuses to move a clock backward. GPS remains optional.
+The flasher never requests a flood. Forwarding incoming unscoped flood
+adverts is independent of that choice. The wildcard except-advert flag and
+priority-200 stop rule both have to pass the policy readback.
 An update preserving existing settings sends no advert.
 
 Run python3 test_repeater.py https://flasher.brandyapple.com for simulated
