@@ -9,9 +9,11 @@ def get(url):
     return subprocess.check_output(["curl", "-fsSL", "--max-time", "60", "--retry", "2", url])
 
 
-def expected_files(boards):
+def expected_files(boards, family=None):
     files = set()
     for key, board in boards.items():
+        if family and not board.get(family):
+            continue
         chip = board["chip"]
         if chip.startswith("ESP32"):
             suffixes = (".bin", "-merged.bin")
@@ -32,7 +34,8 @@ def install(tag, expected, filename):
     if version != expected:
         raise ValueError("Unexpected release version")
     boards = json.loads((site / "boards.json").read_text())
-    if set(manifest["files"]) != expected_files(boards):
+    family = "meshcore" if filename == "manifest.json" else Path(filename).stem
+    if not manifest["files"] or set(manifest["files"]) != expected_files(boards, family):
         raise ValueError("Missing or unknown hardware target")
     manifest["folder"] = tag
     raw = json.dumps(manifest, indent=2).encode()

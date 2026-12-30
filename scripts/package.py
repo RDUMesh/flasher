@@ -79,7 +79,12 @@ def check_board(folder, key, board):
 
 def package(folder, version, commit):
     manifest = dict(version=version, upstream=commit, files={})
-    for key, board in BOARDS.items():
+    family = version.split('-', 1)[0]
+    if family == 'companion':
+        family = 'meshcore'
+    targets = {k:b for k,b in BOARDS.items() if b.get(family)}
+    require(bool(targets), 'No qualified targets')
+    for key, board in targets.items():
         try:
             for suffix in check_board(folder, key, board):
                 name = key + suffix

@@ -96,19 +96,20 @@ with sync_playwright() as pw:
         esp = chip.startswith('ESP32')
         manual = chip == 'uf2'
         assert not page.is_visible('#pair')
-        assert page.input_value('#firmware') == 'MeshCore'
+        assert page.input_value('#firmware input:checked') == 'meshcore'
+        assert page.locator('#options small').count() == 1
         assert page.locator('#alternate').count() == 0
         if cascade:
             if esp:
                 page.select_option('#mode','update')
             if not manual: page.check('#match')
-            assert page.locator('#firmware option').count() == 2
-            page.select_option('#firmware','KeyMind Cascade')
-            assert page.input_value('#firmware') == 'KeyMind Cascade'
+            assert page.locator('#firmware input').count() == 2
+            page.check('#firmware input[value=cascade]')
+            assert page.input_value('#firmware input:checked') == 'cascade'
             assert not page.is_checked('#match') and not page.input_value('#mode')
-            page.select_option('#firmware','MeshCore')
-            assert page.input_value('#firmware') == 'MeshCore'
-            page.select_option('#firmware','KeyMind Cascade')
+            page.check('#firmware input[value=meshcore]')
+            assert page.input_value('#firmware input:checked') == 'meshcore'
+            page.check('#firmware input[value=cascade]')
             assert not page.is_checked('#match') and not page.input_value('#mode')
             assert manifest['version'].split('-')[1] in page.inner_text('#firmware')
             if not esp:
