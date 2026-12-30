@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict'
-import {configureLocation} from './site/repeater.js'
+import {existsSync, readFileSync, writeFileSync, unlinkSync} from 'node:fs'
+const generated = !existsSync('site/network.js')
+if (generated) {
+  writeFileSync('site/network.js','export default '+readFileSync('catalog/network.json','utf8'),{flag:'wx'})
+  process.on('exit',()=>unlinkSync('site/network.js'))
+}
+const {configureLocation} = await import('./site/repeater.js')
 
 async function run(policy, lat='> 0', lon='> 0', state="Can't find GPS") {
   const responses = {'get gps':state, 'get lat':lat, 'get lon':lon, 'gps advert none':'Err - rejected'}

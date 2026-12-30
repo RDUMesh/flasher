@@ -9,3 +9,7 @@ site/*_QSPIFlash_Format-*.zip
 
 /site/sitemap.xml
 /site/robots.txt
+
+/site/data/
+/site/network.js
+/evidence.json

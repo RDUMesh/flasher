@@ -43,6 +43,16 @@ def devices(boards, catalogs):
 def render(page, models):
     if not models:
         raise ValueError('No installable devices')
+    network = json.loads((CATALOG/'network.json').read_text())
+    profile = network['profiles']['companion']
+    radio = network['radio']
+    starter = json.loads((CATALOG/'starters.json').read_text())
+    intro = ', '.join(starter[:-1])+' and '+starter[-1]
+    preset = (f"{radio['frequencyHz']/1e6:g} MHz, {radio['bandwidthHz']/1000:g} kHz, "
+              f"SF{radio['spreadingFactor']}, CR 4/{radio['codingRateDenominator']}")
+    for field, value in [('starter',intro),('preset',preset),('scope',profile['scope']),('bytes',profile['pathBytes'])]:
+        page = page.replace('{{'+field+'}}',escape(str(value)))
+    page = page.replace('https://rdumesh.brandyapple.com/',escape(RESOURCES['portal']))
     areas = []
     for county, seat in SEATS.items():
         area = {'@type': 'AdministrativeArea', 'name': county + ' County, North Carolina'}
@@ -79,5 +89,6 @@ if __name__ == '__main__':
     catalogs = {key: json.loads((site / (key + '.json')).read_text())
                 for key in ('manifest', 'cascade', 'standalone', 'repeater')}
     index = site / 'index.html'
+    (site/'network.js').write_text('export default '+(CATALOG/'network.json').read_text())
     models = devices(json.loads((site / 'boards.json').read_text()), catalogs)
     index.write_text(render(index.read_text(), models))

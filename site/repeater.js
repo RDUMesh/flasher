@@ -1,5 +1,10 @@
 // Only fixed queries and validated, reviewed settings reach the serial console.
-export const regionNames=['us','us-east','us-southeast','us-nc','rdu']
+import network from './network.js'
+const {radio,profiles} = network
+const defaults = profiles.repeater
+const fields = [radio.frequencyHz/1e6, radio.bandwidthHz/1000, radio.spreadingFactor, radio.codingRateDenominator]
+export const description = `${fields[0]} MHz · ${fields[1]} kHz · SF${fields[2]} · CR 4/${fields[3]}. Wildcard default with RDU regions and five flood rules. ${defaults.pathBytes}-byte paths. Local interval ${defaults.localMinutes} minutes, flood interval ${defaults.floodHours} hours. GPS for clock only where supported.`
+export const regionNames=network.regions.map(region=>region.id).reverse()
 // Adapted from rdumesh.org/src/cascade.ts. Never report credential commands.
 export async function provision(port, settings, report) {
  await port.open({baudRate:115200})
@@ -161,14 +166,14 @@ export function settingsError({name,password}) {
  return null
 }
 
-const preset = '910.525,62.5,7,5'
+const preset = fields.join(',')
 
 // Cascade stores frequency as a float. Its CLI can print 910.5250244 MHz.
 export function matchesPreset(value) {
  const fields = value.split(',')
  if (fields.length !== 4 || !fields.every(field => /^\d+(?:\.\d+)?$/.test(field.trim()))) return false
  const [frequency, bandwidth, sf, cr] = fields.map(Number)
- return Math.fround(frequency) === Math.fround(910.525) && bandwidth === 62.5 && sf === 7 && cr === 5
+ return Math.fround(frequency) === Math.fround(fields[0]) && bandwidth === fields[1] && sf === fields[2] && cr === fields[3]
 }
 
 async function verifyRadio(query, preserve) {
@@ -195,7 +200,7 @@ async function configure(query,{name,password,version,gpsControl,preserve,reconn
  // Read the post-boot identity: an erase can generate a new key.
  if(!name) name='RDU-'+before.key.slice(0,8).toUpperCase()
  if(settingsError({name,password})) throw Error('Check name and password.')
- const target={name,region:'*',hash:'2',local:'240',flood:'47',replace:!matchesPolicy(before)}
+ const target={name,region:defaults.scope,hash:String(defaults.pathBytes-1),local:String(defaults.localMinutes),flood:String(defaults.floodHours),replace:!matchesPolicy(before)}
  const commands=plan(before,target)
   if(target.replace){
    if(!/^>\s*(off$|\d+=)/i.test(before.filters)||!before.complete)
