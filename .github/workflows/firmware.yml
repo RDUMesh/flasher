@@ -23,7 +23,7 @@ jobs:
         run: |
           set -euo pipefail
           gh api 'repos/meshcore-dev/MeshCore/releases?per_page=100' --jq '[.[]|{tag_name,draft,prerelease}]' > releases.json
-          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[]|{tag_name,draft,prerelease}]' > ours.json
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq -s '[.[][]|{tag_name,draft,prerelease}]' > ours.json
           tag=$(python3 scripts/next.py meshcore)
           if [ -z "$tag" ]; then echo "Already up to date"; exit 0; fi
           sha=$(gh api "repos/meshcore-dev/MeshCore/commits/$tag" --jq .sha)

@@ -1,12 +1,36 @@
-# One-board standalone promotion
+# Standalone delivery and recovery
 
-Scheduled builds are compile checks. Never use their success as evidence that a physical radio worked. No public specialty mapping is supplied here.
+The daily release workflows and manual dispatch use the same path on main. Discovery selects the next stable version per hardware target and pins its commit. M9 follows its upstream stable pointer. PR builds cannot publish. The compiler job has read access only. The independent publishing job checks the expected target, commit, package structure, source files and digests before creating each GitHub release. The release tag contains the recipe, target, upstream tag and SHA-256 of report.json. Expiring Actions artifacts do not affect distribution.
 
-1. Only proceed with independently qualified bytes and a matching build report. Review hardware revision, controls, radio band, install methods, clean boot, update, preserved identity and preferences, sleep and wake, regional values and two-way messaging. Record optional phone capability separately. Keep personal radio data out of public evidence.
-2. Prepare an external bundle with the application and merged binaries for ESP or ZIP and UF2 for Nordic named by catalog ID, report.json from the exact build, buildable patched source.tar.gz including dependency pins and instructions, NOTICES.txt and qualification.json. Review upstream license and redistribution terms and verify the source archive rebuilds. The script checks digests and package structure. Only a reviewer can validate the evidence and source contents.
-3. The evidence JSON must identify board, family, report_sha256, physical_pass (boolean), record (public test notes or URL) and corresponding_source (a map from source.tar.gz and NOTICES.txt to SHA-256). Add the exact family target, finish profile, radioHelp, preference, reason and any parent and accessory fields to site/boards.json. Only add an accessory variant under its matching parent. Keep family choices independent of other hardware.
-4. Run `python3 scripts/promote.py rdu1-solo-v2.5.2-techo_lite_keyshield /path/to/bundle` with the actual tag and directory. This illustrative tag encodes rebuild, family, normalized version and board ID. Use a fresh rebuild number if anything changes. Store the resulting tag and sha256 object under the board's approved entry for that family. Review the exact manifest digest and evidence in a PR.
-5. After merge, from clean main, rerun the command with --publish. Only named inputs are released. Deploy the approved catalog and sync.py together. Under the existing saru sync lock, stage the new catalog and manifest outside the served directory first, verify files and promote the catalog last. Confirm the served package hashes and simulated browser flow. Do not run tests against connected hardware.
-6. For rollback, pause sync and restore the matching previous catalog and saved family-board.json sidecar. Retain immutable version folders, verify prior files and resume sync with prior approvals. A missing or invalid new release leaves the existing sidecar intact. Removing an approval hides that pairing even if a sidecar remains. Avoid overwriting a previously published tag.
+Saru runs python3 sync.py under .sync.lock at minutes 07, 22, 37 and 52 UTC. Use the existing directory ~/docker-compose/rdumesh-flasher. Install sync.py and scripts/{candidates,package,stage_standalone,standalone_sync,watch_candidates}.py together. Keep the site directory writable by the sync user. No GitHub credentials, SSH keys in Actions, physical tests or manual staging are required. The browser reads the catalog relative to its current origin.
 
-Run `python3 test_sync_pairing.py` for simulated activation, failed transfer, rollback and approval checks.
+Each sync verifies the report digest and board mapping, downloads only the expected files and repeats package validation. The manifest switches only after complete files exist in a versioned directory. Failed targets retain the previously served image. The next scheduled run retries them. Build failures retry because discovery advances on published releases. An unchanged release requires no firmware downloads.
+
+## Verification
+
+Run these from the checkout, using the current origin for SITE.
+
+```sh
+python3 -m unittest test_candidates test_releases test_sync_pairing
+python3 test_picker.py
+python3 test_site.py "$SITE" --standalone
+python3 test_site.py "$SITE"
+python3 test_site.py "$SITE" --cascade
+python3 test_repeater.py "$SITE"
+```
+
+The browser tests simulate USB. For a delivery audit, compare each standalone.json release's publishedTag with the matching GitHub release, check report.json and compare every served file digest. The 15-minute sync interval starts after publication. Firmware CI does not deploy unrelated frontend changes.
+
+## Recovery
+
+On saru from the deployment directory, hold the same lock in an operator shell during recovery. Save standalone.json before replacing it. Retain the prior immutable folders. Choose a known good backup and verify its file hashes before restoring it.
+
+```sh
+exec 9>.sync.lock
+flock 9
+cp site/standalone.json "standalone-$(date -u +%Y%m%dT%H%M%SZ).json"
+cp "$KNOWN_GOOD" site/standalone.next
+mv site/standalone.next site/standalone.json
+```
+
+Keep the lock until the failed release is withdrawn or superseded and discovery can no longer select it. For a longer incident pause the sync cron entry and restore it after recovery. Release the lock with `flock -u 9`. Verify the restored picker and downloads. This does not change firmware already on radios.

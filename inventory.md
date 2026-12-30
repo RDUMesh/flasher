@@ -127,16 +127,16 @@ eight uppercase hex characters of the key read after flashing. This is a
 display label. Use the full public key to identify a repeater. An explicit
 name overrides the suggestion. Preserve mode never renames a radio.
 
-## Standalone compile candidates
+## Standalone firmware
 
-These ten entries are available on the test site independently of production approval. A passing build checks packages only. No test runs against connected radios. All ten lack physical evidence for startup, saved identity and settings, power behavior, controls and two-way messaging. Keep production promotion gated until that evidence exists, including any optional phone support.
+These ten entries ship automatically after build and package checks. Tests use simulated radios. They do not establish physical behavior, power consumption, saved settings or two-way messaging.
 
-- MishMesh on Wio Tracker L1 Pro and L1 E-Ink uses separate S140 v7 targets. Confirm readable navigation and quick replies separately.
+- MishMesh on Wio Tracker L1 Pro and L1 E-Ink uses separate S140 v7 targets. Keep the two display variants separate.
 - MishMesh on Wio Tracker L2 uses the upstream L2 Pro ESP32-S3 target only. Do not assume other revisions match.
 - MishMesh on GAT562 30S requires the joystick and buzzer. Keep the bare kit separate.
 - Wadamesh on T-Deck and T-Deck Plus shares an upstream build environment. Keep each device's keyboard and display acceptance independent.
 - Wadamesh on standard Heltec V4 requires the TFT with CHSC6x touch. Exclude the R8 expansion kit and stock OLED.
-- Squatch Mesh on the Pager uses one public build without NFC for 915 MHz SX1262 and LR1121 modules. The M9 uses the separate LR1110 target and upstream M9 stable pointer. Check each partition layout and upstream OTA behavior before promotion.
-- MeshCore Solo on T-Echo Lite requires KeyShield. Confirm the keypad and saved scope list, including a full list, before promotion.
+- Squatch Mesh on the Pager uses one public build without NFC for 915 MHz SX1262 and LR1121 modules. The M9 uses the separate LR1110 target and upstream M9 stable pointer. Do not interchange their partition layouts.
+- MeshCore Solo on T-Echo Lite requires KeyShield. Do not offer it for the bare Lite.
 
 The exact target map and pinned source revisions live in scripts/candidates.py. Do not infer pairing, mapping or input support from a successful compile. No additional evaluation devices are in scope.
