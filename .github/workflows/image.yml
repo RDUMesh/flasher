@@ -33,6 +33,8 @@ jobs:
             grep -Eiq 'manifest unknown|not found|name unknown' pull.log
           fi
       - name: Verify and assemble releases
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           python3 -m unittest test_image_site test_releases test_sync_pairing
           python3 fetch_erasers.py

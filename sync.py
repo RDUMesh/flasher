@@ -1,5 +1,5 @@
 """Fetch only complete RDUMesh releases. The manifest is the atomic switch."""
-import hashlib, json, re, subprocess, tempfile
+import hashlib, json, os, re, subprocess, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import sys
@@ -9,6 +9,8 @@ from standalone_sync import collect
 site = Path(__file__).resolve().parent / "site"
 base = "https://github.com/RDUMesh/flasher/releases/"
 def get(url):
+    if os.environ.get("GH_TOKEN") and url.startswith("https://api.github.com/repos/"):
+        return subprocess.check_output(["gh", "api", url])
     return subprocess.check_output(["curl", "-fsSL", "--max-time", "60", "--retry", "2", url])
 
 
