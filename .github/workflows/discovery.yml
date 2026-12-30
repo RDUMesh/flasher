@@ -16,13 +16,23 @@ jobs:
           node-version: 24
       - run: |
           node test-discovery.mjs
+          node test-adapter.mjs
           node generate-discovery.mjs
           python3 -m unittest test_sitemap
           python3 sitemap.py
           mkdir -p site/data/v1
+          for key in manifest standalone repeater cascade; do
+            curl --retry 3 -fsS "https://flasher.rdumesh.org/$key.json" -o "site/$key.json"
+          done
+          for key in hardware releases; do
+            curl --retry 3 -fsS "https://flasher.rdumesh.org/data/v1/$key.json" -o "site/data/v1/$key.json"
+          done
+          python3 site_metadata.py
           python3 -c "import os,json; print(json.dumps(dict(siteRevision=os.environ['GITHUB_SHA'],revision=json.load(open('catalog/lock.json'))['revision'])))" > site/data/v1/manifest.json
           python3 -m pip install jsonschema
           docker build -t discovery .
           docker run -d -p 127.0.0.1:8080:80 discovery
           curl --retry 5 --retry-all-errors -fsS http://127.0.0.1:8080/llms.txt
           python3 check_discovery.py http://127.0.0.1:8080
+          python3 -m pip install playwright==1.61.0
+          bash chrome159.sh http://127.0.0.1:8080

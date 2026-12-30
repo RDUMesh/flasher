@@ -11,6 +11,9 @@ on:
       - evidence.py
       - test_evidence.py
       - test_tools.py
+      - test_chrome159.py
+      - test-adapter.mjs
+      - chrome159.sh
       - test_pin.py
       - verify_live.py
       - check_discovery.py
@@ -64,6 +67,7 @@ jobs:
           node export_catalog.mjs
           python3 site_metadata.py
           node test-discovery.mjs
+          node test-adapter.mjs
           node generate-discovery.mjs
           node test_location.mjs
       - name: Generate sitemap and robots.txt
@@ -86,6 +90,7 @@ jobs:
           python3 test_picker.py
           if [[ "$PUBLIC_WEBMCP" == true ]]; then
             python3 test_tools.py http://127.0.0.1:8080
+            bash chrome159.sh http://127.0.0.1:8080
           fi
           python3 test_downgrade.py http://127.0.0.1:8080
           python3 test_site.py http://127.0.0.1:8080 --standalone --previous
