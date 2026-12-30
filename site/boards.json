@@ -9,7 +9,7 @@
     "upstream": "Seeed Studio Wio Tracker L1 Pro",
     "image": "upstream/wio_tracker_l1.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with Wio Tracker L1 Pro.",
+    "reason": "Type longer replies without navigating the joystick.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -24,7 +24,7 @@
     "upstream": "LilyGo T3 S3 (SX126x)",
     "image": "upstream/lilygo_t3s3.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with T3 S3 (SX126x).",
+    "reason": "Matched to the SX1262 radio variant.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -39,7 +39,7 @@
     "upstream": "LilyGo T3 S3 (SX127x)",
     "image": "upstream/lilygo_t3s3.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with T3 S3 (SX127x).",
+    "reason": "Matched to the SX1276 radio variant.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -54,7 +54,7 @@
     "upstream": "LilyGo T-Beam (SX1262)",
     "image": "upstream/lilygo_tbeam.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with T-Beam (SX1262).",
+    "reason": "Matched to the SX1262 radio variant.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -69,7 +69,7 @@
     "upstream": "LilyGo T-Beam 1.2 (SX1276)",
     "image": "upstream/lilygo_tbeam.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with T-Beam 1.2 (SX1276).",
+    "reason": "Matched to the SX1276 radio variant.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -84,7 +84,7 @@
     "upstream": "LilyGo T-Beam 1W",
     "image": "upstream/lilygo_tbeam_1w.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with T-Beam 1W.",
+    "reason": "Simple setup for T-Beam 1W.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -99,7 +99,7 @@
     "upstream": "LilyGo T-Beam Supreme (SX1262)",
     "image": "upstream/lilygo_tbeam_supreme.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with T-Beam Supreme (SX1262).",
+    "reason": "Matched to the SX1262 radio variant.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -115,7 +115,7 @@
     "upstream": "LilyGo T-Echo",
     "image": "upstream/lilygo_techo.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with T-Echo.",
+    "reason": "Simple setup for T-Echo.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -131,7 +131,7 @@
     "upstream": "LilyGo T-Echo Lite",
     "image": "upstream/lilygo_techo_lite.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with T-Echo Lite.",
+    "reason": "Works without a KeyShield keypad.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -147,7 +147,7 @@
     "upstream": "LilyGo T-Echo Card",
     "image": "upstream/lilygo_techo_card.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with T-Echo Card.",
+    "reason": "Simple setup for T-Echo Card.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -162,7 +162,7 @@
     "upstream": "LilyGo LoRa32 V2.1_1.6",
     "image": "upstream/lilygo_tlora_1.6.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with LoRa32 V2.1_1.6.",
+    "reason": "Simple setup for LoRa32 V2.1_1.6.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -178,7 +178,7 @@
     "upstream": "GAT-IoT GAT562 Tracker",
     "image": "upstream/gatiot_gat562.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with GAT562 Tracker.",
+    "reason": "Simple setup for GAT562 Tracker.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -194,7 +194,7 @@
     "upstream": "GAT-IoT GAT562 30s",
     "image": "upstream/gatiot_gat562_30s.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with GAT562 30s.",
+    "reason": "No joystick or buzzer required for messaging.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -209,7 +209,7 @@
     "upstream": "Heltec Vision Master E213",
     "image": "upstream/heltec_e213.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with Vision Master E213.",
+    "reason": "Simple setup for Vision Master E213.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -224,7 +224,7 @@
     "upstream": "Heltec Vision Master E290",
     "image": "upstream/heltec_e290.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with Vision Master E290.",
+    "reason": "Simple setup for Vision Master E290.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -239,7 +239,7 @@
     "upstream": "Heltec v2",
     "image": "upstream/heltec_v2.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with LoRa 32 V2.",
+    "reason": "Simple setup for LoRa 32 V2.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -254,7 +254,7 @@
     "upstream": "Heltec v3",
     "image": "upstream/heltec_v3.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with LoRa 32 V3.",
+    "reason": "Use a full keyboard and a larger screen for conversations.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -269,7 +269,7 @@
     "image": "heltec_v4.svg",
     "upstream": "Heltec v4",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with LoRa 32 V4.",
+    "reason": "Use a full keyboard and a larger screen for conversations.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -284,7 +284,7 @@
     "upstream": "Heltec v4 R8",
     "image": "upstream/heltec_v4.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with LoRa 32 V4 R8.",
+    "reason": "Use a full keyboard and a larger screen for conversations.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -300,7 +300,7 @@
     "image": "heltec_t096.svg",
     "upstream": "Heltec Mesh Node T096",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with Mesh Node T096.",
+    "reason": "Simple setup for Mesh Node T096.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -316,7 +316,7 @@
     "upstream": "Heltec Mesh Node T1",
     "image": "upstream/heltec_t1.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with Mesh Node T1.",
+    "reason": "Simple setup for Mesh Node T1.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -332,7 +332,7 @@
     "upstream": "Heltec T114",
     "image": "upstream/heltec_t114.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with T114 · display.",
+    "reason": "Simple setup for T114 · display.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -348,7 +348,7 @@
     "upstream": "Heltec T114",
     "image": "upstream/heltec_t114.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with T114 · no display.",
+    "reason": "Your phone provides the missing display.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -363,7 +363,7 @@
     "upstream": "Heltec Wireless Tracker v2",
     "image": "upstream/heltec_wt2.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with Wireless Tracker v2.",
+    "reason": "Simple setup for Wireless Tracker v2.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -379,7 +379,7 @@
     "upstream": "Heltec MeshPocket",
     "image": "upstream/heltec_meshpocket.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with MeshPocket (original).",
+    "reason": "Simple setup for MeshPocket (original).",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -394,7 +394,7 @@
     "upstream": "Heltec Wireless Tracker",
     "image": "upstream/heltec_wt3.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with Wireless Tracker.",
+    "reason": "Simple setup for Wireless Tracker.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -409,7 +409,7 @@
     "upstream": "Heltec Heltec Wireless Paper",
     "image": "upstream/heltec_paper.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with Wireless Paper.",
+    "reason": "Simple setup for Wireless Paper.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -424,7 +424,7 @@
     "upstream": "Heltec WSL3",
     "image": "upstream/heltec_wsl3.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with WSL3.",
+    "reason": "Simple setup for WSL3.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -440,7 +440,7 @@
     "upstream": "Ikoka Stick",
     "image": "upstream/ikoka_stick.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with Stick · 22 dBm.",
+    "reason": "Simple setup for Stick · 22 dBm.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -456,7 +456,7 @@
     "upstream": "Ikoka Stick",
     "image": "upstream/ikoka_stick.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with Stick · 30 dBm.",
+    "reason": "Simple setup for Stick · 30 dBm.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -472,7 +472,7 @@
     "upstream": "Ikoka Stick",
     "image": "upstream/ikoka_stick.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with Stick · 33 dBm.",
+    "reason": "Simple setup for Stick · 33 dBm.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -488,7 +488,7 @@
     "upstream": "Ikoka Nano",
     "image": "upstream/ikoka_nano.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with Nano · 22 dBm.",
+    "reason": "Simple setup for Nano · 22 dBm.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -504,7 +504,7 @@
     "upstream": "Ikoka Nano",
     "image": "upstream/ikoka_nano.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with Nano · 30 dBm.",
+    "reason": "Simple setup for Nano · 30 dBm.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -520,7 +520,7 @@
     "upstream": "Ikoka Nano",
     "image": "upstream/ikoka_nano.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with Nano · 33 dBm.",
+    "reason": "Simple setup for Nano · 33 dBm.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -536,7 +536,7 @@
     "upstream": "Keepteen LT1",
     "image": "upstream/keepteen_lt1.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with LT1.",
+    "reason": "Simple setup for LT1.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -551,7 +551,7 @@
     "upstream": "RAK WisBlock 3112",
     "image": "upstream/rak_3112.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with WisBlock 3112.",
+    "reason": "Simple setup for WisBlock 3112.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -567,7 +567,7 @@
     "image": "rak_4631.svg",
     "upstream": "RAK WisBlock / WisMesh (RAK 4631)",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with RAK4631.",
+    "reason": "Regional defaults confirmed on this model.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -583,7 +583,7 @@
     "image": "rak_wismesh_tag.svg",
     "upstream": "RAK WisMesh Tag",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with WisMesh Tag.",
+    "reason": "Simple setup for WisMesh Tag.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -599,7 +599,7 @@
     "image": "sensecap_t1000e.svg",
     "upstream": "Seeed Studio SenseCAP T1000-E",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with SenseCAP T1000-E.",
+    "reason": "Simple setup for SenseCAP T1000-E.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -615,7 +615,7 @@
     "image": "meshtracker_x1.svg",
     "upstream": "Seeed Studio SenseCAP MeshTracker X1",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with SenseCAP MeshTracker X1.",
+    "reason": "Simple setup for SenseCAP MeshTracker X1.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -631,7 +631,7 @@
     "upstream": "Seeed Studio Wio Tracker L1 EINK",
     "image": "upstream/wio_tracker_l1_eink.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with Wio Tracker L1 EINK.",
+    "reason": "Type longer replies without navigating the joystick.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -646,7 +646,7 @@
     "upstream": "Seeed Studio Xiao C3",
     "image": "upstream/xiao_esp32c3.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with Xiao C3.",
+    "reason": "Simple setup for Xiao C3.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -661,7 +661,7 @@
     "upstream": "Seeed Studio Xiao S3 WIO",
     "image": "upstream/xiao_esp32s3.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with Xiao S3 WIO.",
+    "reason": "Simple setup for Xiao S3 WIO.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -677,7 +677,7 @@
     "upstream": "Seeed Studio Xiao nRF52 WIO",
     "image": "upstream/xiao_nrf52.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with Xiao nRF52 WIO.",
+    "reason": "Simple setup for Xiao nRF52 WIO.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -693,7 +693,7 @@
     "upstream": "Elecrow ThinkNode M1",
     "image": "upstream/thinknode_m1.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with ThinkNode M1.",
+    "reason": "Simple setup for ThinkNode M1.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -708,7 +708,7 @@
     "upstream": "Elecrow ThinkNode M2",
     "image": "upstream/thinknode_m2.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with ThinkNode M2.",
+    "reason": "Simple setup for ThinkNode M2.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -724,7 +724,7 @@
     "upstream": "Elecrow ThinkNode M3",
     "image": "upstream/thinknode_m3.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with ThinkNode M3.",
+    "reason": "Simple setup for ThinkNode M3.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -740,7 +740,7 @@
     "upstream": "Elecrow ThinkNode M4",
     "image": "upstream/thinknode_m4.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with ThinkNode M4.",
+    "reason": "Simple setup for ThinkNode M4.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -755,7 +755,7 @@
     "upstream": "Elecrow ThinkNode M5",
     "image": "upstream/thinknode_m5.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with ThinkNode M5.",
+    "reason": "Simple setup for ThinkNode M5.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -771,7 +771,7 @@
     "upstream": "UnitEng Nano G2 Ultra",
     "image": "upstream/nano_g2.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with Nano G2 Ultra.",
+    "reason": "Simple setup for Nano G2 Ultra.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -787,7 +787,7 @@
     "upstream": "Muzi Works R1 Neo",
     "image": "upstream/muziworks_r1neo.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with R1 Neo.",
+    "reason": "Simple setup for R1 Neo.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -803,7 +803,7 @@
     "upstream": "ProMicro nrf52 (faketec)",
     "image": "upstream/faketec.svg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with nRF52 (Faketec).",
+    "reason": "Simple setup for nRF52 (Faketec).",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
@@ -819,7 +819,7 @@
     "image": "upstream/rpi_picow.svg",
     "uf2Family": "e48bff56",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with RPI Pico W (rp2040) + WaveShare SX1262.",
+    "reason": "Copy one UF2 file to your Pico to get started.",
     "finish": {
       "meshcore": "manual",
       "cascade": "manual"
@@ -835,7 +835,7 @@
     "image": "upstream/rpi_picow2.svg",
     "uf2Family": "e48bff59",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with RPI Pico W (rp2350) + WaveShare SX1262.",
+    "reason": "Copy one UF2 file to your Pico to get started.",
     "finish": {
       "meshcore": "manual",
       "cascade": "manual"
@@ -850,7 +850,7 @@
     "erase": "v6",
     "image": "pocket_ranger.jpg",
     "preferred": "meshcore",
-    "reason": "Use your phone to read and send messages with Pocket-Ranger / PRO.",
+    "reason": "Button gestures confirmed on the standard Ranger.",
     "finish": {
       "meshcore": "phone",
       "cascade": "phone"
