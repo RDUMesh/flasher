@@ -1,7 +1,7 @@
 name: Flasher image
 on:
   push:
-    branches: [main, deploy/image]
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: '45 13 * * *'
@@ -11,6 +11,7 @@ permissions:
 concurrency: flasher-image
 jobs:
   publish:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
       IMAGE: ghcr.io/rdumesh/flasher
@@ -33,22 +34,26 @@ jobs:
           fi
       - name: Verify and assemble releases
         run: |
+          python3 -m unittest test_image_site test_releases test_sync_pairing
           python3 fetch_erasers.py
           python3 -u image_site.py
       - name: Build and test
         run: |
           docker build -t "$IMAGE:candidate" .
           docker run -d -p 127.0.0.1:8080:80 "$IMAGE:candidate"
-          curl --retry 5 --retry-connrefused -fsS http://localhost:8080/manifest.json | cmp - site/manifest.json
+          curl --retry 6 --retry-all-errors -fsS http://127.0.0.1:8080/manifest.json -o served.json
+          cmp served.json site/manifest.json
+      - name: Exercise current and previous firmware
+        run: |
+          python3 -m pip install playwright
+          python3 -m playwright install chromium --only-shell
+          python3 test_picker.py
+          python3 test_downgrade.py http://127.0.0.1:8080
       - name: Publish
         run: |
-          tag=candidate
-          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
-            tag=latest
-            docker tag "$IMAGE:candidate" "$IMAGE:latest"
-          fi
-          docker push "$IMAGE:$tag"
-          docker save "$IMAGE:$tag" | gzip -1 > flasher.tar.gz
+          docker tag "$IMAGE:candidate" "$IMAGE:latest"
+          docker push "$IMAGE:latest"
+          docker save "$IMAGE:latest" | gzip -1 > flasher.tar.gz
           sha256sum flasher.tar.gz
       - uses: actions/upload-artifact@v4
         with:

@@ -53,10 +53,10 @@ function releaseFor(id, family) {
   return family.byBoard ? family.byBoard.get(id) : family.release
 }
 
-function supported(id, family) {
+function supported(id, family, image = releaseFor(id, family)) {
   const extensions = esp(id) ? ['.bin', '-merged.bin'] : manual(id) ? ['.uf2'] : ['.zip', '.uf2']
   return (repeater || (boards[id][family.id] && finishProfile(id, family))) &&
-    extensions.every(ext => /^[a-f0-9]{64}$/.test(releaseFor(id, family)?.files?.[id + ext]))
+    extensions.every(ext => /^[a-f0-9]{64}$/.test(image?.files?.[id + ext]))
 }
 function clearSetup() {
   done.hidden = resume.hidden = true
@@ -120,6 +120,7 @@ function controls() {
     document.querySelector('.roles').inert = busy
   }
   install.textContent = mode.value === 'new' ? 'Erase and flash' : 'Flash'
+  byId('revision').disabled = busy
   variant.disabled = busy
   firmware.disabled = busy
   retry.disabled = busy
@@ -266,9 +267,29 @@ function select(id, name, model = id) {
   else (options.querySelector(':checked') || options.querySelector('input') || retry).focus()
 }
 
-function chooseFirmware(id, name, family) {
+function buildName(image) {
+  const build = image.folder.startsWith('standalone-') ?
+    image.folder.slice(-20, -12) : image.folder.split('-')[0]
+  return image.version + ' · ' + build
+}
+
+function chooseFirmware(id, name, family, previous = false) {
   if (busy) return
-  release = family && releaseFor(id, family)
+  const current = family && releaseFor(id, family)
+  const older = current?.previous
+  const revision = byId('revision')
+  const available = older && supported(id, family, older) &&
+    (!repeater || older.boards?.[id]?.target === boards[id].target)
+  byId('revision-label').hidden = !available
+  revision.replaceChildren()
+  if (available) {
+    revision.add(new Option('Current · ' + buildName(current), 'current'))
+    revision.add(new Option('Previous · ' + buildName(older), 'previous'))
+    revision.value = previous ? 'previous' : 'current'
+    revision.onchange = () => chooseFirmware(id, name, family, revision.value === 'previous')
+  }
+  release = previous && available ? older : current
+  byId('downgrade').hidden = !previous
   byId('version').textContent = family?.name || 'No verified firmware available for this radio.'
   const standalone = release?.qualified === false
   const assets = byId('package-links')
@@ -489,7 +510,8 @@ install.onclick = () => transfer(false)
 byId('erase').onclick = () => transfer(true)
 async function transfer(eraseOnly) {
   if (busy || manual() || !match.checked || !release) return
-  const family = families.find(item => releaseFor(selected, item) === release && supported(selected, item))
+  const family = families.find(item => [releaseFor(selected, item), releaseFor(selected, item)?.previous].includes(release) &&
+    supported(selected, item, release))
   if (!family) return
   pair.hidden = byId('on-radio').hidden = true
   if (repeater && (!ready() || (eraseOnly && keep.checked))) return

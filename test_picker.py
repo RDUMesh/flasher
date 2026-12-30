@@ -35,6 +35,18 @@ with sync_playwright() as pw:
     checked = page.locator('#options input:checked')
     pick()
     assert checked.input_value() == 'meshcore'
+    assert not page.is_visible('#revision')
+    mesh.update(folder='rdu2-companion-v1', previous=dict(
+        folder='rdu1-companion-v1', version='companion-v1', files=files.copy()))
+    pick()
+    page.check('#match')
+    page.select_option('#revision', 'previous')
+    assert not page.is_checked('#match')
+    assert page.is_visible('#downgrade')
+    assert '/rdu1-companion-v1/' in page.get_attribute('#download', 'href')
+    pick()
+    assert page.input_value('#revision') == 'current'
+    assert '/rdu2-companion-v1/' in page.get_attribute('#download', 'href')
     page.keyboard.press('ArrowDown')
     assert checked.input_value() == 'cascade'
     pick()
