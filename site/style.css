@@ -80,3 +80,16 @@ select{font:inherit;padding:8px;max-width:100%}
 
 .reference ul{padding-left:1.2rem;columns:21rem;column-gap:2rem;font-size:.94rem}
 .reference li{break-inside:avoid;margin-bottom:.6rem;overflow-wrap:anywhere}
+
+#installation:has(#steps:not([hidden])) > :not(#setup),
+#setup:has(#steps:not([hidden])) > :not(#steps,progress,#status),
+main:has(#done:not([hidden])) #installation {display:none}
+#steps ol,#verified{list-style:none;padding:0;line-height:1.9}
+#steps li::before{content:"○ ";color:#637577}
+#steps li[aria-current]::before{content:"● ";color:#ae1756}
+#steps li.complete::before,#verified li::before{content:"✓ ";color:#096752;font-weight:bold}
+#done #result{font-size:1.3rem;font-weight:700;overflow-wrap:anywhere}
+#attention,#erase-note{border-left:4px solid #ae1756;padding-left:12px}
+#technical{margin-top:1rem}
+#verified li,#steps li{padding-left:1.3em;text-indent:-1.3em}
+#verified li::before,#steps li::before{display:inline-block;width:1.3em;text-indent:0}

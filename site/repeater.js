@@ -8,11 +8,36 @@ export const roomDescription = fields[0]+' MHz · '+fields[1]+' kHz · SF'+field
 export const regionNames=network.regions.map(region=>region.id).reverse()
 // Adapted from rdumesh.org/src/cascade.ts. Never report credential commands.
 export async function provision(port, settings, report) {
- await port.open({baudRate:115200})
+ const deadline=performance.now()+30000
+ for(;;){
+   try {
+     return await session(port,settings,report)
+   } catch(error) {
+     if(!error.starting || performance.now()>=deadline) throw error
+     report('Waiting for the radio to restart…')
+     await new Promise(resolve=>setTimeout(resolve,650))
+     // Never substitute another authorized radio, even one with the same VID/PID.
+     if(navigator.serial.getPorts) {
+       while(!(await navigator.serial.getPorts()).includes(port)){
+         if(performance.now()>=deadline) throw error
+         await new Promise(resolve=>setTimeout(resolve,500))
+       }
+     }
+   }
+ }
+}
+
+async function session(port,settings,report){
+ try {
+   await port.open({baudRate:115200})
+ } catch(error) {
+   if(['NetworkError','NotFoundError'].includes(error.name)) error.starting=true
+   throw error
+ }
  const reader=port.readable.getReader()
  const writer=port.writable.getWriter()
  const decoder=new TextDecoder()
- let pending=''
+ let pending='',initial=true
  async function exchange(command){
   await writer.write(new TextEncoder().encode(command+'\r'))
   for(;;){
@@ -30,26 +55,31 @@ export async function provision(port, settings, report) {
  }
  async function query(command,pattern){
   const label=command.startsWith('password ') ? 'admin password' : command.startsWith('set guest.password ') ? 'guest password' : command
-  report('Checking '+label+'…')
-  let timer
+  if(command==='ver') report('Checking firmware…')
+  let timer,replyReceived=false
   try{
    const reply=await Promise.race([exchange(command),new Promise((_,reject)=>{
     timer=window.setTimeout(()=>reject(Error('No reply to '+label+'. Check the USB console and retry.')),4000)
    })])
+   replyReceived=true
    const match=pattern.exec(reply)
    if(!match)throw Error('Unexpected reply to '+label+'. Check the selected role and firmware.')
    return (match[1]??match[0]).trim()
-  }finally{clearTimeout(timer)}
+  }catch(error){
+    // Only retry the first read, never replay configuration or announcements.
+    if(initial && command==='ver' && !replyReceived) error.starting=true
+    throw error
+  }finally{initial=false; clearTimeout(timer)}
  }
  try{
   report('Opening the USB console…')
   await new Promise(resolve=>setTimeout(resolve,1500))
-  return await configure(query, settings)
+  return await configure(query, settings, report)
  }finally{
   await reader.cancel().catch(()=>{})
   reader.releaseLock()
   writer.releaseLock()
-  await port.close().catch(()=>{})
+  await port.close()
  }
 }
 
@@ -199,10 +229,11 @@ async function verifyRadio(query, preserve) {
  if (!matchesPreset(actual)) throw Error('Radio preset mismatch. Expected '+preset+' but received '+actual+'.')
 }
 
-async function configure(query,{name,password,version,gpsControl,preserve,reconnect,room,guest}) {
+async function configure(query,{name,password,version,gpsControl,preserve,reconnect,room,guest},report) {
  const before=await snapshot(query,room)
  if(!before.version.includes(version)) throw Error('Unexpected firmware version.')
  if(preserve) {
+   report('Verifying saved settings…','verify')
    await verifyRadio(query,true)
    if(!room && await query('get repeat',/^>\s*(.+)$/)!=='on')
      throw Error('Forwarding is off. No settings changed.')
@@ -222,6 +253,7 @@ async function configure(query,{name,password,version,gpsControl,preserve,reconn
    await query('get flood.rule.5',/^(?:>\s*5\s+.+|set fr\.5 .+|Err - empty filter slot)$/i)
   }
 
+   report('Applying RDUMesh settings…','apply')
    const echoed=await query('password '+password,/^password now: (.+)$/)
    if(echoed!==password || await query('get password',/^>\s*(.+)$/)!==password)
      throw Error('Admin password verification failed.')
@@ -249,6 +281,7 @@ async function configure(query,{name,password,version,gpsControl,preserve,reconn
     }else await query(line,/^OK$/)
    }
 
+   report('Verifying configuration…','verify')
    const after=await snapshot(query,room)
    for(const key of ['name','region','hash','local','flood'])
     if(after[key]!==target[key])throw Error('Readback mismatch for '+key+': expected '+target[key]+', received '+after[key]+'.')

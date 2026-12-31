@@ -151,8 +151,6 @@ with sync_playwright() as pw:
                 assert not page.is_visible('#pair') and not page.is_checked('#match')
                 assert page.is_visible('#warning') == (mode=='new')
                 page.check('#match')
-                if mode == 'new':
-                    page.once('dialog',lambda d:d.accept())
                 page.click('#install')
                 page.wait_for_function("document.querySelector('#status').innerText.startsWith('Transfer complete')")
                 assert page.is_visible('#pair')
@@ -175,13 +173,10 @@ with sync_playwright() as pw:
         page.wait_for_selector('text=Look for the radio’s USB drive')
         assert page.evaluate('window.dfu') and not page.is_visible('#pair')
         page.evaluate('window.erased = 0')
-        page.once('dialog', lambda d:d.dismiss())
-        page.click('#erase')
-        assert page.evaluate('window.erased') == 0
+        assert page.is_visible('#erase-note')
         eraser = boards[board]['erase']
         if not eraser.endswith('.zip'):
             eraser = 'FLASH_ERASE_nrf52_softdevice_' + eraser + '.zip'
-        page.once('dialog',lambda d:d.accept())
         page.evaluate("window.sendingEraser = true")
         with page.expect_response(url + '/' + eraser):
             page.click('#erase')

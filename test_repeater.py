@@ -68,7 +68,6 @@ with sync_playwright() as p:
         if board=='heltec_v3':
             page.evaluate("window.chip='ESP32-S3'")
             page.select_option('#mode','new')
-            page.once('dialog',lambda dialog:dialog.accept())
         page.check('#match')
         page.fill('#node','bad/name')
         assert 'Start the name' in page.inner_text('#node-error')
@@ -93,7 +92,6 @@ with sync_playwright() as p:
             page.evaluate("window.policy='> none';window.gpsState='GPS unavailable'")
             page.click('#dfu')
             page.wait_for_selector('text=Look for the radio’s USB drive')
-            page.once('dialog',lambda dialog:dialog.accept())
             page.evaluate('window.sendingEraser=true')
             page.click('#erase')
             page.wait_for_selector('text=Erase utility sent')
@@ -104,21 +102,30 @@ with sync_playwright() as p:
             assert page.input_value('#again')==page.input_value('#password')
 
         page.evaluate('window.commands=[]')
+        page.evaluate('window.requests=0;window.openFailures=2;window.closedPort=false')
         page.click('#install')
+        page.wait_for_selector('#steps')
+        assert not page.is_visible('#actions')
         page.wait_for_function("!document.querySelector('#change').disabled")
+        assert page.evaluate('requests===1 && closedPort && openFailures===0')
+        assert page.is_visible('#unplug'),page.text_content('#status')
+        assert not page.is_visible('#installation')
+        assert not page.is_visible('#key')
+        assert 'Clock synchronized' in page.inner_text('#verified')
+        page.click('#technical summary')
         if board=='rak_4631':
             assert any(url.endswith('/rak_4631_unified.zip') for url in downloads)
             commands=page.evaluate('commands')
             assert 'gps advert prefs' in commands and 'gps advert' in commands
             assert 'set gps clock' not in commands and 'get gps' in commands
             assert page.evaluate("window.policy") == '> prefs'
-            assert page.inner_text('#status')=='Setup complete. No GPS clock detected.'
+            assert page.text_content('#status')=='Setup complete. No GPS clock detected.'
             assert not page.is_visible('#resume')
             assert page.inner_text('#gps-result')=='Adverts use saved coordinates when set.'
             page.evaluate('window.rejectCommand=null;window.gpsState=null')
         name='RDU-3A7F92BC' if board=='rak_4631' else 'Oak Hill'
         assert page.evaluate('radioName')==name
-        assert page.inner_text('#result').startswith(name+' ·')
+        assert page.inner_text('#result')==name
         assert page.evaluate('commands').index('set name '+name)<page.evaluate('commands').index('advert.zerohop')
         assert page.inner_text('#time-result').startswith('Clock verified')
         assert page.is_visible('#policy-result')

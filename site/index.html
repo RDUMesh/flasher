@@ -25,7 +25,7 @@
 <meta name="twitter:description" content="Flash your mesh radio with MeshCore or KeyMind Cascade firmware and RDUMesh settings for Raleigh, Durham, and Chapel Hill, North Carolina.">
 <meta name="twitter:image" content="https://flasher.rdumesh.org/img/flasher-x1.jpg">
 <meta name="twitter:image:alt" content="Flash your mesh radio with RDUMesh. A Seeed Studio SenseCAP MeshTracker X1 clipped to a backpack.">
-<link rel="stylesheet" href="/style.css?v=family1">
+<link rel="stylesheet" href="/style.css?v=setup2">
 <a class="skip" href="#main">Skip to setup</a><header><nav><a class="brand" href="https://rdumesh.brandyapple.com/" target="_blank" rel="noopener"><img src="img/nc.png" alt="">RDUMesh</a>
 <div class="actions">
 <a href="https://github.com/RDUMesh/flasher/releases" target="_blank" rel="noopener">Releases ↗</a></div></nav></header>
@@ -74,8 +74,9 @@
 </details>
 <div id="nordic">
 <p>Connect one radio with a USB data cable. Choose <b>Enter DFU</b>. If its USB drive is already visible, you’re ready.</p>
-<p><b>Update</b> · Choose <b>Flash</b> to install without erasing.<br>
-<b>Clean start</b> · Back up first. Choose <b>Erase</b>, wait for the radio to restart, then <b>Flash</b>. Erase before switching from Meshtastic or whenever you want to start over. This clears your identity, contacts and settings.</p>
+<p id="separate"><b>Update</b> · Choose <b>Flash</b> to install without erasing.<br>
+<b>Clean start</b> · Back up first. Choose <b>Erase only</b>, wait for the radio to restart, then <b>Flash</b>. Erase before switching from Meshtastic or whenever you want to start over. This clears your identity, contacts and settings.</p>
+<label id="fresh-label" hidden><input id="fresh" type="checkbox">Erase before flashing</label>
 <details id="reset"><summary>Can’t enter DFU?</summary><p>Close other serial apps. If your radio has a Reset button, press it twice quickly and look for a USB drive.</p></details>
 </div>
 <p id="tracker" hidden><strong>Mesh T1000-E only. Flashing a LoRaWAN tracker can permanently damage it.</strong> For manual DFU, hold the button and quickly connect the magnetic charging cable twice. Look for a steady green light. <a href="https://wiki.seeedstudio.com/sensecap_t1000_e_meshcore/" target="_blank" rel="noopener">Seeed instructions ↗</a></p>
@@ -112,17 +113,31 @@
 <p id="setup-note">Setup replaces the name, admin password, regional settings and flood rules. Keep the radio connected until verified.</p>
 </div></fieldset>
 <label id="confirm"><input type="checkbox" id="match"><span></span></label>
-<div id="actions" class="actions"><button id="dfu" disabled>Enter DFU</button><button id="erase" disabled>Erase</button><button id="install" disabled>Flash</button></div>
+<p id="erase-note" hidden>Erasing permanently removes your identity, contacts and settings. Back up first.</p>
+<div id="actions" class="actions"><button id="dfu" disabled>Enter DFU</button><button id="erase" disabled>Erase only</button><button id="install" disabled>Flash</button></div>
+<div id="steps" hidden>
+<h2>Setting up your radio</h2>
+<ol></ol>
+Keep your radio connected.
+</div>
 <progress hidden max="100" value="0"></progress>
 <p role="status" id="status"></p>
-<button id="resume" hidden>Finish setup via USB</button>
+<button id="resume" hidden>Reconnect radio</button>
 <p id="pico" hidden>Hold BOOTSEL as you connect the Pico. Release it when the USB drive appears. Copy the UF2 to the drive and wait for the board to restart. The browser cannot confirm a manual installation.</p>
 <details id="uf2"><summary>Using the UF2 file?</summary><p><a id="download" download>Download UF2</a> and copy the file to the radio’s bootloader drive. Wait for the drive to disappear and the radio to restart before unplugging.</p></details>
 </div>
 <details id="defaults"><summary>Firmware defaults</summary>
 <p>RDUMesh builds apply the US preset ({{preset}}), <b>{{scope}}</b> scope and {{bytes}}-byte path hashes on startup. Saved channels take precedence over the starter channels. Back up before switching firmware. Flashing without erasing leaves stored data in place, but compatibility between firmware families is untested.</p></details>
 </section>
-<section id="done" hidden><h2>03 &nbsp; Repeater verified</h2><p id="result"></p><p id="policy-result" hidden>Forwarding verified in settings · Flood announcements are allowed even without a region scope.</p><p id="time-result" hidden></p><p id="gps-result" hidden></p><p id="announcement" hidden></p><b>Public key</b><p id="key"></p></section>
+<section id="done" hidden tabindex="-1" aria-labelledby="ready-title">
+<h2 id="ready-title"></h2>
+<p id="result"></p>
+<ul id="verified"></ul>
+<p id="attention" hidden></p>
+<strong id="unplug">You can now unplug your device.</strong>
+<details id="technical"><summary>Technical details</summary>
+<p id="build-result"></p>
+<p id="policy-result" hidden>Forwarding verified in settings · Flood announcements are allowed even without a region scope.</p><p id="time-result" hidden></p><p id="gps-result" hidden></p><p id="announcement" hidden></p><b>Public key</b><p id="key"></p></details></section>
 <section id="on-radio" hidden>
 <h2>03 &nbsp; Try your radio</h2>
 <p id="radio-help"></p>
@@ -146,4 +161,4 @@
 <a href="https://meshcore.io/" target="_blank" rel="noopener">MeshCore ↗</a> ·
 <a href="https://github.com/mikecarper/MeshCore" target="_blank" rel="noopener">KeyMind Cascade ↗</a>
 </footer>
-</main><script type="module" src="/app.js?v=setup1"></script></html>
+</main><script type="module" src="/app.js?v=setup2"></script></html>

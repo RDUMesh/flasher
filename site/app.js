@@ -15,7 +15,7 @@ const role = new URLSearchParams(location.search).get('role')
 const room = role === 'room-server'
 const managed = room || role === 'repeater'
 const keep = byId('keep'), resume = byId('resume'), done = byId('done')
-let report
+let report, flashedPort
 function setupStatus() {
   if (byId('installation').hidden || !release) return {phase:'picker',checks:[],pending:['Select a build']}
   const target={id:selected,folder:release.folder || release.version}
@@ -38,7 +38,6 @@ if (managed) {
     byId('name-help').textContent = 'Choose a public name up to 24 characters.'
     byId('room-access').hidden = false
     byId('setup-note').textContent = 'Setup replaces the name, admin and guest passwords, radio settings and advert intervals. Keep the radio connected until verified.'
-    byId('done').querySelector('h2').textContent = '03  Room server verified'
   }
   byId('intro').textContent = room ? 'Host a chat room with KeyMind Cascade.' : 'Extend the mesh with a KeyMind Cascade repeater.'
   byId('firmware-label').hidden = firmware.hidden = true
@@ -59,6 +58,7 @@ function showNextStep(id, family) {
 }
 
 function clearSetup() {
+  flashedPort=undefined
   done.hidden = resume.hidden = true
   byId('password').value = byId('again').value = ''
   byId('guest').value = 'hello'
@@ -84,16 +84,21 @@ function ready() {
   return !error
 }
 byId('provision').oninput = () => {done.hidden = true; controls()}
+const fresh=byId('fresh')
+fresh.onchange=confirmModel
 function confirmModel() {
   done.hidden = resume.hidden = true
-  if (mode.value === 'new') keep.checked = false
+  if (mode.value === 'new' || fresh.checked) keep.checked = false
   pair.hidden = byId('on-radio').hidden = true
   match.checked = false
   byId('warning').hidden = mode.value !== 'new'
-  byId('confirm').querySelector('span').textContent = mode.value === 'new'
+  updateConfirmation()
+  controls()
+}
+function updateConfirmation() {
+  byId('confirm').querySelector('span').textContent = mode.value === 'new' || fresh.checked
     ? 'I checked the model and agree to erase all data on my ' + byId('change').querySelector('span').textContent + '.'
     : 'I checked the model. My radio is a ' + byId('change').querySelector('span').textContent + '.'
-  controls()
 }
 mode.onchange = confirmModel
 
@@ -110,7 +115,10 @@ function controls() {
     byId(action).disabled = install.disabled || esp()
   }
   if (managed) {
-    byId('keep-label').hidden = mode.value === 'new'
+    byId('separate').hidden = true
+    byId('fresh-label').hidden = esp() || keep.checked
+    fresh.disabled = busy
+    byId('keep-label').hidden = mode.value === 'new' || fresh.checked
     byId('credentials').hidden = keep.checked
     byId('provision').disabled = busy
     const valid = ready()
@@ -120,7 +128,11 @@ function controls() {
     if (keep.checked) byId('erase').disabled = true
     document.querySelector('.roles').inert = busy
   }
-  install.textContent = mode.value === 'new' ? 'Erase and flash' : 'Flash'
+  byId('erase-note').hidden = esp() || manual() || keep.checked
+  byId('erase').hidden = esp() || fresh.checked
+  install.textContent = managed
+    ? keep.checked ? 'Update and preserve settings' : fresh.checked || mode.value === 'new' ? 'Erase, flash and configure' : 'Flash and configure'
+    : mode.value === 'new' ? 'Erase and flash' : 'Flash'
   byId('revision').disabled = busy
   variant.disabled = busy
   firmware.disabled = busy
@@ -306,6 +318,7 @@ function chooseFirmware(id, name, family, previous = false) {
     byId('validation').textContent = 'Experimental · Hardware testing pending.'
   }
   match.checked = false
+  fresh.checked = false
   mode.value = ''
   byId('setup').hidden = !release
   byId('esp').hidden = !esp()
@@ -330,7 +343,7 @@ function chooseFirmware(id, name, family, previous = false) {
 
 // Never consume a hardware confirmation, persist a preference or replace form input.
 function prepare(device, build, publicName) {
-  if (busy || match.checked || mode.value || keep.checked || byId('node').value ||
+  if (busy || match.checked || mode.value || fresh.checked || keep.checked || byId('node').value ||
       byId('password').value || byId('again').value || (room && byId('guest').value !== 'hello') || !done.hidden || !resume.hidden)
     return {error:'Finish or clear the current setup manually before changing targets.'}
   if (!device) {
@@ -364,7 +377,7 @@ function prepare(device, build, publicName) {
 
 async function init() {
   if (managed) {
-    provisioning = await import('./repeater.js?v=setup1')
+    provisioning = await import('./repeater.js?v=setup2')
     byId('defaults').querySelector('p').textContent = room ? provisioning.roomDescription : provisioning.description
   }
   const catalog = await loadCatalog(managed ? role : 'companion',fetchFile)
@@ -398,7 +411,7 @@ byId('dfu').onclick = async () => {
   progress.hidden = true
   try {
     await Dfu.forceDfuMode(await navigator.serial.requestPort())
-    status.textContent = 'Look for the radio’s USB drive. When it appears, choose Flash or Erase.'
+    status.textContent = 'Look for the radio’s USB drive. When it appears, choose '+install.textContent+'.'
   } catch (error) {
     status.textContent = error.name === 'NotFoundError' ? 'No port selected.' : 'Couldn’t start DFU. Close other serial apps or enter DFU manually.'
   } finally {
@@ -419,15 +432,66 @@ async function verifiedBlob(url, expected) {
   return blob
 }
 
+const steps=byId('steps')
+function showSteps(labels) {
+  steps.querySelector('ol').replaceChildren(...labels.map(label=>{
+    const item=document.createElement('li')
+    item.textContent=label
+    return item
+  }))
+  steps.hidden=false
+  stage(0)
+  steps.scrollIntoView({block:'nearest'})
+}
+function stage(index) {
+  steps.querySelectorAll('li').forEach((item,i)=>{
+    item.classList.toggle('complete',i<index)
+    if(i===index) item.setAttribute('aria-current','step')
+    else item.removeAttribute('aria-current')
+  })
+}
+
+// A matching board model alone cannot identify the radio chosen by the operator.
+async function eraseAndReturn(port,utility) {
+  let left=false, returned=false
+  function disconnected(event) {
+    if(event.target===port) { left=true; returned=false }
+  }
+  function connected(event) {
+    if(event.target===port && left) returned=true
+  }
+  navigator.serial.addEventListener('disconnect',disconnected)
+  navigator.serial.addEventListener('connect',connected)
+  try {
+    await new Dfu(port).dfuUpdate(utility,n=>{progress.value=n})
+    status.textContent='Waiting for the bootloader to return…'
+    progress.removeAttribute('value')
+    const deadline=performance.now()+30000
+    while(performance.now()<deadline) {
+      await new Promise(resolve=>setTimeout(resolve,500))
+      if(returned && (await navigator.serial.getPorts()).includes(port)) return true
+    }
+    return false
+  } finally {
+    navigator.serial.removeEventListener('disconnect',disconnected)
+    navigator.serial.removeEventListener('connect',connected)
+  }
+}
+
 async function finish(port, reconnect = false) {
   progress.hidden = true
   resume.hidden = done.hidden = true
   try {
-    const result = await provisioning.provision(port, {...settings(),reconnect}, text => {status.textContent = text})
-    const verified = room
-      ? ['Room settings and both passwords verified.', 'Existing settings preserved. Radio preset verified.']
-      : ['RDUMesh settings and admin password verified.', 'Existing settings preserved. Radio preset and forwarding verified.']
-    byId('result').textContent = result.name + ' · ' + verified[keep.checked ? 1 : 0]
+    const verify=steps.querySelectorAll('li').length-1
+    stage(keep.checked ? verify-1 : verify-2)
+    const result = await provisioning.provision(port, {...settings(),reconnect}, (text,phase) => {
+      if(phase==='apply') stage(verify-1)
+      if(phase==='verify') stage(verify)
+      status.textContent=text
+    })
+    byId('result').textContent = result.name || 'Unnamed radio'
+    byId('build-result').textContent = result.version
+    byId('technical').open = false
     byId('time-result').hidden = !result.timeStatus
     byId('time-result').textContent = result.timeStatus || ''
     const policy = byId('policy-result')
@@ -454,12 +518,31 @@ async function finish(port, reconnect = false) {
     }
     checks.push(room ? 'Repeater mode '+result.repeat : 'Forwarding enabled')
     report={phase:pending.length?'attention':'verified',checks,pending}
+    byId('ready-title').textContent = 'Your '+(room?'room server':'repeater')+
+      (pending.length?' is ready with a note':' is ready!')
+    const lines=['Firmware verified','RDUMesh radio preset verified']
+    if(keep.checked) lines.push('Existing settings preserved')
+    else {
+      lines.push('Regional settings verified',room?'Admin and guest passwords verified':'Admin password verified')
+      if(result.timeStatus?.startsWith('Clock verified')) lines.push('Clock synchronized')
+    }
+    lines.push(room ? 'Repeater mode is '+result.repeat : 'Forwarding enabled')
+    byId('verified').replaceChildren(...lines.map(text=>{
+      const item=document.createElement('li')
+      item.textContent=text
+      return item
+    }))
+    byId('attention').hidden=!pending.length
+    byId('attention').textContent=pending.join(' · ')
+    steps.hidden=true
     done.hidden = false
+    done.focus({preventScroll:true})
     done.scrollIntoView({block:'nearest'})
   } catch (error) {
     status.textContent = 'Firmware transferred. Setup incomplete. ' +
       (error.name === 'Error' ? error.message : 'Wait for the restart and select the radio’s USB port.')
     report={phase:'incomplete',checks:['Firmware transferred'],pending:['Review setup and reconnect manually']}
+    steps.hidden=true
     resume.hidden = false
   }
 }
@@ -467,7 +550,11 @@ resume.onclick = async () => {
   if (busy || !ready()) return
   busy = true
   controls()
-  try { await finish(await navigator.serial.requestPort(), true) }
+  try {
+    const port=await navigator.serial.requestPort()
+    showSteps(['Reconnect',...(keep.checked?[]:['Apply settings']),'Verify settings'])
+    await finish(port,port!==flashedPort)
+  }
   catch { status.textContent = 'Select the restarted radio to finish setup.' }
   finally { busy = false; controls() }
 }
@@ -482,35 +569,52 @@ async function transfer(eraseOnly) {
   if (managed && (!ready() || (eraseOnly && keep.checked))) return
   done.hidden = resume.hidden = true
   if (eraseOnly && esp()) return
-  if (eraseOnly || mode.value === 'new') {
-    const name = byId('change').querySelector('span').textContent
-    if (!confirm('Erase ' + name + '? This permanently removes your identity, contacts and settings. Make sure you have a backup.')) return
-  }
+  const chain=managed && fresh.checked && !eraseOnly && !esp()
   busy = true
   controls()
   let writing = false
   try {
     status.textContent = 'Select your radio’s USB serial port.'
     const port = await navigator.serial.requestPort()
+    if(managed && !eraseOnly) showSteps([
+      'Verify download', ...(chain?['Erase radio']:[]), 'Install firmware',
+      'Reconnect after restart', ...(keep.checked?[]:['Apply settings']), 'Verify settings'
+    ])
     status.textContent = 'Checking firmware…'
     const erase = mode.value === 'new'
     const file = selected + (esp() ? (erase ? '-merged.bin' : '.bin') : '.zip')
     let blob = await verifiedBlob('/firmware/' + (release.folder || release.version) + '/' + file, release.files[file])
-    if (eraseOnly) {
+    let utilityBlob
+    if (eraseOnly || chain) {
       const version = boards[selected].erase
       const utility = version.endsWith('.zip') ? version : 'FLASH_ERASE_nrf52_softdevice_' + version + '.zip'
       const hashes = await (await fetchFile('/erasers.json')).json()
-      blob = await verifiedBlob('/' + utility, hashes[version])
+      utilityBlob = await verifiedBlob('/' + utility, hashes[version])
+      if (eraseOnly) blob=utilityBlob
     }
     progress.value = 0
     progress.hidden = false
     writing = true
+    if(chain) {
+      stage(1)
+      status.textContent='Sending erase utility…'
+      fresh.checked=false
+      const back=await eraseAndReturn(port,utilityBlob)
+      if(!back) {
+        report={phase:'erase-sent',checks:['Erase utility sent'],pending:['Reconnect bootloader to flash']}
+        status.textContent='Erase utility sent. Enter DFU again, check the model and flash without erasing.'
+        progress.hidden=true
+        return
+      }
+      progress.value=0
+    }
+    stage(chain?2:1)
     status.textContent = eraseOnly ? 'Sending erase utility. Keep your radio connected.' : 'Installing firmware. Keep your radio connected.'
     if (esp()) await flashEsp(port, blob, erase)
     else await new Dfu(port).dfuUpdate(blob, n => { progress.value = n })
     if (managed && !eraseOnly) {
       status.textContent = 'Firmware transferred. Waiting for the radio to restart…'
-      await new Promise(resolve => setTimeout(resolve,4000))
+      flashedPort=port
       await finish(port)
       return
     }
@@ -529,7 +633,11 @@ async function transfer(eraseOnly) {
       : error.name === 'SecurityError' ? 'USB access blocked. Allow serial access or use the UF2 file.'
       : 'Couldn’t verify the firmware. Nothing was written. Reload the page before trying again.'
   } finally {
-    if (!eraseOnly) match.checked = false
+    steps.hidden=true
+    if (!eraseOnly) {
+      match.checked = false
+      if(chain) updateConfirmation()
+    }
     busy = false
     controls()
   }
