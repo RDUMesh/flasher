@@ -81,11 +81,11 @@ def exercise(page, ctx, doc, local):
             result=call('prepare_flash',**args)
             assert result['confirmed'] is False and page.is_visible('#installation')
             assert page.is_disabled('#install') and not page.is_checked('#match')
-            assert call('get_configuration_defaults',**args)['defaults']['radio']['frequencyHz']==910525000
+            defaults=call("get_configuration_defaults",**args)["defaults"]
+            assert defaults["radio"]["frequencyHz"]==910525000
             assert not call('validate_configuration',**args,scope='bad')['valid']
             if role!='companion':
                 args['name']='Oak Hill'
-            defaults=call('get_configuration_defaults',**args)['defaults']
             mixed=call('validate_configuration',**args,pathBytes=str(defaults['pathBytes']))
             assert mixed['valid'] and mixed['hardwareVerified'] is False
             assert mixed['scope']==dict(value=defaults['scope'],status='assumed')
