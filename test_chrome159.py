@@ -85,7 +85,12 @@ def exercise(page, ctx, doc, local):
             assert not call('validate_configuration',**args,scope='bad')['valid']
             if role!='companion':
                 args['name']='Oak Hill'
-            assert call('validate_configuration',**args)['valid']
+            defaults=call('get_configuration_defaults',**args)['defaults']
+            mixed=call('validate_configuration',**args,pathBytes=str(defaults['pathBytes']))
+            assert mixed['valid'] and mixed['hardwareVerified'] is False
+            assert mixed['scope']==dict(value=defaults['scope'],status='assumed')
+            assert mixed['pathBytes']==dict(value=defaults['pathBytes'],status='validated')
+            assert call('validate_configuration',**args,scope='bad')['scope']['status']=='mismatch'
             assert call('prepare_configuration',**args)['confirmed'] is False
             assert call('get_provisioning_status')['phase']=='review'
             if role!='companion':

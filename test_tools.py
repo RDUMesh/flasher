@@ -57,7 +57,16 @@ with sync_playwright() as pw:
         if role!='companion':
             assert not call('validate_configuration',**public,name='bad/name')['valid']
             public['name']='Oak Hill'
-        assert call('validate_configuration',**public)['valid']
+        for scope in (None,defaults['scope'],'invalid'):
+            for width in (None,str(defaults['pathBytes']),'1'):
+                supplied={k:v for k,v in dict(scope=scope,pathBytes=width).items() if v is not None}
+                result=call('validate_configuration',**public,**supplied)
+                assert result['hardwareVerified'] is False
+                assert result['valid']==(scope!='invalid' and width!='1')
+                for key in ('scope','pathBytes'):
+                    expected=defaults[key]
+                    status='assumed' if key not in supplied else 'validated' if supplied[key]==str(expected) else 'mismatch'
+                    assert result[key]==dict(value=expected,status=status)
         assert call('prepare_configuration',**public)['confirmed'] is False
         state=call('get_provisioning_status')
         assert state['phase']=='review' and state['id']==target['id']

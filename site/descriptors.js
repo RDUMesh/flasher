@@ -10,11 +10,18 @@ export function pickerTools(role,families) {
   const proposal = {...target,scope:field('Expected fixed regional scope'),pathBytes:field('Expected path width in bytes',['1','2','3'])}
   if (role !== 'companion') proposal.name = field('Public node name only, up to 24 characters. Never supply a password.')
   const sample = role==='companion' ? example : {...example,name:'Oak Hill'}
+  const evidence = type => ({
+    type:'object',required:['value','status'],additionalProperties:false,
+    properties:{
+      value:{type,description:'Expected catalog value, including on mismatch.'},
+      status:{type:'string',enum:['assumed','validated','mismatch']}
+    }
+  })
   return describe([
     {name:'get_configuration_defaults',description:'Show regional settings, setup requirements and cautions for this '+role+' build.',
       properties:target,required,effect:'read',returns:{role:'string',defaults:'object'},example},
-    {name:'validate_configuration',description:'Check public setup fields against the exact build and fixed regional defaults. Credentials are entered manually.',
-      properties:proposal,required,effect:'read',returns:{role:'string',valid:'boolean',issues:'array'},example:sample},
+    {name:'validate_configuration',description:'Check public inputs against catalog defaults only. Omitted values are assumed, explicit matches are validated and conflicts report mismatch. No radio is queried.',
+      properties:proposal,required,effect:'read',returns:{role:'string',valid:'boolean',issues:'array',scope:evidence('string'),pathBytes:evidence('integer'),hardwareVerified:{const:false}},example:sample},
     {name:'prepare_configuration',description:'Only on request, select this build and prefill supported public fields for review. Never submit passwords. Does not confirm or write to a radio.',
       properties:proposal,required,effect:'selection',returns:{role:'string',id:'string',build:'object',warnings:'array',confirmed:{const:false}},external:true,example:sample},
     {name:'get_provisioning_status',description:'Report this tab’s setup progress, verified checks and remaining steps without querying a radio or returning credentials.',

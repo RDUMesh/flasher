@@ -677,7 +677,7 @@ let edits = 0
 for (const event of ['input','change','click']) document.addEventListener(event,()=>edits++,true)
 const enabled = !!document.querySelector('meta[name="rdumesh-webmcp"][content="enabled"]')
 mount(enabled, async () => {
-  const [catalog, tools, network] = await Promise.all([catalogReady, import('./tools.js?v=setup1'), import('./network.js')])
+  const [catalog, tools, network] = await Promise.all([catalogReady, import('./tools.js?v=evidence1'), import('./network.js')])
   return tools.pickerBundle(catalog, prepare, () => edits, {
     network:network.default, nameError:provisioning?.nameError, status:setupStatus
   })
