@@ -333,7 +333,7 @@ function prepare(device, build) {
 
 async function init() {
   if (repeater) {
-    provisioning = await import('./repeater.js?v=catalog1')
+    provisioning = await import('./repeater.js?v=position1')
     byId('defaults').querySelector('p').textContent = provisioning.description
   }
   const catalog = await loadCatalog(repeater,fetchFile)

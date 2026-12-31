@@ -8,7 +8,7 @@ if (generated) {
 const {configureLocation,matchesPreset} = await import('./site/repeater.js')
 
 async function run(policy, lat='> 0', lon='> 0', state="Can't find GPS") {
-  const responses = {'get gps':state, 'get lat':lat, 'get lon':lon, 'gps advert none':'Err - rejected'}
+  const responses = {'get gps':state, 'get lat':lat, 'get lon':lon, 'gps advert prefs':'ok'}
   const commands = []
   const result = await configureLocation(async command => {
     commands.push(command)
@@ -23,13 +23,16 @@ for (const reply of ['> prefs','GPS unavailable','Err - unknown command']) {
   assert.equal(result.clockNote,'No GPS clock detected.')
   assert(!result.commands.includes('set gps clock'))
 }
-assert.equal((await run(['> none'])).commands.includes('gps advert none'),false)
-assert.equal((await run(['> prefs','> none'],'> 35')).canAnnounce,true)
-assert.equal((await run(['> prefs','> prefs'],'> 35')).canAnnounce,false)
-assert.equal((await run(['> prefs','> prefs'],'> 0','> -78')).canAnnounce,false)
-assert.equal((await run(['> share','> share'])).canAnnounce,false)
-assert.equal((await run(['> prefs','> prefs'],'unknown')).canAnnounce,false)
-assert.equal((await run(['> none'],'> 0','> 0','clock, powered')).gps,'Position advertising off. GPS clock mode verified.')
+assert.deepEqual((await run(['> prefs'],'> 35','> -78')).commands,['get gps','gps advert'])
+for (const initial of ['> none','> share']) {
+  const result=await run([initial,'> prefs'],'> 35','> -78')
+  assert.equal(result.canAnnounce,true)
+  assert.deepEqual(result.commands,['get gps','gps advert','gps advert prefs','gps advert'])
+  assert.equal((await run([initial,initial])).canAnnounce,false)
+}
+assert.equal((await run(['GPS unavailable'],'> 35')).canAnnounce,false)
+assert.equal((await run(['GPS unavailable'],'unknown')).canAnnounce,false)
+assert.equal((await run(['> prefs'],'> 0','> 0','clock, powered')).gps,'Adverts use saved coordinates when set. GPS clock mode verified.')
 
 assert.equal(matchesPreset('910.5250244,62.500,7,5'),true)
 assert.equal(matchesPreset('910.525,62.5,7,5'),true)

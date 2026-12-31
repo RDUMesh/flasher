@@ -247,7 +247,7 @@ async function configure(query,{name,password,version,gpsControl,preserve,reconn
      const location=await configureLocation(query)
      Object.assign(after,location)
      if(!location.canAnnounce){
-       after.announcement='Zero-hop announcement withheld because position privacy could not be confirmed.'
+       after.announcement='Zero-hop announcement withheld because the position setting could not be confirmed.'
        return after
      }
    }
@@ -268,28 +268,23 @@ const noClock = 'No GPS clock detected.'
 // the policy by reading it back, independent of the setter acknowledgement.
 export async function configureLocation(query) {
  const read = command => query(command,/^(.+)$/)
- const disabled = value => /^(?:>\s*)?none$/i.test(value)
+ const saved = value => /^(?:>\s*)?prefs$/i.test(value)
  const unverified = {canAnnounce:false, gps:'Check position advertising on the radio.'}
  try {
    const state=await read('get gps')
    let policy=await read('gps advert')
-   if(!disabled(policy) && !missingGps.test(policy)){
-     await read('gps advert none')
+   if(!saved(policy) && !missingGps.test(policy)){
+     await read('gps advert prefs')
      policy=await read('gps advert')
    }
-   if(disabled(policy)){
-     return {canAnnounce:true,gps:'Position advertising off.',...await configureClock(query,state)}
+   if(saved(policy)){
+     return {canAnnounce:true,gps:'Adverts use saved coordinates when set.',...await configureClock(query,state)}
    }
-   // A fresh install can default to "prefs". A missing GPS alone does
-   // not rule out saved coordinates on a previously configured radio.
-   if(/\bshare\b/i.test(policy)) return unverified
-   const prefs=/^(?:>\s*)?prefs$/i.test(policy)
-   if(!prefs && !missingGps.test(policy) && !missingGps.test(state)) return unverified
+   // Without policy support, only announce if both coordinates are unset.
+   if(!missingGps.test(policy)) return unverified
    const zero = value => /^(?:>\s*)?[+-]?0+(?:\.0+)?$/.test(value)
    if(!zero(await read('get lat')) || !zero(await read('get lon'))) return unverified
-   const clockNote = missingGps.test(state) || missingGps.test(policy) || /^off/i.test(state)
-     ? noClock : 'GPS clock mode unconfirmed.'
-   return {canAnnounce:true,gps:'No saved position configured.',clockNote}
+   return {canAnnounce:true,gps:'No saved position configured.',clockNote:noClock}
  } catch {
    return unverified
  }
@@ -308,7 +303,7 @@ export async function configureClock(query,state) {
      if(/could not be saved/i.test(reply)) return note('GPS clock mode could not be saved.')
      state=await query('get gps',/^(.+)$/)
    }
-   if(clock.test(state)) return {gps:'Position advertising off. GPS clock mode verified.'}
+   if(clock.test(state)) return {gps:'Adverts use saved coordinates when set. GPS clock mode verified.'}
    return note(noClock)
  } catch {
    return note('Could not read GPS clock mode over USB.')
