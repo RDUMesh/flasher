@@ -59,10 +59,12 @@ def exercise(page, url, previous=False):
                 assert page.request.head(prefix+file).ok
         page.set_viewport_size({'width':1100,'height':800})
         for mode in (['update','new'] if key+'.bin' in release['files'] else ['dfu']):
+            if mode=='new': page.click('#again-install')
             if mode!='dfu':
                 page.select_option('#mode',mode)
                 page.evaluate('delete window.espWrite')
             else:
+                page.select_option('#mode','update')
                 page.evaluate('window.writes = 0')
             page.check('#match')
             suffix = {'update':'.bin','new':'-merged.bin','dfu':'.zip'}[mode]
@@ -75,6 +77,7 @@ def exercise(page, url, previous=False):
             else:
                 assert page.evaluate('window.espWrite')[:2]==[0 if mode=='new' else 65536, mode=='new']
         if parent:
+            page.click('#again-install')
             page.select_option('#variant',parent)
             assert not page.is_visible('#on-radio') and not page.is_visible('#package-links')
         page.click('#change')

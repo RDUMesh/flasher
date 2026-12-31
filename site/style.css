@@ -83,13 +83,17 @@ select{font:inherit;padding:8px;max-width:100%}
 
 #installation:has(#steps:not([hidden])) > :not(#setup),
 #setup:has(#steps:not([hidden])) > :not(#steps,progress,#status),
-main:has(#done:not([hidden])) #installation {display:none}
-#steps ol,#verified{list-style:none;padding:0;line-height:1.9}
+main:has(#done:not([hidden]),#delivery:not([hidden])) #installation {display:none}
+#steps ol,:is(#verified,#delivered-checks){list-style:none;padding:0;line-height:1.9}
 #steps li::before{content:"○ ";color:#637577}
 #steps li[aria-current]::before{content:"● ";color:#ae1756}
-#steps li.complete::before,#verified li::before{content:"✓ ";color:#096752;font-weight:bold}
+#steps li.complete::before,:is(#verified,#delivered-checks) li::before{content:"✓ ";color:#096752;font-weight:bold}
 #done #result{font-size:1.3rem;font-weight:700;overflow-wrap:anywhere}
 #attention,#erase-note{border-left:4px solid #ae1756;padding-left:12px}
 #technical{margin-top:1rem}
-#verified li,#steps li{padding-left:1.3em;text-indent:-1.3em}
-#verified li::before,#steps li::before{display:inline-block;width:1.3em;text-indent:0}
+:is(#verified,#delivered-checks) li,#steps li{padding-left:1.3em;text-indent:-1.3em}
+:is(#verified,#delivered-checks) li::before,#steps li::before{display:inline-block;width:1.3em;text-indent:0}
+
+#delivery{overflow-wrap:anywhere}
+#again-install{display:none;background:white;color:#164945;border:1px solid currentColor;margin-top:1rem}
+#delivery:not([hidden]) ~ #again-install{display:inline-block}

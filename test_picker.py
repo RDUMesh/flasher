@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from serial_fixture import companion_mock
 
 root = Path('site')
 boards = json.loads((root / 'boards.json').read_text())
@@ -44,6 +45,23 @@ with sync_playwright() as pw:
     assert not page.is_visible('#revision')
     mesh['previous'].update(version='companion-v0',folder='rdu1-companion-v0')
     pick()
+    # Use known IDs independent of the browser fixture's chooser filters.
+    usb = page.evaluate('''async () => {
+      const {profiles,modeOf}=await import('/nordic-usb.js')
+      const tests=[
+        ['standard',0x239a,0x002a,0x8029], ['tracker',0x2886,0x0057],
+        ['heltec',0x239a,0x0071], ['think',0x239a,0x00da,0x4405],
+        ['micro',0x239a,0x00b3], ['wio',0x2886,0x1667,0x1668],
+        ['xiao',0x2886,0x0044,0x8044], ['pocket',0x239a,0x0029,0x4405]
+      ]
+      for(const [name,usbVendorId,boot,app] of tests){
+        const mode=usbProductId=>modeOf(profiles[name],{getInfo:()=>({usbVendorId,usbProductId})})
+        if(mode(boot)!=='boot'||(app && mode(app)!=='application')||mode(0xffff)) throw Error(name)
+      }
+      return Object.keys(profiles)
+    }''')
+    assert all(board['usbProfile'] in usb for board in boards.values() if board['chip']=='nrf52')
+    page.select_option('#mode','update')
     page.check('#match')
     page.select_option('#revision', 'previous')
     assert not page.is_checked('#match')
@@ -93,8 +111,7 @@ with sync_playwright() as pw:
         urls.append(route.request.url)
         route.fulfill(body=payload)
     page.route('**/firmware/**', transfer)
-    page.add_init_script("""Object.defineProperty(navigator, 'serial', {
-        value:{requestPort:async()=>({})}})""")
+    page.add_init_script(companion_mock)
     page.evaluate('sessionStorage.clear()')
     del boards[target]['cascade']
     version = 'mishmesh-v2.0.0-'+target
@@ -109,9 +126,10 @@ with sync_playwright() as pw:
         pick()
         page.evaluate("""async () => {
             const {Dfu} = await import('/lib/dfu.js')
-            Dfu.prototype.dfuUpdate = async () => {}
+            Dfu.prototype.dfuUpdate = async () => {usePort(appId)}
         }""")
         assert not page.is_visible('#on-radio')
+        page.select_option('#mode','update')
         page.check('#match')
         page.click('#install')
         page.wait_for_selector('#on-radio')

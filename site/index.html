@@ -25,7 +25,7 @@
 <meta name="twitter:description" content="Flash your mesh radio with MeshCore or KeyMind Cascade firmware and RDUMesh settings for Raleigh, Durham, and Chapel Hill, North Carolina.">
 <meta name="twitter:image" content="https://flasher.rdumesh.org/img/flasher-x1.jpg">
 <meta name="twitter:image:alt" content="Flash your mesh radio with RDUMesh. A Seeed Studio SenseCAP MeshTracker X1 clipped to a backpack.">
-<link rel="stylesheet" href="/style.css?v=setup2">
+<link rel="stylesheet" href="/style.css?v=companion2">
 <a class="skip" href="#main">Skip to setup</a><header><nav><a class="brand" href="https://rdumesh.brandyapple.com/" target="_blank" rel="noopener"><img src="img/nc.png" alt="">RDUMesh</a>
 <div class="actions">
 <a href="https://github.com/RDUMesh/flasher/releases" target="_blank" rel="noopener">Releases ↗</a></div></nav></header>
@@ -73,23 +73,22 @@
 <p>Back up your radio first. To return to the manufacturer’s build, use the <a href="https://lowmesh.com/flasher" target="_blank" rel="noopener">LowMesh flasher ↗</a>.</p>
 </details>
 <div id="nordic">
-<p id="auto-dfu" hidden>Connect one RAK4631 by USB. Flashing starts the bootloader automatically. No USB drive is required.</p>
+<p id="auto-dfu" hidden>Connect one radio with a USB data cable. The Flasher starts the bootloader on supported firmware.</p>
 <p id="manual-dfu">Connect one radio with a USB data cable. Choose <b>Enter DFU</b>. If its USB drive is already visible, you’re ready.</p>
-<p id="separate"><b>Update</b> · Choose <b>Flash</b> to install without erasing.<br>
-<b>Clean start</b> · Back up first. Choose <b>Erase only</b>, wait for the radio to restart, then <b>Flash</b>. Erase before switching from Meshtastic or whenever you want to start over. This clears your identity, contacts and settings.</p>
 <label id="fresh-label" hidden><input id="fresh" type="checkbox">Erase before flashing</label>
-<details id="reset"><summary>Can’t enter DFU?</summary><p>Close other serial apps. If your radio has a Reset button, press it twice quickly and look for a USB drive.</p></details>
+<details id="reset"><summary>Can’t enter DFU?</summary><p>Close other serial apps. If your radio supports a double reset, press Reset twice quickly and select its bootloader when flashing. Some bootloaders have no USB drive.</p></details>
 </div>
 <p id="tracker" hidden><strong>Mesh T1000-E only. Flashing a LoRaWAN tracker can permanently damage it.</strong> For manual DFU, hold the button and quickly connect the magnetic charging cable twice. Look for a steady green light. <a href="https://wiki.seeedstudio.com/sensecap_t1000_e_meshcore/" target="_blank" rel="noopener">Seeed instructions ↗</a></p>
 <div id="esp" hidden>
 <p id="v4-revision" hidden><strong>Cascade supports V4.2 and V4.3 with FEM only.</strong> Check your board revision before flashing.</p>
 <p id="v4-only"><strong>Standard Heltec V4 only.</strong> R8 and touchscreen variants need different firmware.</p>
 <p>Choose a fresh install for a clean start, or update without erasing. Connect over USB. If the board won’t connect, hold BOOT, tap RESET, then release BOOT.</p>
-<label>Installation
+</div>
+<div id="install-mode"><label>Installation
 <select id="mode">
 <option value="">Choose an installation type</option>
 <option value="new">Fresh install · erase all data</option>
-<option value="update">Flash without erasing</option>
+<option value="update">Update · flash without erasing</option>
 </select></label>
 <p id="warning" hidden>Erasing permanently removes your identity, contacts and settings. Back up before continuing.</p>
 </div>
@@ -144,14 +143,22 @@ Keep your radio connected.
 <details id="technical"><summary>Technical details</summary>
 <p id="build-result"></p>
 <p id="policy-result" hidden>Forwarding verified in settings · Flood announcements are allowed even without a region scope.</p><p id="time-result" hidden></p><p id="gps-result" hidden></p><p id="announcement" hidden></p><b>Public key</b><p id="key"></p></details></section>
+<section id="delivery" hidden tabindex="-1" aria-labelledby="delivery-title">
+<h2 id="delivery-title">Firmware transferred</h2>
+<strong id="delivered-board"></strong>
+<ul id="delivered-checks"></ul>
+<p id="startup"></p>
+<strong id="disconnect"></strong>
+</section>
 <section id="on-radio" hidden>
-<h2>03 &nbsp; Try your radio</h2>
+<h2>Try your radio</h2>
 <p id="radio-help"></p>
 <p id="optional-phone" hidden>You can also connect to this radio from the MeshCore app on your phone.</p>
 </section>
-<section id="pair" hidden><h2>03 &nbsp; Pair your phone</h2>
-<p>Open MeshCore, connect to your radio and choose a name. Open <b>#test</b> and send <code>/test</code>. <a href="https://meshomatic.net" target="_blank" rel="noopener">MeshOMatic ↗</a> should reply within a minute. Say hello in <b>#rdumesh</b>.</p>
+<section id="pair" hidden><h2>Pair your phone</h2>
+<p>Open MeshCore and look for <b>RDUMesh-</b> or your saved Bluetooth name. Connect and choose a name. Open <b>#test</b> and send <code>/test</code>. <a href="https://meshomatic.net" target="_blank" rel="noopener">MeshOMatic ↗</a> should reply within a minute. Say hello in <b>#rdumesh</b>.</p>
 </section>
+<button id="again-install">Review installation options</button>
 <details class="reference">
 <summary>Supported radios and firmware</summary>
 <p>Choose MeshCore for messaging with your phone. KeyMind Cascade gives you more control over power and alerts and also runs on repeaters and room servers. Some radios can send messages without a phone.</p>
@@ -159,7 +166,7 @@ Keep your radio connected.
 </details>
 <details class="reference">
 <summary>About RDUMesh and the 16 counties</summary>
-<p><a href="https://rdumesh.org/about-rdumesh/">RDUMesh</a> is a community building a LoRa mesh network around Raleigh, Durham, and Chapel Hill in North Carolina’s Research Triangle. These are the counties in our target region and their county seats. Radio coverage varies by location.</p>
+<p><a href="https://rdumesh.org/about-rdumesh/" target="_blank" rel="noopener">RDUMesh</a> is a community building a LoRa mesh network around Raleigh, Durham, and Chapel Hill in North Carolina’s Research Triangle. These are the counties in our target region and their county seats. Radio coverage varies by location.</p>
 <ul><!-- seats --><!-- /seats --></ul>
 </details>
 <footer><a href="/agents/">Agent guide</a> · RDUMesh community firmware ·
@@ -167,4 +174,4 @@ Keep your radio connected.
 <a href="https://meshcore.io/" target="_blank" rel="noopener">MeshCore ↗</a> ·
 <a href="https://github.com/mikecarper/MeshCore" target="_blank" rel="noopener">KeyMind Cascade ↗</a>
 </footer>
-</main><script type="module" src="/app.js?v=rak1"></script></html>
+</main><script type="module" src="/app.js?v=companion2"></script></html>

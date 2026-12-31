@@ -131,3 +131,19 @@ def simulate_transfer(page):
       }
     }""")
     page.evaluate("window.writes=0")
+
+# Synthetic USB ports only. Changing modes replaces the SerialPort object.
+companion_mock = """
+window.writes=window.touches=window.requests=0
+window.usePort=info=>window.currentPort={getInfo:()=>info}
+Object.defineProperty(navigator,'serial',{value:Object.assign(new EventTarget(),{
+  getPorts:async()=>[currentPort],
+  requestPort:async({filters}={})=>{
+    requests++
+    if(window.cancelPort) throw new DOMException('Cancelled','NotFoundError')
+    window.bootId=filters?.[0] ?? {usbVendorId:123,usbProductId:100}
+    window.appId=filters?.at(-1) ?? bootId
+    return usePort(window.fromApplication ? appId : bootId)
+  }
+})})
+"""
