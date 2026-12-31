@@ -38,7 +38,7 @@ def verify(base, manifest, origin):
     assert doc['guide'] in guide
     sitemap = ET.fromstring(fetch('sitemap.xml', 'application/xml text/xml'))
     assert [loc.text for loc in sitemap.iterfind('.//{*}loc')].count(doc['guide']) == 1
-    roles = ['portal'] if portal else ['companion', 'repeater']
+    roles = ['portal'] if portal else ['companion', 'repeater', 'room-server']
     assert [c['role'] for c in doc['contexts']] == roles
     names = []
     for ctx in doc['contexts']:

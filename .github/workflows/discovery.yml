@@ -27,6 +27,12 @@ jobs:
           for key in hardware releases; do
             curl --retry 3 -fsS "https://flasher.rdumesh.org/data/v1/$key.json" -o "site/data/v1/$key.json"
           done
+          python3 - <<'PY'
+          import json
+          from sync_repeaters import site, publish, release_assets
+          tag = json.loads((site/'repeater.json').read_text())['version'].removeprefix('repeater-')
+          publish(tag, release_assets(tag), role='room-server')
+          PY
           python3 site_metadata.py
           python3 -c "import os,json; print(json.dumps(dict(siteRevision=os.environ['GITHUB_SHA'],revision=json.load(open('catalog/lock.json'))['revision'])))" > site/data/v1/manifest.json
           python3 -m pip install jsonschema

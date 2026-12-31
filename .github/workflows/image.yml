@@ -8,6 +8,9 @@ on:
       - sync_catalog.py
       - Dockerfile
       - image_site.py
+      - sync_repeaters.py
+      - rooms.json
+      - repeaters.json
       - evidence.py
       - test_evidence.py
       - test_tools.py
@@ -94,6 +97,7 @@ jobs:
           fi
           python3 test_downgrade.py http://127.0.0.1:8080
           python3 test_site.py http://127.0.0.1:8080 --standalone --previous
+          python3 test_rooms.py http://127.0.0.1:8080
           python3 test_repeater.py http://127.0.0.1:8080 --previous
       - name: Publish
         run: |

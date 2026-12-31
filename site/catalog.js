@@ -1,6 +1,9 @@
-export function familiesFor(repeater) {
-  return repeater ? [
-    {id:'cascade',name:'KeyMind Cascade',path:'/repeater.json',prefix:'repeater-',description:'KeyMind Cascade'}
+export const roles = ['companion','repeater','room-server']
+
+export function familiesFor(role) {
+  if (!roles.includes(role)) throw Error('Unknown radio role')
+  return role !== 'companion' ? [
+    {id:'cascade',name:'KeyMind Cascade',path:'/'+role+'.json',prefix:role+'-',description:'KeyMind Cascade'}
   ] : [
     {id:'meshcore',name:'MeshCore', path:'/manifest.json', prefix:'companion-', description:'Start here for simple messaging on your phone.'},
     {id:'cascade',name:'KeyMind Cascade', path:'/cascade.json', prefix:'cascade-', description:'Choose this companion for more control over power and alerts. Useful for experienced users and repeater operators.'},
@@ -12,11 +15,12 @@ export function familiesFor(repeater) {
 }
 
 // One selector for the picker, static API and browser tools. No hardware APIs.
-export async function loadCatalog(repeater, fetchFile) {
+export async function loadCatalog(role, fetchFile) {
+  const managed = role !== 'companion'
   let boards
   const esp = id => boards[id].chip.startsWith('ESP32')
   const manual = id => boards[id].chip === 'uf2'
-  const families = familiesFor(repeater)
+  const families = familiesFor(role)
   function finishProfile(id, family) {
     const profile = boards[id].finish?.[family.id]
     if (manual(id)) return profile === 'manual' ? profile : null
@@ -31,10 +35,10 @@ export async function loadCatalog(repeater, fetchFile) {
 
   function supported(id, family, image = releaseFor(id, family)) {
     const extensions = esp(id) ? ['.bin', '-merged.bin'] : manual(id) ? ['.uf2'] : ['.zip', '.uf2']
-    return (repeater || (boards[id][family.id] && finishProfile(id, family))) &&
+    return (managed || (boards[id][family.id] && finishProfile(id, family))) &&
       extensions.every(ext => /^[a-f0-9]{64}$/.test(image?.files?.[id + ext]))
   }
-  const models = repeater ? {
+  const models = managed ? {
     rak_4631: {
       rak_4631_unified:'Standard · automatic storage detection',
       rak_4631_ethernet:'RAK13800 Ethernet',
@@ -60,6 +64,13 @@ export async function loadCatalog(repeater, fetchFile) {
     xiao_s3_wio:{xiao_s3_wio:'With GPS',xiao_s3_wio_nogps:'Without GPS'},
     sensecapindicator_lora:{sensecapindicator_lora:'Standard',sensecapindicator_lora_n16r2:'N16R2'}
   } : {}
+  if (role === 'room-server') {
+    models.rak_4631 = {rak_4631:'Standard',rak_4631_ethernet:'RAK13800 Ethernet'}
+    delete models.rak_3401
+    delete models.heltec_v4.heltec_v4_expansionkit
+    delete models.xiao_s3_wio
+    delete models.sensecapindicator_lora
+  }
   const grouped = new Set(Object.values(models).flatMap(options => Object.keys(options)))
 
   async function loadStandalone() {
@@ -85,7 +96,7 @@ export async function loadCatalog(repeater, fetchFile) {
     }
   }
 
-  if (!repeater) {
+  if (!managed) {
     boards = await (await fetchFile('/boards.json')).json()
     await loadStandalone().catch(error => console.warn('Standalone packages unavailable',error))
     for (const [id, board] of Object.entries(boards)) {
@@ -96,8 +107,8 @@ export async function loadCatalog(repeater, fetchFile) {
     }
   }
   await Promise.allSettled(families.map(async family => {
-    if (!repeater && !Object.values(boards).some(board => board[family.id])) return
-    if (!repeater && !['meshcore','cascade'].includes(family.id)) {
+    if (!managed && !Object.values(boards).some(board => board[family.id])) return
+    if (!managed && !['meshcore','cascade'].includes(family.id)) {
       family.byBoard ??= new Map()
       await Promise.allSettled(Object.entries(boards).map(async ([id, board]) => {
         if (!board[family.id] || !board.approved?.[family.id] || !/^[a-z0-9_]+$/.test(id)) return
@@ -115,8 +126,8 @@ export async function loadCatalog(repeater, fetchFile) {
         && (!data.folder || /^rdu[0-9]+-[a-zA-Z0-9.-]+$/.test(data.folder)))
       family.release = data
   }))
-  if (repeater) boards = families[0].release.boards
-  // The companion and repeater catalogs use the same physical model IDs.
+  if (managed) boards = families[0].release.boards
+  // The role catalogs use the same physical model IDs.
   const radios = {
     sensecap_t1000e:'LR1110', thinknode_m3:'LR1110', thinknode_m4:'LR1110',
     thinknode_m7:'LR1110', thinknode_m9:'LR1110', minewsemi_me25ls01:'LR1110',
@@ -129,7 +140,7 @@ export async function loadCatalog(repeater, fetchFile) {
   const devices = Object.entries(boards).filter(([id]) => {
     if (grouped.has(id) && !models[id]) return false
     const targets = models[id] ? Object.keys(models[id]) : [id]
-    return !repeater || targets.every(target => boards[target] && families.some(family => supported(target, family)))
+    return !managed || targets.every(target => boards[target] && families.some(family => supported(target, family)))
   }).map(([id, {name, maker}]) => ({
     id, name: id === 'rak_3401' ? 'RAK3401' : name, maker: maker === 'RAK WisBlock' ? 'RAK' : maker
   }))
@@ -140,7 +151,7 @@ export async function loadCatalog(repeater, fetchFile) {
     const older = current?.previous
     return older && older.version !== current.version &&
       supported(id, family, older) &&
-      (!repeater || older.boards?.[id]?.target === boards[id].target)
+      (!managed || older.boards?.[id]?.target === boards[id].target)
 
   }
 
@@ -153,12 +164,12 @@ export async function loadCatalog(repeater, fetchFile) {
         const versions = hasPrevious(id,family,current) ? [current,current.previous] : [current]
         return versions.map((r,index) => ({
           family:family.id, familyName:family.name, version:r.version, folder:r.folder || r.version,
-          previous:index === 1, finish:repeater ? 'repeater' : finishProfile(id,family),
+          previous:index === 1, finish:managed ? role : finishProfile(id,family),
           qualification:r.qualified === false ? 'unqualified' : 'no hardware claim'
         }))
       })
       return releases.length ? [{...device,model:device.id,id,variant,
-        role:repeater?'repeater':'companion',chip:boards[id].chip,
+        role,chip:boards[id].chip,
         transport:manual(id)?'manual UF2':esp(id)?'ESP32 USB':'Nordic DFU', releases}] : []
     })
   })

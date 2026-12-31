@@ -4,6 +4,7 @@ const {radio,profiles} = network
 const defaults = profiles.repeater
 const fields = [radio.frequencyHz/1e6, radio.bandwidthHz/1000, radio.spreadingFactor, radio.codingRateDenominator]
 export const description = `${fields[0]} MHz · ${fields[1]} kHz · SF${fields[2]} · CR 4/${fields[3]}. Wildcard default with RDU regions and five flood rules. ${defaults.pathBytes}-byte paths. Local interval ${defaults.localMinutes} minutes, flood interval ${defaults.floodHours} hours. GPS for clock only where supported.`
+export const roomDescription = fields[0]+' MHz · '+fields[1]+' kHz · SF'+fields[2]+' · CR 4/'+fields[3]+'. '+profiles.companion.scope+' · '+profiles.companion.pathBytes+'-byte paths. Local adverts every '+defaults.localMinutes+' minutes, flood adverts every '+defaults.floodHours+' hours.'
 export const regionNames=network.regions.map(region=>region.id).reverse()
 // Adapted from rdumesh.org/src/cascade.ts. Never report credential commands.
 export async function provision(port, settings, report) {
@@ -28,7 +29,7 @@ export async function provision(port, settings, report) {
   }
  }
  async function query(command,pattern){
-  const label=command.startsWith('password ') ? 'admin password' : command
+  const label=command.startsWith('password ') ? 'admin password' : command.startsWith('set guest.password ') ? 'guest password' : command
   report('Checking '+label+'…')
   let timer
   try{
@@ -36,7 +37,7 @@ export async function provision(port, settings, report) {
     timer=window.setTimeout(()=>reject(Error('No reply to '+label+'. Check the USB console and retry.')),4000)
    })])
    const match=pattern.exec(reply)
-   if(!match)throw Error('Unexpected reply to '+label+'. Check the repeater role and firmware.')
+   if(!match)throw Error('Unexpected reply to '+label+'. Check the selected role and firmware.')
    return (match[1]??match[0]).trim()
   }finally{clearTimeout(timer)}
  }
@@ -65,9 +66,9 @@ function isSlot(line,slot){
  return line.startsWith('> '+slot+' ')||line.startsWith('set fr.'+slot+' ')
 }
 
-async function snapshot(query){
+async function snapshot(query,room){
   const version=await query('ver',/^(.+\d+\.\d+.*)$/)
-  await query('get role',/^>\s*(repeater)$/i)
+  await query('get role',room ? /^>\s*(room-server)$/i : /^>\s*(repeater)$/i)
   const key=await query('get public.key',/^>\s*([0-9a-f]{64})$/i)
   const name=await query('get name',/^>\s*(.*)$/)
   const reportedRegion=await query('region default',/^default scope is (\S+)$/)
@@ -84,6 +85,10 @@ async function snapshot(query){
    if(/^Err - unknown region$/i.test(line))tree[key]='Missing'
    else if(line.split(' ')[0].toLowerCase()===key)tree[key]=line
    else throw Error('Could not confirm exact region '+key+'. Check the region tree manually.')
+  }
+  if(room){
+   const repeat=await query('get repeat',/^>\s*(on|off)$/)
+   return {key,version,name,region,hash,local,flood,tree,repeat}
   }
   const filters=await query('get flood.rule',/^(.+)$/)
   const rules=[]
@@ -152,7 +157,10 @@ export function matchesPolicy(snapshot){
  })
 }
 
-export function settingsError({name,password}) {
+export function settingsError({name,password,room,guest}) {
+ if(room && !name?.trim()) return ['node','Enter a room server name.']
+ if(room && !/^[!-~]{1,15}$/.test(guest || '')) return ['guest','Use 1–15 printable ASCII characters without spaces.']
+ if(room && guest===password) return ['guest','Choose a guest password different from the admin password.']
  if(name && !/^[a-zA-Z0-9][a-zA-Z0-9 ._-]{0,23}$/.test(name))
    return ['node','Start the name with a letter or number. Use only letters, numbers, spaces, periods, underscores and hyphens.']
  if(!password) return ['password','Enter an admin password.']
@@ -186,21 +194,22 @@ async function verifyRadio(query, preserve) {
  if (!matchesPreset(actual)) throw Error('Radio preset mismatch. Expected '+preset+' but received '+actual+'.')
 }
 
-async function configure(query,{name,password,version,gpsControl,preserve,reconnect}) {
- const before=await snapshot(query)
+async function configure(query,{name,password,version,gpsControl,preserve,reconnect,room,guest}) {
+ const before=await snapshot(query,room)
  if(!before.version.includes(version)) throw Error('Unexpected firmware version.')
  if(preserve) {
    await verifyRadio(query,true)
-   if(await query('get repeat',/^>\s*(.+)$/)!=='on')
+   if(!room && await query('get repeat',/^>\s*(.+)$/)!=='on')
      throw Error('Forwarding is off. No settings changed.')
    return before
  }
  if(reconnect && !confirm('Apply setup to '+before.name+' (key '+before.key.slice(0,12)+'…)?'))
    throw Error('Setup canceled.')
  // Read the post-boot identity: an erase can generate a new key.
- if(!name) name='RDU-'+before.key.slice(0,8).toUpperCase()
- if(settingsError({name,password})) throw Error('Check name and password.')
- const target={name,region:defaults.scope,hash:String(defaults.pathBytes-1),local:String(defaults.localMinutes),flood:String(defaults.floodHours),replace:!matchesPolicy(before)}
+ if(!room && !name) name='RDU-'+before.key.slice(0,8).toUpperCase()
+ if(settingsError({name,password,room,guest})) throw Error('Check name and password.')
+ const profile=room ? profiles.companion : defaults
+ const target={name,region:profile.scope,hash:String(profile.pathBytes-1),local:String(defaults.localMinutes),flood:String(defaults.floodHours),replace:!room && !matchesPolicy(before)}
  const commands=plan(before,target)
   if(target.replace){
    if(!/^>\s*(off$|\d+=)/i.test(before.filters)||!before.complete)
@@ -211,6 +220,11 @@ async function configure(query,{name,password,version,gpsControl,preserve,reconn
    const echoed=await query('password '+password,/^password now: (.+)$/)
    if(echoed!==password || await query('get password',/^>\s*(.+)$/)!==password)
      throw Error('Admin password verification failed.')
+   if(room){
+     await query('set guest.password '+guest,/^OK$/)
+     if(await query('get guest.password',/^>\s*(.+)$/)!==guest)
+       throw Error('Guest password verification failed.')
+   }
    for(const line of commands){
     if(line==='region get *'||line==='get flood.rule')continue // included in snapshot below
 
@@ -230,18 +244,22 @@ async function configure(query,{name,password,version,gpsControl,preserve,reconn
     }else await query(line,/^OK$/)
    }
 
-   const after=await snapshot(query)
+   const after=await snapshot(query,room)
    for(const key of ['name','region','hash','local','flood'])
     if(after[key]!==target[key])throw Error('Readback mismatch for '+key+': expected '+target[key]+', received '+after[key]+'.')
    if(after.key!==before.key)throw Error('Identity changed.')
-   if(target.replace){
+   if(room){
+    if(after.repeat!==before.repeat)throw Error('Repeater setting changed unexpectedly.')
+   }else if(target.replace){
     if(!matchesPolicy(after))throw Error('Check wildcard exceptions and all five flood rules, including advert priority 200.')
    }
    else if(after.filters!==before.filters||JSON.stringify(after.rules)!==JSON.stringify(before.rules)||
     after.wildcard!==before.wildcard)throw Error('Check the forwarding policy manually.')
    await verifyRadio(query,false)
-   if(await query('get repeat',/^>\s*(.+)$/)!=='on') await query('set repeat on',/^OK/i)
-   await query('get repeat',/^>\s*on$/)
+   if(!room){
+     if(await query('get repeat',/^>\s*(.+)$/)!=='on') await query('set repeat on',/^OK/i)
+     await query('get repeat',/^>\s*on$/)
+   }
    after.timeStatus=await syncClock(query)
    if(gpsControl){
      const location=await configureLocation(query)
@@ -315,7 +333,7 @@ export async function configureClock(query,state) {
 export async function syncClock(query, now=Date.now) {
  const start=now()
  const epoch=Math.floor(start/1000)
- const failed='Clock sync could not be verified. Check the repeater clock.'
+ const failed='Clock sync could not be verified. Check the radio clock.'
  try {
    const reply=await query('time '+epoch,/^(.+)$/)
    const ahead=/clock cannot go backwards/i.test(reply)
@@ -326,7 +344,7 @@ export async function syncClock(query, now=Date.now) {
    const [,hour,minute,day,month,year]=parts.map(Number)
    const reported=Date.UTC(year,month-1,day,hour,minute)
    if(reported>Math.floor(now()/60000)*60000)
-     return 'Repeater clock is ahead of this computer. Cascade will not move it backward.'
+     return 'Radio clock is ahead of this computer. Cascade will not move it backward.'
    if(reported<Math.floor(start/60000)*60000) return failed
    return 'Clock verified · '+utc
  } catch {

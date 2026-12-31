@@ -29,7 +29,7 @@ with sync_playwright() as pw:
         assert result['revision']==manifest['revision'] and result['source']=='https://flasher.rdumesh.org/data/v1/manifest.json'
         return result
 
-    for role in ('companion','repeater'):
+    for role in ('companion','repeater','room-server'):
         page.goto(base+'/?role='+role)
         info = page.request.get(base+'/agents/capabilities.json').json()
         context = next(c for c in info['contexts'] if c['role']==role)

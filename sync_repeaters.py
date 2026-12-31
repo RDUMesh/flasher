@@ -1,4 +1,4 @@
-"""Stage the reviewed Cascade repeater targets. Switch the entire catalog atomically."""
+"""Stage the reviewed Cascade repeater and room server targets. Switch the entire catalog atomically."""
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
@@ -13,10 +13,26 @@ def require(ok, label):
     if not ok:
         raise ValueError(label)
 
-def publish(tag, assets, cache=None):
-    rows = json.loads(catalog.read_text())
+def publish(tag, assets, cache=None, *, role='repeater', previous=False):
+    room = role == 'room-server'
+    source = catalog.with_name('rooms.json') if room else catalog
+    rows = json.loads(source.read_text())
+    if room and not previous:
+        # Only LoRa devices for the RDUMesh band. Reduced and bootloader
+        # bundles are alternatives for the same devices.
+        suffix = '-'+tag+'.capabilities.json'
+        upstream = {name[:-len(suffix)] for name in assets
+                    if name.endswith(suffix) and '_room_server' in name.lower()
+                    and '-full-' in name and 'with-bootloader' not in name
+                    and '400m33s' not in name.lower()}
+        reviewed = {item['target'] for item in rows.values()}
+        require(len(rows) == len(reviewed) and reviewed == upstream,
+                'Review Cascade room targets: '+str(sorted(upstream ^ reviewed)))
+    if room and previous:
+        rows = {k:v for k,v in rows.items() if v['target']+'-'+tag+'.capabilities.json' in assets}
+        require(rows, 'No previous room builds')
     companions = json.loads((site/'boards.json').read_text())
-    folder = 'rdu1-repeater-' + tag
+    folder = 'rdu1-' + role + '-' + tag
     out = site/'firmware'/folder
     out.mkdir(parents=True, exist_ok=True)
     files = {}
@@ -40,7 +56,9 @@ def publish(tag, assets, cache=None):
         target = item['target']
         stem = target+'-'+tag
         caps = json.loads(data(stem+'.capabilities.json'))
-        require(caps['verified'] is True and 'repeater' in target.lower(), target)
+        require(caps['verified'] is True and role.replace('-', '_') in target.lower(), target)
+        if room:
+            require(caps['artifact_target'] in (target, target.split('-full-')[0]), target)
         for notice in caps.get('third_party_notices', []):
             notices.add((notice['file'],notice['sha256']))
         if 'shared' in item:
@@ -71,7 +89,13 @@ def publish(tag, assets, cache=None):
                     merged[65536:65536+len(binary)]==binary, target+' layout')
             save(key+'.bin',binary)
             save(key+'-merged.bin',merged)
-        require(tag.encode() in binary, target+' version')
+        if room:
+            require(b'room-server' in binary and b'guest.password' in binary, target+' room CLI')
+        version = tag
+        if room and '_observer_mqtt' in target and tag.encode() not in binary:
+            version = tag.replace('-dev-', '-dev-observer-')
+            item['consoleVersion'] = version
+        require(version.encode() in binary, target+' version')
         require(all(x in binary for x in (b'flood.rule',b'path.hash.mode',struct.pack('<f',910.525))),target)
         require(key not in companions or companions[key]['chip']==chip, target+' chip')
         item.update(chip=chip, gpsControl=b'gps advert' in binary)
@@ -82,10 +106,10 @@ def publish(tag, assets, cache=None):
         text=data(name)
         require(sha256(text).hexdigest()==digest,name)
         save(name,text)
-    staged=site/'repeater.next'
-    staged.write_text(json.dumps(dict(version='repeater-'+tag,folder=folder,boards=rows,files=files,
-        catalog=sha256(catalog.read_bytes()).hexdigest()),indent=2))
-    staged.replace(site/'repeater.json')
+    staged=site/(role+'.next')
+    staged.write_text(json.dumps(dict(version=role+'-'+tag,folder=folder,boards=rows,files=files,
+        catalog=sha256(source.read_bytes()).hexdigest()),indent=2))
+    staged.replace(site/(role+'.json'))
     print('Published',tag,len(rows))
 
 def sync():
@@ -105,13 +129,19 @@ def sync():
     fetch(tag)
 
 
-def fetch(tag):
+def fetch(tag, *, rooms=False, previous=False):
+    assets = release_assets(tag)
+    publish(tag,assets)
+    if rooms:
+        publish(tag,assets,role="room-server",previous=previous)
+
+def release_assets(tag):
     assets={}
     for prefix in ['full-profiles','lora-ota','lora-ota-2','lora-ota-3']:
         release=json.loads(get(api+'/tags/'+prefix+'-'+tag))
         require(not release['draft'] and not release['prerelease'],prefix)
         assets.update({a['name']:a for a in release['assets']})
-    publish(tag,assets)
+    return assets
 
 if __name__=='__main__':
     sync()

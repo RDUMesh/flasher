@@ -42,16 +42,16 @@ def generate():
         for build in [image,image.get('previous')]:
             if not build or not any(k.startswith(board_id+'.') for k in build['files']):
                 continue
-            if family != 'repeater':
+            if family not in ('repeater','room-server'):
                 check_board(Path('site/firmware')/build['folder'],board_id,board)
             results.append(dict(id=board_id,family=family,build=build['folder'],
                 evidence='upstream capability and image checks, regional settings require provisioning'
-                if family=='repeater' else 'application package, us-nc and starter hashtag markers',
+                if family in ('repeater','room-server') else 'application package, us-nc and starter hashtag markers',
                 runtime='unknown'))
-    for family,key in [('meshcore','manifest'),('cascade','cascade'),('repeater','repeater')]:
+    for family,key in [('meshcore','manifest'),('cascade','cascade'),('repeater','repeater'),('room-server','room-server')]:
         image=read('site/'+key)
         for id,board in image.get('boards',boards).items():
-            if family=='repeater' or board.get(family):
+            if family in ('repeater','room-server') or board.get(family):
                 audit(family,id,board,image)
     for id,entry in read('site/standalone').items():
         audit(entry['family'],id,boards.get(id,entry['hardware']),entry['release'])
