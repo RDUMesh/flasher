@@ -8,6 +8,12 @@ Use the active role’s device and release lists to obtain an exact id, family a
 
 On explicit request prepare_configuration selects the build and fills the public name for review. The operator handles credentials, confirmation and hardware. get_provisioning_status takes no arguments and reports this tab’s progress and checks. Reloading clears that history. Use the ordinary picker when browser tools are unavailable.
 
+## USB setup for repeaters and room servers
+
+Choose settings before flashing. Back up your radio before choosing an erase option. On Nordic boards, **Erase before flashing** downloads and verifies both packages first. It waits for the selected bootloader port to disconnect and return before sending firmware. If the bootloader does not return, enter DFU and flash without erasing again. **Erase only** stops after sending the erase utility.
+
+After flashing, the page retries opening the same port and reading the initial firmware version for about 30 seconds. A different port requires manual selection. For a fresh configuration on a different port, check the radio name and public key before applying credentials. Automatic retries never replay configuration writes. Wait for the unplug message after verification and USB release.
+
 ## Room servers
 
 Choose [Room Server](https://flasher.rdumesh.org/?role=room-server) and match the exact hardware. RAK4631 defaults to Standard. Choose Ethernet only with a RAK13800. Use a 910.525 MHz capable radio. The reviewed full builds in rooms.json cover Cascade’s ESP32 and Nordic hardware, excluding 400 MHz modules and generic ESP-NOW. Reduced and bootloader bundles are alternate builds for the same boards. The image workflow checks both releases using the same Cascade assets, digest checks, notices and USB formats as repeaters.

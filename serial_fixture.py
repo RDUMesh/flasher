@@ -1,13 +1,22 @@
 mock = """
 window.commands=[]
+window.requests=0
+window.serialEvents=new EventTarget()
 window.radioName=''
 window.identity='3a7f92bc'
 window.local='120'
 window.regions={us:'us F','us-southeast':'us-southeast F','us-nc':'us-nc F',rdu:'rdu F'}
 window.rules=['1 type=grp_txt hops=all channel=public in=none stop']
-Object.defineProperty(navigator,'serial',{value:{requestPort:async()=>{
+Object.defineProperty(navigator,'serial',{value:{addEventListener:serialEvents.addEventListener.bind(serialEvents),
+ removeEventListener:serialEvents.removeEventListener.bind(serialEvents),
+ getPorts:async()=>[window.selectedPort,{open(){throw Error('Wrong radio')}}],
+ requestPort:async()=>{
+ requests++
  let queue
- return {getInfo:()=>({usbVendorId:123}),open:async()=>{}, close:async()=>{},
+ return window.selectedPort={getInfo:()=>({usbVendorId:123}),open:async()=>{
+   window.closedPort=false
+   if(window.openFailures>0){openFailures--;throw new DOMException('Booting','NetworkError')}
+ }, close:async()=>{window.closedPort=true},
  readable:new ReadableStream({start(c){queue=c}}),
  writable:new WritableStream({write(bytes){
  const query=new TextDecoder().decode(bytes).trim()
@@ -69,7 +78,7 @@ Object.defineProperty(navigator,'serial',{value:{requestPort:async()=>{
  if(query==='gps advert prefs' && query!==window.rejectCommand)window.policy='> prefs'
  if(query===window.rejectCommand)replies[query]='Err - rejected'
 
- if(window.drop && query==='get name'){queue.close();return}
+ if(query===window.disconnectAt || (window.drop && query==='get name')){queue.close();return}
  const line=query+'\\r\\n  -> '+(replies[query]||'Err - unknown region')+'\\r\\n'
  for(const part of [line.slice(0,-3),line.slice(-3)])queue.enqueue(new TextEncoder().encode(part))
  }})}
@@ -92,6 +101,17 @@ def simulate_transfer(page):
       }
       Dfu.forceDfuMode = async () => { window.dfu = true }
       Dfu.prototype.sendImage = async function(image, report) {
+        if (window.chainErase) {
+          window.chainErase=false
+          window.erased=image.firmware.length
+          for(const type of ['disconnect','connect']) {
+            const event=new Event(type)
+            Object.defineProperty(event,'target',{value:this.port})
+            serialEvents.dispatchEvent(event)
+          }
+          report(image.firmware.length)
+          return
+        }
         if (window.sendingEraser) {
           window.erased = image.firmware.length
           report(image.firmware.length)

@@ -39,7 +39,6 @@ with sync_playwright() as playwright:
             page.click('.board[value="heltec_v3"]')
             page.evaluate("window.chip='ESP32-S3'")
             page.select_option('#mode','new')
-            page.once('dialog',lambda dialog:dialog.accept())
         page.evaluate("window.room=true;window.commands=[];window.policy='> none'")
         page.check('#match')
         assert page.input_value('#guest')=='hello'
@@ -51,9 +50,27 @@ with sync_playwright() as playwright:
         page.fill('#guest','testAdmin')
         assert page.is_disabled('#install')
         page.fill('#guest',guest)
+        if board=='rak_4631' and page.evaluate('window.room===true'):
+            page.check('#fresh')
+            assert not page.is_checked('#match')
+            page.check('#match')
+            page.evaluate('window.chainErase=true')
+        page.evaluate('window.requests=0;window.openFailures=2;window.closedPort=false')
         page.click('#install')
+        page.wait_for_selector('#steps')
+        assert not page.is_visible('#actions')
         page.wait_for_function("!document.querySelector('#change').disabled")
+        assert page.evaluate('requests===1 && closedPort && openFailures===0')
+        assert page.is_visible('#unplug'),page.text_content('#status')
+        assert not page.is_visible('#installation')
+        assert not page.is_visible('#key')
+        assert 'Clock synchronized' in page.inner_text('#verified')
+        assert 'Repeater mode is off' in page.inner_text('#verified')
+        assert 'testAdmin' not in page.text_content('#done')
+        page.click('#technical summary')
         assert page.is_visible('#done'),page.inner_text('#status')
+        if board=='rak_4631':
+            assert page.evaluate('window.erased>0 && writes===1')
         assert 'Oak Hill' in page.inner_text('#result')
         assert 'Repeater mode is off' in page.inner_text('#policy-result')
         assert 'Admin and guest credentials' in progress()['checks']
@@ -79,7 +96,21 @@ with sync_playwright() as playwright:
     page.click('#resume')
     page.wait_for_selector('#done')
     assert progress()['phase']=='verified'
-    assert 'Repeater mode is on' in page.inner_text('#policy-result')
+    assert 'Repeater mode is on' in page.inner_text('#verified')
+    assert 'password' not in page.inner_text('#verified')
     assert all(c.startswith(('get ','ver','region get','region default')) for c in page.evaluate('commands'))
+    # A disconnect after writing the password must never restart provisioning.
+    page.click('#change')
+    page.click('.board[value="rak_4631"]')
+    page.fill('#node','Oak Hill')
+    page.fill('#password','testAdmin')
+    page.fill('#again','testAdmin')
+    page.check('#match')
+    page.evaluate("window.previousVersion=null;window.commands=[];window.disconnectAt='get password'")
+    page.click('#install')
+    page.wait_for_selector('#resume')
+    assert progress()['phase']=='incomplete'
+    assert page.evaluate("commands.filter(c=>c.startsWith('password ')).length") == 1
+    assert not page.is_visible('#unplug')
     print(len(targets),'room targets, Nordic and ESP32 setup and preservation passed')
     browser.close()

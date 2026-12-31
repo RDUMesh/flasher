@@ -64,8 +64,6 @@ def exercise(page, url, previous=False):
                 page.evaluate('delete window.espWrite')
             else:
                 page.evaluate('window.writes = 0')
-            if mode=='new':
-                page.once('dialog',lambda dialog:dialog.accept())
             page.check('#match')
             suffix = {'update':'.bin','new':'-merged.bin','dfu':'.zip'}[mode]
             with page.expect_response(prefix+key+suffix):
