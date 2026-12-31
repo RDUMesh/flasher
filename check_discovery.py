@@ -50,7 +50,7 @@ def verify(base, manifest, origin):
         for tool in tools:
             names.append(tool['name'])
             assert tool['description'] in unescape(guide)
-            assert tool['effect'] == ('selection' if tool['name']=='prepare_flash' else 'read')
+            assert tool['effect'] == ('selection' if tool['name'] in ('prepare_flash','prepare_configuration') else 'read')
     assert re.findall(r'<h3>([a-z0-9_]+)</h3>',guide) == names
     assert re.findall(r'`([a-z0-9_]+)`',text) == names
     print('Discovery verified', origin, len(names), doc['siteRevision'])

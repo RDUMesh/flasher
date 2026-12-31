@@ -18,7 +18,7 @@ export function discovery(site, contexts, enabled, alias) {
     ? 'Find MeshCore settings, channels and setup steps for Raleigh, Durham, Chapel Hill and the surrounding counties. A county match does not predict reception.'
     : 'Check radio variants and available firmware. Choose the correct role before looking up a board. An available build does not establish hardware qualification.'
   const safety = portal ? 'All portal tools are read-only.' :
-    'Only select a build on explicit request. Selection changes the page only. It cannot confirm, connect, download, erase or flash. Back up first and verify the exact hardware yourself.'
+    'Only select a build or prefill public setup fields on explicit request. Enter credentials manually. Selection changes the page only. It cannot confirm, connect, download, erase or flash. Back up first and verify the exact hardware yourself.'
   const availability = enabled
     ? 'Open a launch page in a compatible browser and check its live WebMCP tools before use.'
     : 'WebMCP is disabled for this build. Use the public data files instead.'

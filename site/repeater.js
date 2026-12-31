@@ -157,12 +157,17 @@ export function matchesPolicy(snapshot){
  })
 }
 
+export function nameError(name,room) {
+ if(room && !name?.trim()) return 'Enter a room server name.'
+ if(name && !/^[a-zA-Z0-9][a-zA-Z0-9 ._-]{0,23}$/.test(name))
+   return 'Start the name with a letter or number. Use only letters, numbers, spaces, periods, underscores and hyphens.'
+}
+
 export function settingsError({name,password,room,guest}) {
- if(room && !name?.trim()) return ['node','Enter a room server name.']
+ const issue=nameError(name,room)
+ if(issue) return ['node',issue]
  if(room && !/^[!-~]{1,15}$/.test(guest || '')) return ['guest','Use 1–15 printable ASCII characters without spaces.']
  if(room && guest===password) return ['guest','Choose a guest password different from the admin password.']
- if(name && !/^[a-zA-Z0-9][a-zA-Z0-9 ._-]{0,23}$/.test(name))
-   return ['node','Start the name with a letter or number. Use only letters, numbers, spaces, periods, underscores and hyphens.']
  if(!password) return ['password','Enter an admin password.']
  if(password.length>15) return ['password','Admin password is too long. Use at most 15 characters.']
  if(!/^[!-~]+$/.test(password)) return ['password','Use printable ASCII characters without spaces.']

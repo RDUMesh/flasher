@@ -7,13 +7,17 @@ from serial_fixture import mock, simulate_transfer
 
 url = sys.argv[1].rstrip('/')
 with sync_playwright() as playwright:
-    browser = playwright.chromium.launch()
+    browser = playwright.chromium.launch(args=['--enable-blink-features=WebMCP,WebMCPTesting'])
     page = browser.new_page()
     page.set_default_timeout(16000)
     image = page.request.get(url+'/room-server.json').json()
     page.add_init_script(mock.replace('VERSION_PLACEHOLDER',image['version'].removeprefix('room-server-')))
     page.goto(url+'/?role=room-server')
     page.wait_for_selector('.board')
+    def progress():
+        state = json.loads(page.evaluate("navigator.modelContextTesting.executeTool('get_provisioning_status','{}')"))
+        assert all(secret not in str(state) for secret in ['testAdmin','roomGuest','Oak Hill','3a7f92bc'])
+        return state
     simulate_transfer(page)
     targets = page.evaluate("""() => [...document.querySelectorAll('.board')].flatMap(card => {
       card.click()
@@ -52,6 +56,7 @@ with sync_playwright() as playwright:
         assert page.is_visible('#done'),page.inner_text('#status')
         assert 'Oak Hill' in page.inner_text('#result')
         assert 'Repeater mode is off' in page.inner_text('#policy-result')
+        assert 'Admin and guest credentials' in progress()['checks']
         commands=page.evaluate('commands')
         assert 'set guest.password '+guest in commands and 'get guest.password' in commands
         assert not any(cmd.startswith(('set repeat','set flood.rule','del flood.rule')) for cmd in commands)
@@ -67,11 +72,13 @@ with sync_playwright() as playwright:
     page.evaluate("window.commands=[];window.forwarding='> on'")
     page.click('#install')
     page.wait_for_selector('#resume')
+    assert progress()['phase']=='incomplete'
     assert page.evaluate('commands')==['ver','get role']
     page.evaluate("window.room=true;window.commands=[]")
     page.evaluate("v=>window.previousVersion=v",image['previous']['version'].removeprefix('room-server-'))
     page.click('#resume')
     page.wait_for_selector('#done')
+    assert progress()['phase']=='verified'
     assert 'Repeater mode is on' in page.inner_text('#policy-result')
     assert all(c.startswith(('get ','ver','region get','region default')) for c in page.evaluate('commands'))
     print(len(targets),'room targets, Nordic and ESP32 setup and preservation passed')
