@@ -54,7 +54,7 @@ with sync_playwright() as playwright:
             page.check('#fresh')
             assert not page.is_checked('#match')
             page.check('#match')
-            page.evaluate('window.chainErase=true')
+            page.evaluate('window.chainErase=true; window.startPid=0x8029')
         page.evaluate('window.requests=0;window.openFailures=2;window.closedPort=false')
         page.click('#install')
         page.wait_for_selector('#steps')
@@ -70,7 +70,8 @@ with sync_playwright() as playwright:
         page.click('#technical summary')
         assert page.is_visible('#done'),page.inner_text('#status')
         if board=='rak_4631':
-            assert page.evaluate('window.erased>0 && writes===1')
+            assert page.evaluate('window.erased>0 && writes===1 && resets===1')
+            page.evaluate('window.startPid=0x002a')
         assert 'Oak Hill' in page.inner_text('#result')
         assert 'Repeater mode is off' in page.inner_text('#policy-result')
         assert 'Admin and guest credentials' in progress()['checks']
@@ -99,6 +100,23 @@ with sync_playwright() as playwright:
     assert 'Repeater mode is on' in page.inner_text('#verified')
     assert 'password' not in page.inner_text('#verified')
     assert all(c.startswith(('get ','ver','region get','region default')) for c in page.evaluate('commands'))
+    # Distinct bootloader handles must pause the chain without replaying erase.
+    page.click('#change')
+    page.click('.board[value="rak_4631"]')
+    page.fill('#node','Oak Hill')
+    page.fill('#password','testAdmin')
+    page.fill('#again','testAdmin')
+    page.check('#fresh')
+    page.check('#match')
+    page.evaluate('window.previousVersion=null;window.extraBootloader=true;window.chainErase=true;window.writes=0;window.requests=0')
+    page.click('#install')
+    page.wait_for_selector('#handoff')
+    assert page.evaluate('writes===0 && requests===1')
+    assert 'Firmware is still pending' in page.inner_text('#handoff')
+    assert page.input_value('#node')=='Oak Hill'
+    page.click('#authorize')
+    page.wait_for_selector('#done')
+    assert page.evaluate('writes===1 && requests===2')
     # A disconnect after writing the password must never restart provisioning.
     page.click('#change')
     page.click('.board[value="rak_4631"]')

@@ -73,7 +73,8 @@
 <p>Back up your radio first. To return to the manufacturer’s build, use the <a href="https://lowmesh.com/flasher" target="_blank" rel="noopener">LowMesh flasher ↗</a>.</p>
 </details>
 <div id="nordic">
-<p>Connect one radio with a USB data cable. Choose <b>Enter DFU</b>. If its USB drive is already visible, you’re ready.</p>
+<p id="auto-dfu" hidden>Connect one RAK4631 by USB. Flashing starts the bootloader automatically. No USB drive is required.</p>
+<p id="manual-dfu">Connect one radio with a USB data cable. Choose <b>Enter DFU</b>. If its USB drive is already visible, you’re ready.</p>
 <p id="separate"><b>Update</b> · Choose <b>Flash</b> to install without erasing.<br>
 <b>Clean start</b> · Back up first. Choose <b>Erase only</b>, wait for the radio to restart, then <b>Flash</b>. Erase before switching from Meshtastic or whenever you want to start over. This clears your identity, contacts and settings.</p>
 <label id="fresh-label" hidden><input id="fresh" type="checkbox">Erase before flashing</label>
@@ -119,6 +120,11 @@
 <h2>Setting up your radio</h2>
 <ol></ol>
 Keep your radio connected.
+<div id="handoff" hidden>
+<p role="status" id="handoff-note"></p>
+<button id="authorize">Select radio</button>
+<button id="stop-setup">Stop here</button>
+</div>
 </div>
 <progress hidden max="100" value="0"></progress>
 <p role="status" id="status"></p>
@@ -161,4 +167,4 @@ Keep your radio connected.
 <a href="https://meshcore.io/" target="_blank" rel="noopener">MeshCore ↗</a> ·
 <a href="https://github.com/mikecarper/MeshCore" target="_blank" rel="noopener">KeyMind Cascade ↗</a>
 </footer>
-</main><script type="module" src="/app.js?v=evidence1"></script></html>
+</main><script type="module" src="/app.js?v=rak1"></script></html>

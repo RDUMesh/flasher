@@ -90,13 +90,14 @@ with sync_playwright() as p:
         if board=='rak_4631':
             assert not page.locator('#gps-option').count()
             page.evaluate("window.policy='> none';window.gpsState='GPS unavailable'")
-            page.click('#dfu')
-            page.wait_for_selector('text=Look for the radio’s USB drive')
+            assert not page.is_visible('#dfu')
+            assert page.is_visible('#auto-dfu')
             page.evaluate('window.sendingEraser=true')
             page.click('#erase')
             page.wait_for_selector('text=Erase utility sent')
             page.evaluate('window.sendingEraser=false')
             assert page.evaluate('window.erased')>0
+            assert page.evaluate('resets')==0
             assert page.is_checked('#match') and page.is_enabled('#install')
             assert not page.input_value('#node')
             assert page.input_value('#again')==page.input_value('#password')
