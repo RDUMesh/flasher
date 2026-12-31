@@ -5,6 +5,7 @@ site/firmware/
 site/manifest.json
 site/FLASH_ERASE_*.zip
 site/cascade.json
+site/room-server.json
 site/*_QSPIFlash_Format-*.zip
 
 /site/sitemap.xml

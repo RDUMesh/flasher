@@ -1,6 +1,12 @@
-# RDUMesh companion flasher
+# RDUMesh flasher
 
 [flasher.brandyapple.com](https://flasher.brandyapple.com) distributes regional MeshCore and KeyMind Cascade companion firmware and standalone builds for selected radios. Choose a device first. The recommended build is selected initially. A manual choice persists for that device in the tab. If it disappears, choose again. Each additional family appears only for boards with complete packages. The [inventory](inventory.md) covers 49 portable upstream entries plus the LowMesh Pocket-Ranger, with 55 distinct build choices. The catalog in `site/boards.json` drives both release matrices, packaging, download verification, hardware-specific erasure and the browser. Use only hardware supporting 910.525 MHz. The V4 Cascade target is V4.2/V4.3 with FEM. The Pico W and Pico 2 W use manual UF2 copies. Pairing instructions appear only after a successful browser firmware transfer.
+
+## Room servers
+
+Choose [Room Server](https://flasher.rdumesh.org/?role=room-server) and match the exact hardware. RAK4631 defaults to Standard. Choose Ethernet only with a RAK13800. Use a 910.525 MHz capable radio. The reviewed full builds in rooms.json cover Cascade’s ESP32 and Nordic hardware, excluding 400 MHz modules and generic ESP-NOW. Reduced and bootloader bundles are alternate builds for the same boards. The image workflow checks both releases using the same Cascade assets, digest checks, notices and USB formats as repeaters.
+
+Fresh setup requires a public room name and a confirmed admin password. The editable guest password defaults to `hello`. Anyone who knows it can join and post. Setup applies the companion scope and two-byte paths, repeater advert intervals and saved-position policy where supported. Saved coordinates can appear on public maps. It verifies the radio and credentials over USB, leaves forwarding and flood rules untouched and reports the actual repeater state. Keep settings skips writes. Run `python3 test_rooms.py http://127.0.0.1:8080` against the assembled site with Playwright for simulated transfers.
 
 ## Adding a companion
 

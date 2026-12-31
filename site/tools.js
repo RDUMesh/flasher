@@ -28,7 +28,7 @@ export function pickerBundle(catalog, prepare, generation) {
         const ticket = ++request
         const initial = generation()
         const changed = () => ticket!==request || generation()!==initial ||
-          (new URLSearchParams(location.search).get('role')==='repeater')!==(role==='repeater')
+          (new URLSearchParams(location.search).get('role') || 'companion') !== role
         const conflict = {error:'The page changed. Check the current selection.'}
         if (changed()) return conflict
         const device=find(q)

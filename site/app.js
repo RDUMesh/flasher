@@ -1,5 +1,5 @@
 import {mount} from './webmcp.js?v=compat1'
-import {loadCatalog} from './catalog.js?v=catalog2'
+import {loadCatalog} from './catalog.js?v=rooms1'
 let families, models, supported, finishProfile, releaseFor, hasPrevious
 import {Dfu, DfuMode, readDfuPackage} from './lib/dfu.js'
 
@@ -11,12 +11,26 @@ let boards, release, selected, busy = false
 const firmware = byId('firmware')
 const retry = byId('retry')
 retry.onclick = () => location.reload()
-const repeater = new URLSearchParams(location.search).get('role') === 'repeater'
+const role = new URLSearchParams(location.search).get('role')
+const room = role === 'room-server'
+const managed = room || role === 'repeater'
 const keep = byId('keep'), resume = byId('resume'), done = byId('done')
 let provisioning
-byId(repeater ? 'repeater-role' : 'companion-role').setAttribute('aria-current','page')
-if (repeater) {
-  byId('intro').textContent = 'Extend the mesh with a KeyMind Cascade repeater.'
+byId(managed ? role+'-role' : 'companion-role').setAttribute('aria-current','page')
+if (managed) {
+  if (room) {
+    byId('provision').querySelector('legend').textContent = 'Room server settings'
+    byId('keep-label').lastChild.textContent = 'Update an existing Cascade room server and keep its settings'
+    byId('credentials').querySelector('p').textContent = 'On supported room servers, saved coordinates are shared in local and flood adverts and may appear on public maps.'
+    byId('name-label').textContent = 'Room server name (required)'
+    byId('node').placeholder = 'Room name'
+    byId('node').required = true
+    byId('name-help').textContent = 'Choose a public name up to 24 characters.'
+    byId('room-access').hidden = false
+    byId('setup-note').textContent = 'Setup replaces the name, admin and guest passwords, radio settings and advert intervals. Keep the radio connected until verified.'
+    byId('done').querySelector('h2').textContent = '03  Room server verified'
+  }
+  byId('intro').textContent = room ? 'Host a chat room with KeyMind Cascade.' : 'Extend the mesh with a KeyMind Cascade repeater.'
   byId('firmware-label').hidden = firmware.hidden = true
   byId('defaults').innerHTML = '<summary>RDUMesh settings</summary><p></p>'
 }
@@ -37,20 +51,21 @@ function showNextStep(id, family) {
 function clearSetup() {
   done.hidden = resume.hidden = true
   byId('password').value = byId('again').value = ''
+  byId('guest').value = 'hello'
   keep.checked = false
 }
 function settings() {
-  return {name:byId('node').value.trim(), password:byId('password').value,
+  return {room, guest:byId('guest').value, name:byId('node').value.trim(), password:byId('password').value,
     preserve:keep.checked, gpsControl:release.boards?.[selected]?.gpsControl ?? boards[selected].gpsControl,
-    version:release.version.slice('repeater-'.length)}
+    version:release.boards?.[selected]?.consoleVersion ?? release.version.slice(role.length+1)}
 }
 function ready() {
-  if (!repeater || keep.checked) return true
+  if (!managed || keep.checked) return true
   const values = settings()
   const error = provisioning.settingsError(values) ||
     (!byId('again').value ? ['again','Confirm your admin password.'] :
     values.password !== byId('again').value ? ['again','Passwords do not match.'] : null)
-  for (const field of ['node','password','again']) {
+  for (const field of ['node','password','again','guest']) {
     const invalid = error?.[0] === field
     byId(field).setAttribute('aria-invalid',String(invalid && !!byId(field).value))
     byId(field+'-error').textContent = invalid ? error[1] : ''
@@ -84,7 +99,7 @@ function controls() {
     byId(action).hidden = esp()
     byId(action).disabled = install.disabled || esp()
   }
-  if (repeater) {
+  if (managed) {
     byId('keep-label').hidden = mode.value === 'new'
     byId('credentials').hidden = keep.checked
     byId('provision').disabled = busy
@@ -114,11 +129,11 @@ function configureModel(id, name, target) {
   hardware.hidden = !options
   variant.replaceChildren()
   if (!options) return select(id, name)
-  const rak = repeater && id.startsWith('rak_')
+  const rak = managed && id.startsWith('rak_')
   hardware.open = !rak
   byId('hardware-title').textContent = rak ? 'Special hardware or existing installation' : 'Hardware version'
   byId('variant-help').textContent = rak
-    ? 'For a new repeater, use Standard (Unified). ' + (id === 'rak_4631' ? 'Choose Ethernet only with a RAK13800. ' : '') + 'For an existing installation, match its current OTA target.'
+    ? room ? 'Choose Ethernet only with a RAK13800.' : 'For a new repeater, use Standard (Unified). ' + (id === 'rak_4631' ? 'Choose Ethernet only with a RAK13800. ' : '') + 'For an existing installation, match its current OTA target.'
     : 'Check the hardware version on your radio before flashing.'
   for (const [target, label] of Object.entries(options)) variant.add(new Option(label, target))
   variant.onchange = () => {
@@ -178,8 +193,8 @@ function select(id, name, model = id) {
   const recommended = preferred || available.find(item => item.id === 'meshcore')
   const key = 'companion-choice:' + id + ':' + boards[id].chip
   let saved
-  try { if (!repeater) saved = sessionStorage.getItem(key) } catch {}
-  const initial = repeater ? available[0] : saved ?
+  try { if (!managed) saved = sessionStorage.getItem(key) } catch {}
+  const initial = managed ? available[0] : saved ?
     available.find(item => item.id === saved) : recommended
   const options = byId('options')
   options.replaceChildren()
@@ -215,12 +230,12 @@ function select(id, name, model = id) {
   if (!initial && available.length) byId('version').textContent = saved ?
     'Your previous choice is unavailable. Choose a build to continue.' :
     'The recommended builds are unavailable. Choose a build to continue.'
-  if (repeater) byId('installation').scrollIntoView({block:'nearest'})
+  if (managed) byId('installation').scrollIntoView({block:'nearest'})
   else (options.querySelector(':checked') || options.querySelector('input') || retry).focus()
 }
 
 function buildName(image) {
-  return image.version.replace(/^(companion|cascade|repeater|mishmesh|wadamesh|squatch|solo)-/, '')
+  return image.version.replace(/^(companion|cascade|room-server|repeater|mishmesh|wadamesh|squatch|solo)-/, '')
     .split('-halo-keymind-')[0]
 }
 
@@ -273,10 +288,10 @@ function chooseFirmware(id, name, family, previous = false) {
     'Experimental · Awaiting hardware testing on this model.'
   pair.hidden = byId('on-radio').hidden = true
   selected = id
-  if (repeater) {
+  if (managed) {
     clearSetup()
     byId('provision').hidden = false
-    byId('version').textContent = 'KeyMind Cascade · Repeater' + (available ? '' : ' · ' + buildName(release))
+    byId('version').textContent = 'KeyMind Cascade · ' + (room ? 'Room Server' : 'Repeater') + (available ? '' : ' · ' + buildName(release))
     byId('validation').textContent = 'Experimental · Hardware testing pending.'
   }
   match.checked = false
@@ -289,7 +304,7 @@ function chooseFirmware(id, name, family, previous = false) {
   byId('uf2').open = manual()
   byId('confirm').hidden = byId('actions').hidden = manual()
   byId('nordic').hidden = esp() || manual()
-  byId('uf2').hidden = repeater || esp()
+  byId('uf2').hidden = managed || esp()
   byId('ranger').hidden = id !== 'pocket_ranger'
   byId('tracker').hidden = id !== 'sensecap_t1000e'
   byId('reset').hidden = id === 'sensecap_t1000e'
@@ -305,7 +320,7 @@ function chooseFirmware(id, name, family, previous = false) {
 // Never consume a hardware confirmation, persist a preference or replace form input.
 function prepare(device, build) {
   if (busy || match.checked || mode.value || keep.checked || byId('node').value ||
-      byId('password').value || byId('again').value || !done.hidden || !resume.hidden)
+      byId('password').value || byId('again').value || (room && byId('guest').value !== 'hello') || !done.hidden || !resume.hidden)
     return {error:'Finish or clear the current setup manually before changing targets.'}
   if (!device) {
     if (toolSelected) change.click()
@@ -332,11 +347,11 @@ function prepare(device, build) {
 }
 
 async function init() {
-  if (repeater) {
-    provisioning = await import('./repeater.js?v=position1')
-    byId('defaults').querySelector('p').textContent = provisioning.description
+  if (managed) {
+    provisioning = await import('./repeater.js?v=rooms1')
+    byId('defaults').querySelector('p').textContent = room ? provisioning.roomDescription : provisioning.description
   }
-  const catalog = await loadCatalog(repeater,fetchFile)
+  const catalog = await loadCatalog(managed ? role : 'companion',fetchFile)
   const {devices} = catalog
   ;({boards, families, models, supported, finishProfile, releaseFor, hasPrevious} = catalog)
   for (const {id, name, maker} of devices) {
@@ -393,23 +408,31 @@ async function finish(port, reconnect = false) {
   resume.hidden = done.hidden = true
   try {
     const result = await provisioning.provision(port, {...settings(),reconnect}, text => {status.textContent = text})
-    byId('result').textContent = result.name + (keep.checked ? ' · Existing settings preserved. Radio preset and forwarding verified.' : ' · RDUMesh settings and admin password verified.')
+    const verified = room
+      ? ['Room settings and both passwords verified.', 'Existing settings preserved. Radio preset verified.']
+      : ['RDUMesh settings and admin password verified.', 'Existing settings preserved. Radio preset and forwarding verified.']
+    byId('result').textContent = result.name + ' · ' + verified[keep.checked ? 1 : 0]
     byId('time-result').hidden = !result.timeStatus
     byId('time-result').textContent = result.timeStatus || ''
-    byId('policy-result').hidden = !provisioning.matchesPolicy(result)
+    const policy = byId('policy-result')
+    policy.hidden = !room && !provisioning.matchesPolicy(result)
+    if (room) policy.textContent = result.repeat === 'off'
+      ? 'Repeater mode is off. Enable it only if needed. It can drain your battery and use too much airtime.'
+      : 'Repeater mode is on. Relaying traffic can drain your battery and use extra airtime.'
     byId('gps-result').hidden = !result.gps
     byId('gps-result').textContent = result.gps || ''
     byId('announcement').hidden = !result.announcement
     byId('announcement').textContent = result.announcement || ''
     byId('key').textContent = result.key
     byId('password').value = byId('again').value = ''
-    status.textContent = result.canAnnounce === false ? 'Repeater configured. Check position advertising.' :
+    byId('guest').value = 'hello'
+    status.textContent = result.canAnnounce === false ? 'Radio configured. Check position advertising.' :
       result.clockNote ? 'Setup complete. '+result.clockNote : 'Setup complete.'
     done.hidden = false
     done.scrollIntoView({block:'nearest'})
   } catch (error) {
     status.textContent = 'Firmware transferred. Setup incomplete. ' +
-      (error.name === 'Error' ? error.message : 'Wait for the restart and select the repeater’s USB port.')
+      (error.name === 'Error' ? error.message : 'Wait for the restart and select the radio’s USB port.')
     resume.hidden = false
   }
 }
@@ -418,7 +441,7 @@ resume.onclick = async () => {
   busy = true
   controls()
   try { await finish(await navigator.serial.requestPort(), true) }
-  catch { status.textContent = 'Select the restarted repeater to finish setup.' }
+  catch { status.textContent = 'Select the restarted radio to finish setup.' }
   finally { busy = false; controls() }
 }
 install.onclick = () => transfer(false)
@@ -429,7 +452,7 @@ async function transfer(eraseOnly) {
     supported(selected, item, release))
   if (!family) return
   pair.hidden = byId('on-radio').hidden = true
-  if (repeater && (!ready() || (eraseOnly && keep.checked))) return
+  if (managed && (!ready() || (eraseOnly && keep.checked))) return
   done.hidden = resume.hidden = true
   if (eraseOnly && esp()) return
   if (eraseOnly || mode.value === 'new') {
@@ -458,8 +481,8 @@ async function transfer(eraseOnly) {
     status.textContent = eraseOnly ? 'Sending erase utility. Keep your radio connected.' : 'Installing firmware. Keep your radio connected.'
     if (esp()) await flashEsp(port, blob, erase)
     else await new Dfu(port).dfuUpdate(blob, n => { progress.value = n })
-    if (repeater && !eraseOnly) {
-      status.textContent = 'Firmware transferred. Waiting for the repeater to restart…'
+    if (managed && !eraseOnly) {
+      status.textContent = 'Firmware transferred. Waiting for the radio to restart…'
       await new Promise(resolve => setTimeout(resolve,4000))
       await finish(port)
       return
@@ -516,6 +539,6 @@ let edits = 0
 for (const event of ['input','change','click']) document.addEventListener(event,()=>edits++,true)
 const enabled = !!document.querySelector('meta[name="rdumesh-webmcp"][content="enabled"]')
 mount(enabled, async () => {
-  const [catalog, tools] = await Promise.all([catalogReady, import('./tools.js?v=compat1')])
+  const [catalog, tools] = await Promise.all([catalogReady, import('./tools.js?v=rooms1')])
   return tools.pickerBundle(catalog, prepare, () => edits)
 })

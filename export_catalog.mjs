@@ -1,4 +1,4 @@
-import {loadCatalog} from './site/catalog.js'
+import {loadCatalog,roles} from './site/catalog.js'
 import {readFileSync, mkdirSync, writeFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 
@@ -15,8 +15,8 @@ function write(key,data) {
   manifest.files[key] = {url:base+'data/v1/'+key+'.json',sha256:digest(body)}
 }
 const hardware = [], releases = []
-for (const repeater of [false,true]) {
-  const {choices,boards,releaseFor,families} = await loadCatalog(repeater,load)
+for (const role of roles) {
+  const {choices,boards,releaseFor,families} = await loadCatalog(role,load)
   if (!choices.length) throw Error('No installable devices')
   const seen = new Set()
   for (const {releases:options,...device} of choices) {
@@ -39,8 +39,8 @@ for (const repeater of [false,true]) {
   for (const [id,board] of Object.entries(boards)) {
     if (!seen.has(id)) throw Error('No release for '+id)
     for (const family of families) {
-      if (!repeater && !board[family.id]) continue
-      if (!releases.some(r=>r.role===(repeater?'repeater':'companion') && r.id===id && r.family===family.id))
+      if (role==='companion' && !board[family.id]) continue
+      if (!releases.some(r=>r.role===role && r.id===id && r.family===family.id))
         throw Error('Missing '+family.id+' for '+id)
     }
   }
