@@ -1,3 +1,4 @@
+import {modeOf, filters, transition} from './rak-usb.js'
 import {mount} from './webmcp.js?v=compat1'
 import {loadCatalog} from './catalog.js?v=rooms1'
 let families, models, supported, finishProfile, releaseFor, hasPrevious
@@ -108,6 +109,7 @@ async function fetchFile(path) {
   return response
 }
 
+const autoDfu = () => managed && /^rak_4631(?:_|$)/.test(selected)
 function controls() {
   install.disabled = !release || manual() || busy || !match.checked || !navigator.serial
   for (const action of ['erase','dfu']) {
@@ -116,6 +118,10 @@ function controls() {
   }
   if (managed) {
     byId('separate').hidden = true
+    byId('dfu').hidden = esp() || autoDfu()
+    byId('manual-dfu').hidden = autoDfu()
+    byId('auto-dfu').hidden = !autoDfu()
+    if (autoDfu()) byId('reset').hidden = true
     byId('fresh-label').hidden = esp() || keep.checked
     fresh.disabled = busy
     byId('keep-label').hidden = mode.value === 'new' || fresh.checked
@@ -451,6 +457,40 @@ function stage(index) {
   })
 }
 
+// Keep the pending operation in memory while the operator grants access.
+// Selecting a port resumes only the next step, never the previous write.
+async function handoff(port, mode, perform, message) {
+  const next = await transition(port,mode,perform,()=>{
+    status.textContent = mode==='boot' ? 'Waiting for the bootloader…' : 'Waiting for the radio to restart…'
+    progress.hidden=true
+  })
+  if (next) return next
+  const panel=byId('handoff'), choose=byId('authorize'), stop=byId('stop-setup')
+  const note=byId('handoff-note')
+  panel.hidden=false
+  status.textContent=''
+  note.textContent=message
+  choose.textContent=mode==='boot' ? 'Select RAK4631 bootloader' : 'Select restarted RAK4631'
+  choose.focus()
+  try {
+    return await new Promise(resolve=>{
+      stop.onclick=()=>resolve(null)
+      choose.onclick=async()=>{
+        choose.disabled=stop.disabled=true
+        try {
+          const selectedPort=await navigator.serial.requestPort({filters:filters(mode)})
+          if (modeOf(selectedPort)===mode) return resolve(selectedPort)
+        } catch { /* Cancellation leaves the current step available. */ }
+        finally { choose.disabled=stop.disabled=false }
+        note.textContent=message+' No matching port selected. Try again when the radio appears.'
+      }
+    })
+  } finally {
+    choose.onclick=stop.onclick=null
+    panel.hidden=true
+  }
+}
+
 // A matching board model alone cannot identify the radio chosen by the operator.
 async function eraseAndReturn(port,utility) {
   let left=false, returned=false
@@ -551,7 +591,7 @@ resume.onclick = async () => {
   busy = true
   controls()
   try {
-    const port=await navigator.serial.requestPort()
+    const port=await navigator.serial.requestPort(autoDfu() ? {filters:filters('application')} : {})
     showSteps(['Reconnect',...(keep.checked?[]:['Apply settings']),'Verify settings'])
     await finish(port,port!==flashedPort)
   }
@@ -572,13 +612,18 @@ async function transfer(eraseOnly) {
   const chain=managed && fresh.checked && !eraseOnly && !esp()
   busy = true
   controls()
-  let writing = false
+  let writing = false, startingBootloader = false
   try {
     status.textContent = 'Select your radio’s USB serial port.'
-    const port = await navigator.serial.requestPort()
-    if(managed && !eraseOnly) showSteps([
-      'Verify download', ...(chain?['Erase radio']:[]), 'Install firmware',
-      'Reconnect after restart', ...(keep.checked?[]:['Apply settings']), 'Verify settings'
+    const rak=autoDfu()
+    let port = await navigator.serial.requestPort(rak ? {filters:filters()} : {})
+    if (rak && !modeOf(port)) {
+      status.textContent='Select a supported RAK4631 USB port. Nothing was written.'
+      return
+    }
+    if(managed && (!eraseOnly || rak)) showSteps([
+      'Verify download', ...(rak?['Enter bootloader']:[]), ...(chain || eraseOnly?['Erase radio']:[]),
+      ...(eraseOnly?[]:['Install firmware','Reconnect after restart', ...(keep.checked?[]:['Apply settings']), 'Verify settings'])
     ])
     status.textContent = 'Checking firmware…'
     const erase = mode.value === 'new'
@@ -594,24 +639,58 @@ async function transfer(eraseOnly) {
     }
     progress.value = 0
     progress.hidden = false
+    let step=1
+    if(rak) {
+      stage(step++)
+      if(modeOf(port)==='application') {
+        status.textContent='Starting the bootloader over USB…'
+        startingBootloader=true
+        port=await handoff(port,'boot',()=>Dfu.forceDfuMode(port),
+          'Nothing has been written. Select the bootloader for the connected radio to continue.')
+        startingBootloader=false
+        if(!port) {
+          status.textContent='Stopped before writing. Your settings are still here.'
+          return
+        }
+      }
+      progress.hidden=false
+    }
     writing = true
     if(chain) {
-      stage(1)
+      stage(step++)
       status.textContent='Sending erase utility…'
       fresh.checked=false
-      const back=await eraseAndReturn(port,utilityBlob)
+      const back=rak ? await handoff(port,'boot',
+        ()=>new Dfu(port).dfuUpdate(utilityBlob,n=>{progress.value=n}),
+        'Erase utility sent. Firmware is still pending. Select the bootloader to continue without erasing again.')
+        : await eraseAndReturn(port,utilityBlob)
       if(!back) {
         report={phase:'erase-sent',checks:['Erase utility sent'],pending:['Reconnect bootloader to flash']}
-        status.textContent='Erase utility sent. Enter DFU again, check the model and flash without erasing.'
+        status.textContent=rak ? 'Stopped after sending the erase utility. Firmware is pending. Check the model and flash without erasing.'
+          : 'Erase utility sent. Enter DFU again, check the model and flash without erasing.'
         progress.hidden=true
         return
       }
+      if(rak) port=back
+      progress.hidden=false
       progress.value=0
     }
-    stage(chain?2:1)
+    stage(step)
     status.textContent = eraseOnly ? 'Sending erase utility. Keep your radio connected.' : 'Installing firmware. Keep your radio connected.'
     if (esp()) await flashEsp(port, blob, erase)
-    else await new Dfu(port).dfuUpdate(blob, n => { progress.value = n })
+    else if(rak && !eraseOnly) {
+      port=await handoff(port,'application',async()=>{
+        await new Dfu(port).dfuUpdate(blob,n=>{progress.value=n})
+        stage(step+1)
+      },'Firmware transferred. Select the restarted radio to finish configuration without flashing again.')
+      if(!port) {
+        flashedPort=undefined
+        report={phase:'incomplete',checks:['Firmware transferred'],pending:['Reconnect radio']}
+        status.textContent='Firmware transferred. Reconnect the radio to finish setup.'
+        resume.hidden=false
+        return
+      }
+    } else await new Dfu(port).dfuUpdate(blob, n => { progress.value = n })
     if (managed && !eraseOnly) {
       status.textContent = 'Firmware transferred. Waiting for the radio to restart…'
       flashedPort=port
@@ -621,11 +700,13 @@ async function transfer(eraseOnly) {
     report=eraseOnly ? {phase:'erase-sent',checks:['Erase utility sent'],pending:['Wait for restart and install firmware']}
       : {phase:'transferred',checks:['Firmware transferred'],pending:['Verify startup and settings on the radio']}
     if (!eraseOnly) showNextStep(selected, family)
-    status.textContent = eraseOnly ? 'Erase utility sent. Wait for the restart. If the drive is missing, enter DFU again. Then choose Flash.' : 'Transfer complete. Wait for your radio to restart.'
+    status.textContent = eraseOnly && rak ? 'Erase utility sent. Choose Flash and configure when ready. No USB drive is required.'
+      : eraseOnly ? 'Erase utility sent. Wait for the restart. If the drive is missing, enter DFU again. Then choose Flash.' : 'Transfer complete. Wait for your radio to restart.'
   } catch (error) {
     progress.hidden = true
     report={phase:'stopped',checks:[],pending:['Review the transfer message before retrying']}
-    status.textContent = error.name === 'PartitionMismatch'
+    status.textContent = startingBootloader ? 'Could not start the RAK4631 bootloader over USB. Nothing was written. Close any other serial apps and retry.'
+      : error.name === 'PartitionMismatch'
       ? 'Radio storage layout differs. Nothing was written. Back up before choosing a fresh install.'
       : writing
       ? esp() ? 'ESP32 transfer failed. Check the board, close other serial apps and retry in BOOT mode.' : 'Transfer failed. Check the cable, close other serial apps and enter bootloader mode again. '

@@ -10,9 +10,11 @@ On explicit request prepare_configuration selects the build and fills the public
 
 ## USB setup for repeaters and room servers
 
-Choose settings before flashing. Back up your radio before choosing an erase option. On Nordic boards, **Erase before flashing** downloads and verifies both packages first. It waits for the selected bootloader port to disconnect and return before sending firmware. If the bootloader does not return, enter DFU and flash without erasing again. **Erase only** stops after sending the erase utility.
+Choose settings before flashing. Back up your radio before choosing an erase option. For RAK4631 repeaters and room servers, connect one radio. The main action starts DFU over USB using a 1200-baud touch when needed. Both serial-only and USB drive bootloaders are supported. If the browser needs permission for a new mode or multiple ports match, select the intended port in the pending step. No drive or case access is required for normal setup.
 
-After flashing, the page retries opening the same port and reading the initial firmware version for about 30 seconds. A different port requires manual selection. For a fresh configuration on a different port, check the radio name and public key before applying credentials. Automatic retries never replay configuration writes. Wait for the unplug message after verification and USB release.
+On Nordic boards, **Erase before flashing** downloads and verifies both packages first. It waits for the bootloader to return before sending firmware. A RAK4631 can return as a newly authorized handle after the selected port disappears. If the bootloader does not return, enter DFU and flash without erasing again. **Erase only** stops after sending the erase utility.
+
+After flashing, the page retries opening the same port and reading the initial firmware version for about 30 seconds. Outside the RAK4631 handoff, a different port requires manual selection. For a fresh configuration on a different port, check the radio name and public key before applying credentials. Automatic retries never replay configuration writes. Wait for the unplug message after verification and USB release.
 
 ## Room servers
 
