@@ -4,7 +4,7 @@
 
 ## WebMCP setup tools
 
-Use the active role’s device and release lists to obtain an exact id, family and folder. Pass those to get_configuration_defaults, validate_configuration or prepare_configuration. Optional scope and pathBytes strings check the fixed regional settings. A public name is required for fresh room setup and optional for repeaters. Companion builds have no editable setup fields. Validation covers public inputs only.
+Use the active role’s device and release lists to obtain an exact id, family and folder. Pass those to get_configuration_defaults, validate_configuration or prepare_configuration. Optional scope and pathBytes strings check the fixed regional settings. A public name is required for fresh room setup and optional for repeaters. Companion builds have no editable setup fields. Validation covers public inputs only. Each scope and pathBytes result pairs the expected catalog value with assumed (omitted), validated (supplied and matched) or mismatch (supplied and different). An assumed default can pass validation. hardwareVerified is always false on this tool.
 
 On explicit request prepare_configuration selects the build and fills the public name for review. The operator handles credentials, confirmation and hardware. get_provisioning_status takes no arguments and reports this tab’s progress and checks. Reloading clears that history. Use the ordinary picker when browser tools are unavailable.
 

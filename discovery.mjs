@@ -70,7 +70,7 @@ export function guide({doc,title,purpose,other}) {
   <p>${link(doc.capabilities,'Capability schemas')} · ${link(doc.data,'Public JSON data')} · ${link('/llms.txt','Text summary')}</p>
   <p>Use the data manifest without JavaScript. Match the site revision before combining files. These URLs do not execute tools.</p>
   ${doc.experimentalAlias?'<p>The '+link(doc.experimentalAlias,'experimental alias')+' is an RDUMesh convention.</p>':''}
-  ${doc.enabled && doc.site==='flasher'?'<p>Replace placeholders with the exact ID from the device list and a matching family and folder from the release list. Reload and query again if the selection is stale.</p>':''}
+  ${doc.enabled && doc.site==='flasher'?'<p>Replace placeholders with the exact ID from the device list and a matching family and folder from the release list. Reload and query again if the selection is stale.</p><p>Validation reports the expected catalog value for each field. If you supply only the correct path width, pathBytes is validated and scope is assumed. A mismatch makes valid false. Even when valid is true, hardwareVerified stays false. Check the provisioning results for actual radio readback.</p>':''}
   ${doc.contexts.map(c=>'<section><h2>'+link(c.launch,'Open '+c.role)+'</h2>'+c.tools.map(toolCard).join('')+'</section>').join('')}
   <h2>Continue on the other site</h2>
   <p>${link(doc.peer,other)} · ${link(doc.peer+'agents/','Related agent guide')} · ${link(doc.peer+'data/v1/manifest.json','Related data')}</p>

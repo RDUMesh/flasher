@@ -1,4 +1,4 @@
-import {pickerTools} from './descriptors.js?v=setup1'
+import {pickerTools} from './descriptors.js?v=evidence1'
 
 export function pickerBundle(catalog, prepare, generation, setup) {
   const choices = catalog.choices
@@ -44,9 +44,16 @@ export function pickerBundle(catalog, prepare, generation, setup) {
       const name=q.name?.trim()
       const reason=!companion && setup.nameError(name,room)
       if(reason) issues.push(reason)
-      if(q.scope && q.scope!==profile.scope) issues.push('Expected scope '+profile.scope)
-      if(q.pathBytes && q.pathBytes!==String(profile.pathBytes)) issues.push('Expected '+profile.pathBytes+'-byte paths')
-      if(action==='validate') return {role,valid:!issues.length,issues}
+      function evidence(key) {
+        const value=profile[key]
+        if(!Object.hasOwn(q,key)) return {value,status:'assumed'}
+        return {value,status:q[key]===String(value) ? 'validated' : 'mismatch'}
+      }
+      const scope=evidence('scope')
+      const pathBytes=evidence('pathBytes')
+      if(scope.status==='mismatch') issues.push('Expected scope '+scope.value)
+      if(pathBytes.status==='mismatch') issues.push('Expected '+pathBytes.value+'-byte paths')
+      if(action==='validate') return {role,valid:!issues.length,issues,scope,pathBytes,hardwareVerified:false}
       if(issues.length) return {error:issues.join('. ')}
       return select(q,signal,name)
     }
