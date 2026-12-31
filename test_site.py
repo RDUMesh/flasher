@@ -2,19 +2,14 @@
 import hashlib, base64, io, zipfile, json
 import sys
 from playwright.sync_api import sync_playwright
+from serial_fixture import companion_mock
 
 url = sys.argv[1].rstrip('/')
 with sync_playwright() as pw:
     browser = pw.chromium.launch()
     page = browser.new_page()
     page.set_default_timeout(15000)
-    page.add_init_script("""
-      window.writes = 0
-      Object.defineProperty(navigator, 'serial', {value: {requestPort:async () => {
-        if (window.cancelPort) throw new DOMException('Cancelled','NotFoundError')
-        return {getInfo:()=>({usbVendorId:123,usbProductId:100})}
-      }}})
-    """)
+    page.add_init_script(companion_mock)
     page.on('pageerror',lambda error:print('JS error',error))
     page.on('console',lambda msg:print(msg.text[:170]) if msg.type=='error' else None)
     if '--preview' in sys.argv:
@@ -41,14 +36,14 @@ with sync_playwright() as pw:
         if (file.data[options.eraseAll && window.chip==='ESP32' ? 4096 : 0] !== 0xe9) throw Error('Invalid ESP image')
         window.espWrite = [file.address, options.eraseAll, file.data.length]
       }
-      Dfu.forceDfuMode = async () => { window.dfu = true }
+      Dfu.forceDfuMode = async () => { window.touches++; usePort(bootId) }
       Dfu.prototype.sendImage = async function(image, report) {
         if (window.sendingEraser) {
-          window.erased = image.firmware.length
+          window.erased = image.firmware.length; window.sendingEraser=false; usePort(bootId)
           report(image.firmware.length)
           return
         }
-        window.writes++
+        window.writes++; usePort(appId)
         report(image.firmware.length)
       }
     }""")
@@ -109,7 +104,7 @@ with sync_playwright() as pw:
         assert page.locator('#options small').count() == 1
         assert page.locator('#alternate').count() == 0
         if cascade:
-            if esp:
+            if not manual:
                 page.select_option('#mode','update')
             if not manual: page.check('#match')
             assert page.locator('#firmware input[value=meshcore], #firmware input[value=cascade]').count() == 2
@@ -147,13 +142,15 @@ with sync_playwright() as pw:
             assert not page.is_visible('#pair')
             page.evaluate("bytes => {window.partition = bytes}",list(merged[0x8000:0x9000]))
             for mode, address in [('update',65536), ('new',0)]:
+                if mode=='new': page.click('#again-install')
                 page.select_option('#mode',mode)
                 assert not page.is_visible('#pair') and not page.is_checked('#match')
                 assert page.is_visible('#warning') == (mode=='new')
                 page.check('#match')
                 page.click('#install')
                 page.wait_for_function("document.querySelector('#status').innerText.startsWith('Transfer complete')")
-                assert page.is_visible('#pair')
+                assert page.is_visible('#pair') and page.is_visible('#delivery')
+                assert page.is_visible('#startup') and 'Wait for' in page.inner_text('#disconnect')
                 assert page.locator('a[href^="/usb"]').count()==0
                 write = page.evaluate('window.espWrite')
                 assert write[:2] == [address,mode=='new'] and write[2]>65536
@@ -168,30 +165,28 @@ with sync_playwright() as pw:
             assert page.is_visible('#download') and page.is_visible('#pico')
             print(board, 'manual download verified')
             continue
+        assert not page.is_visible('#dfu') and not page.is_visible('#erase')
+        assert page.is_visible('#auto-dfu')
+        page.select_option('#mode','new')
+        assert page.is_visible('#warning')
         page.check('#match')
-        page.click('#dfu')
-        page.wait_for_selector('text=Look for the radio’s USB drive')
-        assert page.evaluate('window.dfu') and not page.is_visible('#pair')
-        page.evaluate('window.erased = 0')
-        assert page.is_visible('#erase-note')
+        page.evaluate('window.erased=window.requests=window.touches=0; window.fromApplication=window.sendingEraser=true')
         eraser = boards[board]['erase']
         if not eraser.endswith('.zip'):
             eraser = 'FLASH_ERASE_nrf52_softdevice_' + eraser + '.zip'
-        page.evaluate("window.sendingEraser = true")
         with page.expect_response(url + '/' + eraser):
-            page.click('#erase')
-        page.wait_for_selector('text=Erase utility sent')
-        page.evaluate("window.sendingEraser = false")
-        assert page.evaluate('window.erased') > 0 and not page.is_visible('#pair')
-        page.click('#install')
-        page.wait_for_function("document.querySelector('#status').innerText.startsWith('Transfer complete')")
+            page.click('#install')
+        page.wait_for_selector('#delivery')
         transfers += 1
         assert page.evaluate('writes') == transfers
-        assert page.is_visible('#pair')
+        assert page.evaluate('erased>0 && requests===1 && touches===1')
+        assert page.is_visible('#pair') and not page.is_visible('#startup')
+        assert 'unplug' in page.inner_text('#disconnect')
         assert page.locator('a[href^="/usb"]').count()==0
         print(board, 'verified UF2 and decoded DFU')
     page.click('#change')
     page.locator('.board[value="meshtracker_x1"]').click()
+    page.select_option('#mode','update')
     page.evaluate('window.cancelPort = true')
     page.check('#match')
     page.click('#install')

@@ -8,6 +8,14 @@ Use the active role’s device and release lists to obtain an exact id, family a
 
 On explicit request prepare_configuration selects the build and fills the public name for review. The operator handles credentials, confirmation and hardware. get_provisioning_status takes no arguments and reports this tab’s progress and checks. Reloading clears that history. Use the ordinary picker when browser tools are unavailable.
 
+## Companion installs
+
+Choose **Update** to write firmware without erasing, or **Fresh install** to clear existing data. Back up first, especially when switching firmware families. Confirm the hardware, then choose **Flash my radio** or **Erase and flash my radio**. Connect one radio at a time.
+
+Nordic targets use the usbProfile in site/boards.json. Accessory variants inherit their physical board’s profile. The mappings in site/nordic-usb.js come from [MeshCore board definitions](https://github.com/meshcore-dev/MeshCore/tree/main/boards), [variant build settings](https://github.com/meshcore-dev/MeshCore/tree/main/variants) and [bootloader definitions](https://github.com/meshtastic/nRF52_Bootloader/tree/master/src/boards). Multiple models share USB identifiers. Check the actual model before flashing. The browser can require a new permission when a port changes. If installed firmware does not support the USB reset, use the board’s bootloader instructions or the UF2 download.
+
+The firmware and any separate erase utility are verified before transfer. Nordic companions wait briefly for a return in application mode without asking for extra permission just to check startup. ESP32 transfers finish after the reset command and transport disconnect. Without a confirmed return the summary asks you to wait for startup before unplugging. Included regional defaults describe the build, not a readback of saved settings. Standalone builds show the device’s own instructions.
+
 ## USB setup for repeaters and room servers
 
 Choose settings before flashing. Back up your radio before choosing an erase option. For RAK4631 repeaters and room servers, connect one radio. The main action starts DFU over USB using a 1200-baud touch when needed. Both serial-only and USB drive bootloaders are supported. If the browser needs permission for a new mode or multiple ports match, select the intended port in the pending step. No drive or case access is required for normal setup.
