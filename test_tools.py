@@ -23,7 +23,7 @@ with sync_playwright() as pw:
     manifest=data('manifest')
     hardware=data('hardware')
     releases=data('releases')
-    def call(name,**args):
+    def call(name,/,**args):
         raw=page.evaluate("([name,args])=>navigator.modelContextTesting.executeTool(name,JSON.stringify(args))",[name,args])
         result=json.loads(raw)
         assert result['revision']==manifest['revision'] and result['source']=='https://flasher.rdumesh.org/data/v1/manifest.json'
@@ -44,6 +44,30 @@ with sync_playwright() as pw:
         assert [{k:v for k,v in d.items() if k!='families'} for d in devices]==[d for d in hardware if d['role']==role]
         assert 'error' in call('get_device_capabilities',id='ambiguous')
         assert 'error' in call('list_supported_devices',search=' ')
+        assert call('get_provisioning_status')['phase']=='picker'
+        target=next(d for d in devices if d['id']=='rak_4631')
+        first=call('list_firmware_releases',id=target['id'])['releases'][0]
+        public=dict(id=target['id'],family=first['family'],folder=first['folder'])
+        defaults=call('get_configuration_defaults',**public)['defaults']
+        assert defaults['radio']['frequencyHz']==910525000
+        assert not call('validate_configuration',**public,scope='invalid')['valid']
+        if role=='room-server':
+            assert not call('validate_configuration',**public)['valid']
+            assert 'hello' in defaults['guest']
+        if role!='companion':
+            assert not call('validate_configuration',**public,name='bad/name')['valid']
+            public['name']='Oak Hill'
+        assert call('validate_configuration',**public)['valid']
+        assert call('prepare_configuration',**public)['confirmed'] is False
+        state=call('get_provisioning_status')
+        assert state['phase']=='review' and state['id']==target['id']
+        assert not page.is_checked('#match') and page.is_disabled('#install')
+        if role!='companion':
+            assert page.input_value('#node')=='Oak Hill'
+            page.fill('#password','test-only-987')
+            assert 'test-only-987' not in str(call('get_provisioning_status'))
+            assert 'error' in call('prepare_configuration',**public)
+        page.click('#change')
         count=0
         for d in devices:
             id=d['id']

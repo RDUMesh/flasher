@@ -15,6 +15,16 @@ const role = new URLSearchParams(location.search).get('role')
 const room = role === 'room-server'
 const managed = room || role === 'repeater'
 const keep = byId('keep'), resume = byId('resume'), done = byId('done')
+let report
+function setupStatus() {
+  if (byId('installation').hidden || !release) return {phase:'picker',checks:[],pending:['Select a build']}
+  const target={id:selected,folder:release.folder || release.version}
+  if (busy) return {...target,phase:'busy',checks:[],pending:['Wait for the operator action to finish']}
+  if (report) return {...target,...report}
+  const pending = manual() ? ['Manual UF2 installation outside this page'] : ['Review hardware and back up before flashing']
+  if (managed && !keep.checked) pending.push('Review the public name and enter passwords manually')
+  return {...target,phase:'review',checks:[],pending}
+}
 let provisioning
 byId(managed ? role+'-role' : 'companion-role').setAttribute('aria-current','page')
 if (managed) {
@@ -287,6 +297,7 @@ function chooseFirmware(id, name, family, previous = false) {
     id === 'pocket_ranger' ? 'Standard Ranger · Button gestures confirmed on hardware. PRO untested.' :
     'Experimental · Awaiting hardware testing on this model.'
   pair.hidden = byId('on-radio').hidden = true
+  report = null
   selected = id
   if (managed) {
     clearSetup()
@@ -318,7 +329,7 @@ function chooseFirmware(id, name, family, previous = false) {
 }
 
 // Never consume a hardware confirmation, persist a preference or replace form input.
-function prepare(device, build) {
+function prepare(device, build, publicName) {
   if (busy || match.checked || mode.value || keep.checked || byId('node').value ||
       byId('password').value || byId('again').value || (room && byId('guest').value !== 'hello') || !done.hidden || !resume.hidden)
     return {error:'Finish or clear the current setup manually before changing targets.'}
@@ -342,13 +353,18 @@ function prepare(device, build) {
     const element=byId(key)
     if (element.getClientRects().length && element.textContent) warnings.push(element.textContent.trim())
   }
+  if (managed && publicName) {
+    byId('node').value = publicName
+    controls()
+    byId('node').scrollIntoView({block:'nearest'})
+  }
   toolSelected = true
   return {id,role,build,warnings,confirmed:false}
 }
 
 async function init() {
   if (managed) {
-    provisioning = await import('./repeater.js?v=rooms1')
+    provisioning = await import('./repeater.js?v=setup1')
     byId('defaults').querySelector('p').textContent = room ? provisioning.roomDescription : provisioning.description
   }
   const catalog = await loadCatalog(managed ? role : 'companion',fetchFile)
@@ -428,11 +444,22 @@ async function finish(port, reconnect = false) {
     byId('guest').value = 'hello'
     status.textContent = result.canAnnounce === false ? 'Radio configured. Check position advertising.' :
       result.clockNote ? 'Setup complete. '+result.clockNote : 'Setup complete.'
+    const checks=['Firmware role and version','Radio preset']
+    const pending=[]
+    if (!keep.checked) {
+      checks.push('Public name and identity','Regional configuration',room?'Admin and guest credentials':'Admin credential')
+      if (!result.timeStatus?.startsWith('Clock verified')) pending.push('Check radio clock')
+      if (result.canAnnounce===false) pending.push('Check position advertising')
+      if (result.announcement?.startsWith('Could not')) pending.push('Check nearby announcement')
+    }
+    checks.push(room ? 'Repeater mode '+result.repeat : 'Forwarding enabled')
+    report={phase:pending.length?'attention':'verified',checks,pending}
     done.hidden = false
     done.scrollIntoView({block:'nearest'})
   } catch (error) {
     status.textContent = 'Firmware transferred. Setup incomplete. ' +
       (error.name === 'Error' ? error.message : 'Wait for the restart and select the radio’s USB port.')
+    report={phase:'incomplete',checks:['Firmware transferred'],pending:['Review setup and reconnect manually']}
     resume.hidden = false
   }
 }
@@ -487,10 +514,13 @@ async function transfer(eraseOnly) {
       await finish(port)
       return
     }
+    report=eraseOnly ? {phase:'erase-sent',checks:['Erase utility sent'],pending:['Wait for restart and install firmware']}
+      : {phase:'transferred',checks:['Firmware transferred'],pending:['Verify startup and settings on the radio']}
     if (!eraseOnly) showNextStep(selected, family)
     status.textContent = eraseOnly ? 'Erase utility sent. Wait for the restart. If the drive is missing, enter DFU again. Then choose Flash.' : 'Transfer complete. Wait for your radio to restart.'
   } catch (error) {
     progress.hidden = true
+    report={phase:'stopped',checks:[],pending:['Review the transfer message before retrying']}
     status.textContent = error.name === 'PartitionMismatch'
       ? 'Radio storage layout differs. Nothing was written. Back up before choosing a fresh install.'
       : writing
@@ -539,6 +569,8 @@ let edits = 0
 for (const event of ['input','change','click']) document.addEventListener(event,()=>edits++,true)
 const enabled = !!document.querySelector('meta[name="rdumesh-webmcp"][content="enabled"]')
 mount(enabled, async () => {
-  const [catalog, tools] = await Promise.all([catalogReady, import('./tools.js?v=rooms1')])
-  return tools.pickerBundle(catalog, prepare, () => edits)
+  const [catalog, tools, network] = await Promise.all([catalogReady, import('./tools.js?v=setup1'), import('./network.js')])
+  return tools.pickerBundle(catalog, prepare, () => edits, {
+    network:network.default, nameError:provisioning?.nameError, status:setupStatus
+  })
 })

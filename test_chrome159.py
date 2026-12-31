@@ -56,7 +56,7 @@ def exercise(page, ctx, doc, local):
     role = ctx['role']
     schemas = {t['name']:t['outputSchema'] for t in ctx['tools']}
 
-    def call(name, **args):
+    def call(name, /, **args):
         result = page.evaluate(CALL,[name,args])
         jsonschema.validate(result,schemas[name])
         assert result['revision']==doc['catalogRevision'] and result['source']==doc['data']
@@ -81,6 +81,19 @@ def exercise(page, ctx, doc, local):
             result=call('prepare_flash',**args)
             assert result['confirmed'] is False and page.is_visible('#installation')
             assert page.is_disabled('#install') and not page.is_checked('#match')
+            assert call('get_configuration_defaults',**args)['defaults']['radio']['frequencyHz']==910525000
+            assert not call('validate_configuration',**args,scope='bad')['valid']
+            if role!='companion':
+                args['name']='Oak Hill'
+            assert call('validate_configuration',**args)['valid']
+            assert call('prepare_configuration',**args)['confirmed'] is False
+            assert call('get_provisioning_status')['phase']=='review'
+            if role!='companion':
+                assert page.input_value('#node')=='Oak Hill'
+                assert 'error' in call('prepare_configuration',**args)
+                page.click('#change')
+                del args['name']
+                assert call('prepare_flash',**args)['confirmed'] is False
             page.route('**/data/v1/manifest.json',lambda r:r.abort())
             assert 'error' in call('prepare_flash',**args)
             assert page.is_visible('#picker')

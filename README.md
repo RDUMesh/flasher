@@ -2,6 +2,12 @@
 
 [flasher.brandyapple.com](https://flasher.brandyapple.com) distributes regional MeshCore and KeyMind Cascade companion firmware and standalone builds for selected radios. Choose a device first. The recommended build is selected initially. A manual choice persists for that device in the tab. If it disappears, choose again. Each additional family appears only for boards with complete packages. The [inventory](inventory.md) covers 49 portable upstream entries plus the LowMesh Pocket-Ranger, with 55 distinct build choices. The catalog in `site/boards.json` drives both release matrices, packaging, download verification, hardware-specific erasure and the browser. Use only hardware supporting 910.525 MHz. The V4 Cascade target is V4.2/V4.3 with FEM. The Pico W and Pico 2 W use manual UF2 copies. Pairing instructions appear only after a successful browser firmware transfer.
 
+## WebMCP setup tools
+
+Use the active role’s device and release lists to obtain an exact id, family and folder. Pass those to get_configuration_defaults, validate_configuration or prepare_configuration. Optional scope and pathBytes strings check the fixed regional settings. A public name is required for fresh room setup and optional for repeaters. Companion builds have no editable setup fields. Validation covers public inputs only.
+
+On explicit request prepare_configuration selects the build and fills the public name for review. The operator handles credentials, confirmation and hardware. get_provisioning_status takes no arguments and reports this tab’s progress and checks. Reloading clears that history. Use the ordinary picker when browser tools are unavailable.
+
 ## Room servers
 
 Choose [Room Server](https://flasher.rdumesh.org/?role=room-server) and match the exact hardware. RAK4631 defaults to Standard. Choose Ethernet only with a RAK13800. Use a 910.525 MHz capable radio. The reviewed full builds in rooms.json cover Cascade’s ESP32 and Nordic hardware, excluding 400 MHz modules and generic ESP-NOW. Reduced and bootloader bundles are alternate builds for the same boards. The image workflow checks both releases using the same Cascade assets, digest checks, notices and USB formats as repeaters.

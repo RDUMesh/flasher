@@ -1,6 +1,6 @@
-import {pickerTools} from './descriptors.js?v=compat1'
+import {pickerTools} from './descriptors.js?v=setup1'
 
-export function pickerBundle(catalog, prepare, generation) {
+export function pickerBundle(catalog, prepare, generation, setup) {
   const choices = catalog.choices
   const role = choices[0]?.role
   if (!role) return
@@ -15,8 +15,48 @@ export function pickerBundle(catalog, prepare, generation) {
     prepare(null)
     return {error}
   }
+  const room = role === 'room-server'
+  const companion = role === 'companion'
+  function defaults(device,build) {
+    const {profiles,radio}=setup.network
+    const {scope,pathBytes}=profiles[role==='repeater'?'repeater':'companion']
+    const base={radio,scope,pathBytes,finish:build.finish,qualification:build.qualification}
+    if(companion) return {...base,settings:'Regional targets. Verify on the radio after installation. No editable setup fields.'}
+    const image=catalog.releaseFor(device.id,catalog.families.find(f=>f.id===build.family))
+    const gps=(build.previous ? image.previous : image).boards[device.id].gpsControl
+    return {...base,localMinutes:profiles.repeater.localMinutes,floodHours:profiles.repeater.floodHours,
+      position:gps?'Saved coordinates shared in local and flood adverts. May appear on public maps.':'Position control unavailable in this build.',
+      name:room?'Required':'Optional, generated from public key if omitted',
+      admin:'Enter and confirm manually. Use 8–15 printable ASCII characters without spaces.',
+      preserve:'Keep settings skips configuration writes.',
+      ...(room ? {guest:'Default hello allows anyone who knows it to join and post. Change manually if needed.',
+        forwarding:'Off by default. Existing state preserved. Relaying consumes battery and airtime.'}
+        : {forwarding:'Enabled with regional flood rules on fresh setup.'})}
+  }
+  function configuration(action) {
+    return (q,signal)=>{
+      const device=find(q)
+      const build=device?.releases.find(r=>r.family===q.family && r.folder===q.folder)
+      if(!build) return missing
+      const profile=defaults(device,build)
+      if(action==='defaults') return {role,defaults:profile}
+      const issues=[]
+      const name=q.name?.trim()
+      const reason=!companion && setup.nameError(name,room)
+      if(reason) issues.push(reason)
+      if(q.scope && q.scope!==profile.scope) issues.push('Expected scope '+profile.scope)
+      if(q.pathBytes && q.pathBytes!==String(profile.pathBytes)) issues.push('Expected '+profile.pathBytes+'-byte paths')
+      if(action==='validate') return {role,valid:!issues.length,issues}
+      if(issues.length) return {error:issues.join('. ')}
+      return select(q,signal,name)
+    }
+  }
   let request = 0
   return {tools:pickerTools(role,catalog.families),handlers:{
+    get_configuration_defaults:configuration('defaults'),
+    validate_configuration:configuration('validate'),
+    prepare_configuration:configuration('prepare'),
+    get_provisioning_status:()=>({role,...setup.status()}),
     list_supported_devices:({search=''})=>({role,devices:choices.map(capabilities).filter(d=>
         [d.id,d.name,d.maker,d.variant].join(' ').toLowerCase().includes(search.trim().toLowerCase()))}),
     get_device_capabilities:q=>find(q)?{device:capabilities(find(q))}:missing,
@@ -24,28 +64,30 @@ export function pickerBundle(catalog, prepare, generation) {
         const releases=find(q)?.releases.filter(r=>!q.family || r.family===q.family)
         return releases?.length?{id:q.id,role,releases}:missing
       },
-    prepare_flash:async (q,signal)=>{
-        const ticket = ++request
-        const initial = generation()
-        const changed = () => ticket!==request || generation()!==initial ||
-          (new URLSearchParams(location.search).get('role') || 'companion') !== role
-        const conflict = {error:'The page changed. Check the current selection.'}
-        if (changed()) return conflict
-        const device=find(q)
-        const build=device?.releases.find(r=>r.family===q.family && r.folder===q.folder)
-        if(!build) return stale(missing.error)
-        try {
-          const response=await fetch('/data/v1/manifest.json',{cache:'no-store',signal:AbortSignal.any([signal,AbortSignal.timeout(7000)])})
-          const live=await response.json()
-          signal.throwIfAborted()
-          if (changed()) return conflict
-          if (!response.ok || !siteRevision || live.siteRevision!==siteRevision || live.revision!==revision)
-            return stale('The catalog changed. Reload before selecting.')
-        } catch {
-          signal.throwIfAborted()
-          return changed() ? conflict : stale('Could not verify the current catalog. Reload before selecting.')
-        }
-        return prepare(device,build)
-      }
+    prepare_flash:(q,signal)=>select(q,signal)
   },revision,source}
+
+  async function select(q,signal,name){
+    const ticket = ++request
+    const initial = generation()
+    const changed = () => ticket!==request || generation()!==initial ||
+      (new URLSearchParams(location.search).get('role') || 'companion') !== role
+    const conflict = {error:'The page changed. Check the current selection.'}
+    if (changed()) return conflict
+    const device=find(q)
+    const build=device?.releases.find(r=>r.family===q.family && r.folder===q.folder)
+    if(!build) return stale(missing.error)
+    try {
+      const response=await fetch('/data/v1/manifest.json',{cache:'no-store',signal:AbortSignal.any([signal,AbortSignal.timeout(7000)])})
+      const live=await response.json()
+      signal.throwIfAborted()
+      if (changed()) return conflict
+      if (!response.ok || !siteRevision || live.siteRevision!==siteRevision || live.revision!==revision)
+        return stale('The catalog changed. Reload before selecting.')
+    } catch {
+      signal.throwIfAborted()
+      return changed() ? conflict : stale('Could not verify the current catalog. Reload before selecting.')
+    }
+    return prepare(device,build,name)
+  }
 }
