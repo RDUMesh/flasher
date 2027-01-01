@@ -16,6 +16,7 @@ with sync_playwright() as p:
         image = image['previous']
     version = image['version'].removeprefix('repeater-')
     page.add_init_script(mock.replace('VERSION_PLACEHOLDER',version))
+    page.on('dialog',lambda dialog:dialog.accept())
     page.on('pageerror',lambda e:print(e,flush=True))
     if '--preview' in sys.argv:
         for filename in ('index.html','app.js','catalog.js','repeater.js','style.css','img/repeater.svg'):
@@ -69,6 +70,10 @@ with sync_playwright() as p:
             page.evaluate("window.chip='ESP32-S3'")
             page.select_option('#mode','new')
         page.check('#match')
+        if '--previous' in sys.argv:
+            assert page.is_hidden('#replace-filters')
+        else:
+            page.check('#replace-filters')
         page.fill('#node','bad/name')
         assert 'Start the name' in page.inner_text('#node-error')
         page.fill('#node','' if board=='rak_4631' else 'Oak Hill')
@@ -130,6 +135,8 @@ with sync_playwright() as p:
         assert page.evaluate('commands').index('set name '+name)<page.evaluate('commands').index('advert.zerohop')
         assert page.inner_text('#time-result').startswith('Clock verified')
         assert page.is_visible('#policy-result')
+        assert ('Eight rules' in page.inner_text('#policy-result'))==('--previous' not in sys.argv)
+        assert 'del flood.rule all' not in page.evaluate('commands')
         assert sum(c.startswith('time ') for c in page.evaluate('commands'))==1
         print(board,name,page.inner_text('#status'),flush=True)
         assert page.is_visible('#done') and not page.is_visible('#pair')

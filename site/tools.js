@@ -31,7 +31,9 @@ export function pickerBundle(catalog, prepare, generation, setup) {
       preserve:'Keep settings skips configuration writes.',
       ...(room ? {guest:'Default hello allows anyone who knows it to join and post. Change manually if needed.',
         forwarding:'Off by default. Existing state preserved. Relaying consumes battery and airtime.'}
-        : {forwarding:'Enabled with regional flood rules on fresh setup.'})}
+        : {forwarding:build.family==='cascade' && build.version==='repeater-'+profiles.repeater.forwarding.build
+          ? {...profiles.repeater.forwarding,verified:false,procedure:'Require generalized repeater and 8 readable slots. Keep by default. With backup and confirmation write changed slots, verify each, delete surplus individually, enable wildcard last. Independent gates and radio delivery unverified.'}
+          : {verified:false,procedure:'Keep filters. Use full Cascade 1.19.0.2 for replacement.'}})}
   }
   function configuration(action) {
     return (q,signal)=>{
@@ -41,6 +43,7 @@ export function pickerBundle(catalog, prepare, generation, setup) {
       const profile=defaults(device,build)
       if(action==='defaults') return {role,defaults:profile}
       const issues=[]
+      if(role==='repeater'&&!profile.forwarding.commands)issues.push('Community filter replacement unavailable on this release.')
       const name=q.name?.trim()
       const reason=!companion && setup.nameError(name,room)
       if(reason) issues.push(reason)

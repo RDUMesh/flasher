@@ -99,6 +99,7 @@ jobs:
           python3 test_site.py http://127.0.0.1:8080 --standalone --previous
           python3 test_rooms.py http://127.0.0.1:8080
           python3 test_rak_recovery.py http://127.0.0.1:8080
+          python3 test_repeater.py http://127.0.0.1:8080
           python3 test_repeater.py http://127.0.0.1:8080 --previous
       - name: Publish
         run: |

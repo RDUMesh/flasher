@@ -4,6 +4,7 @@ A marker check establishes that values occur in a package, not runtime behavior.
 """
 from pathlib import Path
 import json
+import hashlib
 from scripts.package import check_board
 
 def check(network, starters):
@@ -17,8 +18,9 @@ def check(network, starters):
         raise ValueError('Unreviewed starter list')
     if [r['id'] for r in network['regions']] != ['rdu','us-nc','us-southeast','us-east','us']:
         raise ValueError('Review serial region hierarchy')
-    if network['profiles']['repeater'] != dict(scope='*',pathBytes=3,localMinutes=240,floodHours=47,
-        allowUnscopedText=['Public','#hamradio','#rdumesh'],allowUnscopedAdverts=True,dropOtherUnscoped=True):
+    # Reviewed serial command set, readback and regional defaults.
+    profile = json.dumps(network['profiles']['repeater'], sort_keys=True).encode()
+    if hashlib.sha256(profile).hexdigest() != 'd8cbc634a48848d1d77b460222489af626e3ff771be72b2aa169b61082296141':
         raise ValueError('Review provisioning behavior')
     guard = 'LORA_FREQ == 910.525 && LORA_BW == 62.5 && LORA_SF == 7 && LORA_CR == 5'
     markers = {

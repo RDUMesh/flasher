@@ -84,10 +84,11 @@ function clearSetup() {
   byId('password').value = byId('again').value = ''
   byId('guest').value = 'hello'
   keep.checked = false
+  byId("replace-filters").checked=false
 }
 function settings() {
   return {room, guest:byId('guest').value, name:byId('node').value.trim(), password:byId('password').value,
-    preserve:keep.checked, gpsControl:release.boards?.[selected]?.gpsControl ?? boards[selected].gpsControl,
+    replaceFilters:byId("replace-filters").checked, preserve:keep.checked, gpsControl:release.boards?.[selected]?.gpsControl ?? boards[selected].gpsControl,
     version:release.boards?.[selected]?.consoleVersion ?? release.version.slice(role.length+1)}
 }
 function ready() {
@@ -165,6 +166,9 @@ function controls() {
       : 'Cascade checks for a compatible OTAFIX update about 70 seconds after startup. Keep power connected through any restart.'
     byId('keep-label').hidden = mode.value === 'new' || fresh.checked
     byId('credentials').hidden = keep.checked
+    const supportedFilters=!room && release?.version==='repeater-'+provisioning?.build
+    byId('filters').hidden=!supportedFilters
+    if(!supportedFilters||keep.checked)byId('replace-filters').checked=false
     byId('provision').disabled = busy
     const valid = ready()
     install.disabled ||= !valid
@@ -587,7 +591,8 @@ async function finish(port, reconnect = false) {
     byId('time-result').hidden = !result.timeStatus
     byId('time-result').textContent = result.timeStatus || ''
     const policy = byId('policy-result')
-    policy.hidden = !room && !provisioning.matchesPolicy(result)
+    policy.hidden = false
+    if(!room)policy.textContent=(provisioning.matchesPolicy(result)?'Eight rules and wildcard verified. ':'Community rules unverified. ')+provisioning.diagnostics(result)
     if (room) policy.textContent = result.repeat === 'off'
       ? 'Repeater mode is off. Enable it only if needed. It can drain your battery and use too much airtime.'
       : 'Repeater mode is on. Relaying traffic can drain your battery and use extra airtime.'
@@ -603,6 +608,11 @@ async function finish(port, reconnect = false) {
     const checks=['Firmware role and version','Radio preset']
     if (verifyLoader) checks.push('OTAFIX 2.4.25')
     const pending=[]
+    if(!room){
+      pending.push('Over-the-air delivery unverified. Check independent restrictions in technical details.')
+      if(provisioning.matchesPolicy(result))checks.push('Eight rules and wildcard read back')
+      else pending.push('Saved filters retained. Recommended forwarding unverified. Use the full Cascade 1.19.0.2 repeater and inspect settings.')
+    }
     if (automaticRecovery()) pending.push('Keep power connected for at least 70 seconds after startup and through any restart. Check get bootloader.ver for OTAFIX 2.4.22 or newer before deployment.')
     if (!keep.checked) {
       checks.push('Public name and identity','Regional configuration',room?'Admin and guest credentials':'Admin credential')

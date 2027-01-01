@@ -3,7 +3,7 @@ import network from './network.js'
 const {radio,profiles} = network
 const defaults = profiles.repeater
 const fields = [radio.frequencyHz/1e6, radio.bandwidthHz/1000, radio.spreadingFactor, radio.codingRateDenominator]
-export const description = `${fields[0]} MHz · ${fields[1]} kHz · SF${fields[2]} · CR 4/${fields[3]}. Wildcard default with RDU regions and five flood rules. ${defaults.pathBytes}-byte paths. Local interval ${defaults.localMinutes} minutes, flood interval ${defaults.floodHours} hours. GPS for clock only where supported.`
+export const description = `${fields[0]} MHz · ${fields[1]} kHz · SF${fields[2]} · CR 4/${fields[3]}. Wildcard default with RDU regions and eight factory rules on generalized Cascade 1.19.0.2. ${defaults.pathBytes}-byte paths. Local interval ${defaults.localMinutes} minutes, flood interval ${defaults.floodHours} hours. GPS for clock only where supported.`
 export const roomDescription = fields[0]+' MHz · '+fields[1]+' kHz · SF'+fields[2]+' · CR 4/'+fields[3]+'. '+profiles.companion.scope+' · '+profiles.companion.pathBytes+'-byte paths. Local adverts every '+defaults.localMinutes+' minutes, flood adverts every '+defaults.floodHours+' hours.'
 export const regionNames=network.regions.map(region=>region.id).reverse()
 // Adapted from rdumesh.org/src/cascade.ts. Never report credential commands.
@@ -83,22 +83,16 @@ async function session(port,settings,report){
  }
 }
 
-export const policy = ['del flood.rule all',
- 'set flood.rule.1 type=grp_txt hops=all channel=public in=none stop',
- 'set flood.rule type=grp_txt hops=all channel=#hamradio in=none stop',
- 'set flood.rule type=grp_txt hops=all channel=#rdumesh in=none stop',
- 'region denyf * except-text except-advert',
- 'region save',
- 'set flood.rule type=advert hops=all in=none pri=200 stop',
- 'set flood.rule type=any hops=all in=none drop']
-
-function isSlot(line,slot){
- return line.startsWith('> '+slot+' ')||line.startsWith('set fr.'+slot+' ')
-}
+import {inspect,differences,writeSlot} from './forwarding.js'
+export {diagnostics} from './forwarding.js'
+const forwarding=network.profiles.repeater.forwarding
+export const {build,commands,readback}=forwarding
+export const policy=commands
 
 async function snapshot(query,room){
   const version=await query('ver',/^(.+\d+\.\d+.*)$/)
   await query('get role',room ? /^>\s*(room-server)$/i : /^>\s*(repeater)$/i)
+  if(!room&&!/^v[0-9.]+-halo-keymind-cascade-dev-[a-f0-9]+(?: |$)/i.test(version))throw Error('Expected a Cascade repeater.')
   const key=await query('get public.key',/^>\s*([0-9a-f]{64})$/i)
   const name=await query('get name',/^>\s*(.*)$/)
   const reportedRegion=await query('region default',/^default scope is (\S+)$/)
@@ -120,31 +114,7 @@ async function snapshot(query,room){
    const repeat=await query('get repeat',/^>\s*(on|off)$/)
    return {key,version,name,region,hash,local,flood,tree,repeat}
   }
-  const filters=await query('get flood.rule',/^(.+)$/)
-  const rules=[]
-  let complete=!filters.includes('...')
-  if(!complete){
-   // The summary is capped at 160 bytes. Query the board's capacity, then
-   // include empty slots in the scan because operators can leave gaps.
-   const range=await query('get flood.rule.255',/^(.+)$/)
-   const limit=Number(/^Err - filter slot(?: must be|:) 1-(\d+)$/.exec(range)?.[1])
-   if(limit>=1&&limit<=254){
-    for(let slot=1;slot<=limit;slot++){
-     const line=await query('get flood.rule.'+slot,/^(.+)$/)
-     if(line==='Err - empty filter slot')continue
-     if(!isSlot(line,slot))throw Error('Could not read filter slot '+slot+'.')
-     rules.push(line)
-    }
-    complete=true
-   }
-  }else{
-   for(const match of filters.matchAll(/(?:^|\s)(\d{1,3})=/g)){
-    const line=await query('get flood.rule.'+match[1],/^(.+)$/)
-    if(!isSlot(line,Number(match[1])))throw Error('Unexpected rule detail.')
-    rules.push(line)
-   }
-  }
-  return {key,rules,filters,complete,version,name,reportedRegion,region,hash,local,flood,wildcard,tree}
+  return {key,...await inspect(query,version,forwarding),version,name,reportedRegion,region,hash,local,flood,wildcard,tree}
 }
 
 
@@ -162,29 +132,23 @@ export function plan(before, target){
   if(!/^[a-zA-Z0-9][a-zA-Z0-9 ._-]{0,23}$/.test(name))throw Error('Invalid name.')
   lines.push('set name '+name)
  }
+ if(replace)lines.push(...differences(before,forwarding))
  const missing=additions(before)
  for(const {name,parent} of missing)lines.push('region put '+name+' '+parent)
  if(region!==before.region)lines.push('region default '+region)
- if(missing.length||region!==before.region)lines.push('region save')
+ const open=replace && before.wildcard!=='F' && !(region==='*' && region!==before.region)
+ if(open)lines.push(policy[8])
+ if(open||missing.length||region!==before.region)lines.push('region save')
  if(hash!==before.hash)lines.push('set path.hash.mode '+hash)
  if(local!==before.local)lines.push('set advert.interval '+local)
  if(flood!==before.flood)lines.push('set flood.advert.interval '+flood)
- if(replace)lines.push(...policy,'region get *','get flood.rule')
+
  return lines
 }
 
-function tokens(line){
- return line.trim().toLowerCase().replace(/\bpri=/g,'priority=').split(/\s+/).sort().join(' ')
-}
-
 export function matchesPolicy(snapshot){
- if(!snapshot.complete||tokens(snapshot.wildcard)!=='except-advert except-text'||snapshot.rules.length!==5)return false
- return ['public','#hamradio','#rdumesh','*','*'].every((channel,i)=>{
-  const type=i===4?'any':i===3?'advert':'grp_txt'
-  const action=i===4?'drop':'stop'
-  const expected=`> ${i+1} type=${type} mode=radio hops=all channel=${channel} prefix=* in=none priority=${i===3?200:0} ${action}`
-  return tokens(snapshot.rules[i])===tokens(expected)
- })
+ return snapshot.complete && snapshot.generalized && snapshot.wildcard==='F' &&
+   JSON.stringify(snapshot.rules)===JSON.stringify(readback)
 }
 
 export function nameError(name,room) {
@@ -229,9 +193,9 @@ async function verifyRadio(query, preserve) {
  if (!matchesPreset(actual)) throw Error('Radio preset mismatch. Expected '+preset+' but received '+actual+'.')
 }
 
-async function configure(query,{name,password,version,gpsControl,preserve,reconnect,room,guest,verifyLoader},report) {
+async function configure(query,{name,password,version,replaceFilters,gpsControl,preserve,reconnect,room,guest,verifyLoader},report) {
  const before=await snapshot(query,room)
- if(!before.version.includes(version)) throw Error('Unexpected firmware version.')
+ if(before.version.split(' ')[0]!==version) throw Error('Unexpected firmware version.')
  if (verifyLoader) {
    const loader = await query('get bootloader.ver',/^>\s*(.+)$/)
    if (loader !== 'OTAFIX2.4.25') throw Error('Expected OTAFIX 2.4.25. Check the bootloader before configuring.')
@@ -249,14 +213,25 @@ async function configure(query,{name,password,version,gpsControl,preserve,reconn
  if(!room && !name) name='RDU-'+before.key.slice(0,8).toUpperCase()
  if(settingsError({name,password,room,guest})) throw Error('Check name and password.')
  const profile=room ? profiles.companion : defaults
- const target={name,region:profile.scope,hash:String(profile.pathBytes-1),local:String(defaults.localMinutes),flood:String(defaults.floodHours),replace:!room && !matchesPolicy(before)}
+ const target={name,region:profile.scope,hash:String(profile.pathBytes-1),local:String(defaults.localMinutes),flood:String(defaults.floodHours),replace:!room && replaceFilters && !matchesPolicy(before)}
+ if(!room && !target.replace && before.region!=='*' && before.wildcard!=='F')
+   throw Error('Changing the default would reopen wildcard forwarding. Use Keep settings or review filters in the portal.')
  const commands=plan(before,target)
   if(target.replace){
-   if(!/^>\s*(off$|\d+=)/i.test(before.filters)||!before.complete)
-    throw Error('Incomplete rule summary. Review filters manually.')
-   await query('get flood.rule.5',/^(?:>\s*5\s+.+|set fr\.5 .+|Err - empty filter slot)$/i)
+   if(!before.complete||!before.generalized)
+    throw Error('Use the full Cascade 1.19.0.2 repeater build with at least eight readable slots.')
+   const backup=document.createElement('a')
+   backup.href=URL.createObjectURL(new Blob([JSON.stringify(before,null,2)],{type:'application/json'}))
+   backup.download='repeater-settings.json'
+   backup.click()
+   setTimeout(()=>URL.revokeObjectURL(backup.href),60000)
+   if(!confirm(['Confirm you saved a backup. Changed slots are overwritten and extras deleted. Interrupted writes persist. Cancel stops setup after flashing.',
+     'Current wildcard: '+(before.wildcard||'denied'),...before.rules,'Proposed changes:',...commands].join('\n')))
+    throw Error('Setup canceled before configuration writes.')
+   if(JSON.stringify(await snapshot(query,false))!==JSON.stringify(before))throw Error('Settings changed. Review again.')
   }
 
+   try {
    report('Applying RDUMesh settings…','apply')
    const echoed=await query('password '+password,/^password now: (.+)$/)
    if(echoed!==password || await query('get password',/^>\s*(.+)$/)!==password)
@@ -267,7 +242,6 @@ async function configure(query,{name,password,version,gpsControl,preserve,reconn
        throw Error('Guest password verification failed.')
    }
    for(const line of commands){
-    if(line==='region get *'||line==='get flood.rule')continue // included in snapshot below
 
     if(line.startsWith('region put ')){
      await query(line,/^OK - \(flood allowed\)$/)
@@ -280,8 +254,8 @@ async function configure(query,{name,password,version,gpsControl,preserve,reconn
       const expected=name+(parent==='*'?'':' ('+parent+')')+' F'
       if(await query('region get '+name,/^(.+)$/)!==expected)throw Error('Check new region '+name+'.')
      }
-    }else if(line.startsWith('set flood.rule')||line==='del flood.rule all'){
-     await query(line,/^OK(?: - .+)?$/)
+    }else if(line.startsWith('set flood.rule')||line.startsWith('del flood.rule.')){
+     await writeSlot(query,line,forwarding)
     }else await query(line,/^OK$/)
    }
 
@@ -289,11 +263,11 @@ async function configure(query,{name,password,version,gpsControl,preserve,reconn
    const after=await snapshot(query,room)
    for(const key of ['name','region','hash','local','flood'])
     if(after[key]!==target[key])throw Error('Readback mismatch for '+key+': expected '+target[key]+', received '+after[key]+'.')
-   if(after.key!==before.key)throw Error('Identity changed.')
+   if(after.key!==before.key||after.version!==before.version)throw Error('Identity or firmware changed.')
    if(room){
     if(after.repeat!==before.repeat)throw Error('Repeater setting changed unexpectedly.')
    }else if(target.replace){
-    if(!matchesPolicy(after))throw Error('Check wildcard exceptions and all five flood rules, including advert priority 200.')
+    if(!matchesPolicy(after))throw Error('Wildcard or eight-rule readback mismatch. Inspect the radio before retrying.')
    }
    else if(after.filters!==before.filters||JSON.stringify(after.rules)!==JSON.stringify(before.rules)||
     after.wildcard!==before.wildcard)throw Error('Check the forwarding policy manually.')
@@ -301,6 +275,7 @@ async function configure(query,{name,password,version,gpsControl,preserve,reconn
    if(!room){
      if(await query('get repeat',/^>\s*(.+)$/)!=='on') await query('set repeat on',/^OK/i)
      await query('get repeat',/^>\s*on$/)
+     if(after.gates.repeat)after.gates.repeat='> on'
    }
    after.timeStatus=await syncClock(query)
    if(gpsControl){
@@ -319,6 +294,9 @@ async function configure(query,{name,password,version,gpsControl,preserve,reconn
      after.announcement='Could not confirm the zero-hop announcement.'
    }
    return after
+   }catch(error){
+     throw Error('Partial changes possible. Read settings before retrying. '+error.message)
+   }
 }
 
 const missingGps = /can['’]t find gps|gps unavailable|gps provider not found|no gps|gps not (?:found|installed|available)|unknown command|unsupported command/i
