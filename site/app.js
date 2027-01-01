@@ -526,7 +526,7 @@ async function handoff(port, mode, perform, message) {
   const note=byId('handoff-note')
   panel.hidden=false
   status.textContent=''
-  note.textContent=message+' We couldn’t reconnect automatically. Click “Choose my radio”, select the same radio in the list, then click “Connect”.'
+  note.textContent=message+' We couldn’t reconnect automatically. Click “Reconnect”, select the same radio in the list, then click “Connect”.'
   choose.focus()
   try {
     return await new Promise(resolve=>{
@@ -538,7 +538,7 @@ async function handoff(port, mode, perform, message) {
           if (modeOf(usbProfile(),selectedPort)===mode) return resolve(selectedPort)
         } catch { /* Cancellation leaves the current step available. */ }
         finally { choose.disabled=stop.disabled=false }
-        note.textContent='No radio selected. Wait a few seconds, then click “Choose my radio” again. Select the same radio and click “Connect”. If you’re unsure which one it is, don’t guess.'
+        note.textContent='No radio selected. Wait a few seconds, then click “Reconnect” again. Select the same radio and click “Connect”. If you’re unsure which one it is, don’t guess.'
       }
     })
   } finally {

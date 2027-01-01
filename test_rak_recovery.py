@@ -43,7 +43,7 @@ def exercise(browser, url, role, manifest, setup=None):
     if role=='repeater':
         page.wait_for_selector('#handoff')
         assert page.evaluate('imageModes')==[4,2]
-        assert page.inner_text('#authorize')=='Choose my radio'
+        assert page.inner_text('#authorize')=='Reconnect'
         note=page.inner_text('#handoff-note')
         assert 'first update' in note and 'RAK4631' in note and 'Connect' in note
         assert 'bootloader' not in note and 'OTAFIX' not in note
