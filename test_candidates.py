@@ -52,6 +52,14 @@ class CandidateTests(unittest.TestCase):
                 self.assertEqual(len(newer),4)
                 self.assertTrue(all(row['tag']=='mishmesh-v2.1.0' for row in newer))
 
+    def test_squatch_rebuild(self):
+        rows, _ = watch.matrix(False, set())
+        old = {row['record'].replace(row['record'].split('-')[1], '596600d8cb635ba5') for row in rows}
+        pending, errors = watch.matrix(False, old)
+        self.assertEqual(errors, [])
+        self.assertEqual({row['board'] for row in pending}, {'pager_sx1262', 'm9_lr1110'})
+        self.assertEqual(watch.matrix(False, old | {row['record'] for row in pending}), ([], []))
+
     def test_default_ble_name(self):
         for family in ('meshcore', 'cascade', 'mishmesh', 'solo', 'wadamesh'):
             with self.subTest(family=family), tempfile.TemporaryDirectory() as tmp:

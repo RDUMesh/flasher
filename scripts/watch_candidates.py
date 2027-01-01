@@ -83,6 +83,10 @@ def matrix(discover, completed, family_filter="all"):
                 prefix = f'checked-{revision}-{board}-'
                 shipped = {record.split('-'+board+'-', 1)[1] for record in completed
                            if '-'+board+'-' in record}
+                # Rebuild the two current Squatch releases with Eastern defaults.
+                # Leave previous versions and other families on their existing recipes.
+                if family_name == 'squatch' and prefix + baseline not in completed:
+                    shipped.discard(baseline)
                 pending = [tag for _, tag in sorted(releases, reverse=True)[:2]
                            if supported(board, tag) and tag not in shipped]
                 if not pending:
