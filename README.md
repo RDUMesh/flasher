@@ -111,3 +111,11 @@ The image workflow verifies each standalone package before publishing the contai
 The [SenseCAP MeshTracker X1 product photo](https://files.seeedstudio.com/wiki/SenseCAP/MeshTrackerX1/EasyTakingBazzar.jpg) in the link preview is from [Seeed Studio](https://wiki.seeedstudio.com/meshtracker_x1_intro/).
 
 CI runs `python3 sitemap.py` after metadata assembly. Only canonical pages belong in the sitemap. Device and role query strings share the homepage.
+
+## Bluetooth recovery for repeaters and room servers
+
+Back up identity, contacts, channels and settings. With Cascade 1.19.0.2, **Erase before flashing** on Standard RAK4631 (Unified repeater or standard room server) verifies three packages before erasing. The Flasher sends the v6 erase utility, the [OTAFIX 2.4.25 RAK4631 Auto bootloader-only ZIP](https://github.com/mikecarper/Adafruit_nRF52_Bootloader_OTAFIX/releases/tag/v0.11.0-OTAFIX2.4.25), then the ordinary Full application. Keep the matching S140 6.1.1 installed. The Flasher checks the reported bootloader version before configuring the radio. This path writes the pinned version even if already installed. Use it only on compatible radios. Settings-preserving updates and standalone erase never send that ZIP.
+
+The USB chain passed on a Unified repeater already running OTAFIX 2.4.25 with a local serial adapter. The browser tests simulate USB. The factory 0.4.3 transition in this order and physical room server installations remain unverified.
+
+Other reviewed nRF52 targets use Cascade’s paired Full application installer where it fits protected storage. Keep power connected for at least 70 seconds after startup and through any restart. Cascade may skip unknown or incompatible loaders. Verify with `get bootloader.ver` before mounting. See [Cascade’s installer guide](https://mikecarper.github.io/MeshCore/nrf52_embedded_bootloader/).

@@ -29,7 +29,7 @@ Object.defineProperty(navigator,'serial',{value:{addEventListener:serialEvents.a
  writable:new WritableStream({write(bytes){
  const query=new TextDecoder().decode(bytes).trim()
  commands.push(query)
- const replies={'advert.zerohop':'OK - zerohop advert sent','get radio':'> '+(window.radioValue||'910.5250244,62.500,7,5'),'get repeat':'> on','gps advert prefs':'ok','gps advert':window.policy||'> none','get lat':'> 0.0000000','get lon':'> 0',
+ const replies={'get bootloader.ver':'> '+(window.loaderVersion || 'OTAFIX2.4.25'),'advert.zerohop':'OK - zerohop advert sent','get radio':'> '+(window.radioValue||'910.5250244,62.500,7,5'),'get repeat':'> on','gps advert prefs':'ok','gps advert':window.policy||'> none','get lat':'> 0.0000000','get lon':'> 0',
  'set gps clock':'OK - GPS clock (saved)','get gps':window.gpsState||'off, unpowered','get password':'> '+window.secret,'ver':'VERSION_PLACEHOLDER (Build: test)','get role':'> repeater',
   'get public.key':'> '+identity.repeat(8),'get name':'> '+window.radioName,'region default':'default scope is '+(window.defaultRegion||'*'),
   'region get *':window.wildcard||'* except-text','get path.hash.mode':'> 2','get advert.interval':'> '+local,
@@ -109,6 +109,14 @@ def simulate_transfer(page):
       }
       Dfu.forceDfuMode = async () => { window.dfu = true; window.resets++; reenumerate(0x002a) }
       Dfu.prototype.sendImage = async function(image, report) {
+        window.imageModes.push(image.mode)
+        if (image.mode===2) {
+          if(this.port!==window.selectedPort || !window.erased || image.firmware.length!==40960)
+            throw Error('Unexpected bootloader transfer')
+          reenumerate(0x0029)
+          report(image.firmware.length)
+          return
+        }
         if (window.chainErase) {
           window.chainErase=false
           window.erased=image.firmware.length
@@ -123,14 +131,14 @@ def simulate_transfer(page):
           report(image.firmware.length)
           return
         }
-        if(this.port!==window.selectedPort || this.port.getInfo().usbProductId!==0x002a)
+        if(this.port!==window.selectedPort || ![0x002a,0x0029].includes(this.port.getInfo().usbProductId))
           throw Error('Expected the selected serial bootloader')
         reenumerate(0x8029)
         window.writes++
         report(image.firmware.length)
       }
     }""")
-    page.evaluate("window.writes=0")
+    page.evaluate("window.writes=0;window.imageModes=[]")
 
 # Synthetic USB ports only. Changing modes replaces the SerialPort object.
 companion_mock = """

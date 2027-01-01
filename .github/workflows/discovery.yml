@@ -18,7 +18,7 @@ jobs:
           node test-discovery.mjs
           node test-adapter.mjs
           node generate-discovery.mjs
-          python3 -m unittest test_sitemap
+          python3 -m unittest test_sitemap test_recovery
           python3 sitemap.py
           mkdir -p site/data/v1
           for key in manifest standalone repeater cascade; do

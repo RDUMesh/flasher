@@ -95,7 +95,7 @@ The 1.19.0.2 full-profile inventory comprises 113 offered targets (49 linked
 to companion artwork and 64 additional entries) and 23 exclusions. See
 repeaters.json and repeater-exclusions.json for exact names and reasons.
 These counts describe build targets, including hardware variants.
-The flasher never installs bootloader packages or utility/expander images.
+Only an erase-and-configure install on the two reviewed Standard RAK4631 targets writes the pinned standalone bootloader ZIP. See README.md for the tested sequence and limits. On supported Cascade repeaters and room servers it sends a paired Full application installer. Cascade checks the installed bootloader and handles replacement on the radio. Review each new release against its bootloader-manifest.json, target names, SoftDevice offsets and protected storage boundary in sync_repeaters.py. Unreviewed releases use ordinary applications.
 
 Run sync_repeaters.py daily next to sync.py. It checks stable upstream tags,
 matches reviewed targets across four release groups, checks GitHub digests,
