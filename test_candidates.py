@@ -6,7 +6,7 @@ from unittest.mock import patch
 sys.path.insert(0,'scripts')
 import ble_prefix
 import watch_candidates as watch
-from candidates import regional
+from candidates import regional, squatch_timezone
 
 
 def release(tag, pre=False, draft=False):
@@ -14,6 +14,17 @@ def release(tag, pre=False, draft=False):
 
 
 class CandidateTests(unittest.TestCase):
+    def test_squatch_timezone(self):
+        settings = 'uint8_t  tzZone        = 0;'
+        zones = 'const Zone ZONES[] = {\n' + '{"other", 0, 0, NONE},\n' * 7
+        zones += '{"Eastern (New York, Toronto)", -300, -240, US},\n};'
+        self.assertEqual(squatch_timezone(settings, zones), settings.replace('0;', '8;'))
+        for changed in (zones.replace('US', 'NONE'), zones.replace('{"other", 0, 0, NONE},', '', 1)):
+            with self.assertRaises(ValueError):
+                squatch_timezone(settings, changed)
+        with self.assertRaises(ValueError):
+            squatch_timezone(settings.replace('0;', '1;'), zones)
+
     def test_release_conventions(self):
         self.assertEqual(watch.eligible('wadamesh',[release('beta_117',True), release('beta_116')]),
                          [((116,), 'beta_116')])
@@ -40,6 +51,14 @@ class CandidateTests(unittest.TestCase):
                 newer, errors = watch.matrix(True,done)
                 self.assertEqual(len(newer),4)
                 self.assertTrue(all(row['tag']=='mishmesh-v2.1.0' for row in newer))
+
+    def test_squatch_rebuild(self):
+        rows, _ = watch.matrix(False, set())
+        old = {row['record'].replace(row['record'].split('-')[1], '596600d8cb635ba5') for row in rows}
+        pending, errors = watch.matrix(False, old)
+        self.assertEqual(errors, [])
+        self.assertEqual({row['board'] for row in pending}, {'pager_sx1262', 'm9_lr1110'})
+        self.assertEqual(watch.matrix(False, old | {row['record'] for row in pending}), ([], []))
 
     def test_default_ble_name(self):
         for family in ('meshcore', 'cascade', 'mishmesh', 'solo', 'wadamesh'):

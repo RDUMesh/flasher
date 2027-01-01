@@ -76,7 +76,19 @@ def regional(source, family):
     return once(source, anchor, ('\n    ' if family == 'solo' else '\n  ').join(lines))
 
 
+def squatch_timezone(settings, regional_source):
+    # Squatch stores one-based zone IDs. Refuse to guess if upstream reorders them.
+    table = regional_source.partition('const Zone ZONES[] = {')[2].partition('};')[0]
+    rows = [line.split() for line in table.splitlines() if line.strip()]
+    if len(rows) < 8 or rows[7] != '{"Eastern (New York, Toronto)", -300, -240, US},'.split():
+        raise ValueError('Review Squatch Eastern time zone')
+    return once(settings, 'tzZone        = 0;', 'tzZone        = 8;')
+
+
 def patch(root, family, target):
+    if family in ('pager', 'm9'):
+        settings = root / 'src/settings.h'
+        settings.write_text(squatch_timezone(settings.read_text(), (root / 'src/regional.cpp').read_text()))
     ble_prefix.apply(root, family, target)
     legacy_mish = family == 'mishmesh' and not (root/'variants/wio-tracker-l2').exists()
     if family in ('pager','m9') or (family == 'mishmesh' and not legacy_mish):
