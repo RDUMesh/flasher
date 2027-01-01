@@ -113,6 +113,7 @@ def simulate_transfer(page):
           if(this.port!==window.selectedPort || !window.erased || image.firmware.length!==40960)
             throw Error('Unexpected bootloader transfer')
           reenumerate(0x0029)
+          window.ambiguous=window.afterLoaderPrompt
           report(image.firmware.length)
           return
         }

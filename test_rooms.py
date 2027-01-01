@@ -112,7 +112,7 @@ with sync_playwright() as playwright:
     page.click('#install')
     page.wait_for_selector('#handoff')
     assert page.evaluate('writes===0 && requests===1')
-    assert 'Firmware is still pending' in page.inner_text('#handoff')
+    assert 'continue without erasing again' in page.inner_text('#handoff')
     assert page.input_value('#node')=='Oak Hill'
     page.click('#authorize')
     page.wait_for_selector('#done')
