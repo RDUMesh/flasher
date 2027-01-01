@@ -35,9 +35,29 @@ def exercise(browser, url, role, manifest, setup=None):
     page.wait_for_function("document.querySelector('#status').textContent.includes('Nothing was written')")
     assert page.evaluate('resets===0 && imageModes.length===0')
     page.unroute(path)
+    if role=='repeater':
+        page.evaluate('window.afterLoaderPrompt=true')
     page.evaluate("window.loaderVersion='0.4.3'")
     page.check('#match')
     page.click('#install')
+    if role=='repeater':
+        page.wait_for_selector('#handoff')
+        assert page.evaluate('imageModes')==[4,2]
+        assert page.inner_text('#authorize')=='Choose my radio'
+        note=page.inner_text('#handoff-note')
+        assert 'first update' in note and 'RAK4631' in note and 'Connect' in note
+        assert 'bootloader' not in note and 'OTAFIX' not in note
+        page.evaluate('''() => {
+          const request=navigator.serial.requestPort
+          navigator.serial.requestPort=async opts=>{
+            navigator.serial.requestPort=request
+            throw new DOMException('Canceled','NotFoundError')
+          }
+        }''')
+        page.click('#authorize')
+        page.wait_for_selector('text=No radio selected.')
+        assert page.evaluate('imageModes')==[4,2]
+        page.click('#authorize')
     page.wait_for_selector('#resume')
     assert 'Expected OTAFIX' in page.inner_text('#status'),page.inner_text('#status')
     assert not any(cmd.startswith(('set ','password ')) for cmd in page.evaluate('commands'))
@@ -46,7 +66,7 @@ def exercise(browser, url, role, manifest, setup=None):
     page.click('#resume')
     page.wait_for_selector('#done')
     assert page.evaluate('imageModes') == [4,2,4]
-    assert page.evaluate('resets===1 && requests===3 && writes===1')
+    assert page.evaluate('[resets,requests,writes]')==[1,4 if role=='repeater' else 3,1]
     assert 'OTAFIX 2.4.25 verified' in page.inner_text('#verified')
     commands = page.evaluate('commands')
     assert commands.index('get bootloader.ver') < commands.index('password testAdmin')

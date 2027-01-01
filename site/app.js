@@ -526,8 +526,7 @@ async function handoff(port, mode, perform, message) {
   const note=byId('handoff-note')
   panel.hidden=false
   status.textContent=''
-  note.textContent=message
-  choose.textContent=mode==='boot' ? 'Select bootloader' : 'Select restarted radio'
+  note.textContent=message+' We couldn’t reconnect automatically. Click “Choose my radio”, select the same radio in the list, then click “Connect”.'
   choose.focus()
   try {
     return await new Promise(resolve=>{
@@ -539,7 +538,7 @@ async function handoff(port, mode, perform, message) {
           if (modeOf(usbProfile(),selectedPort)===mode) return resolve(selectedPort)
         } catch { /* Cancellation leaves the current step available. */ }
         finally { choose.disabled=stop.disabled=false }
-        note.textContent=message+' No matching port selected. Try again when the radio appears.'
+        note.textContent='No radio selected. Wait a few seconds, then click “Choose my radio” again. Select the same radio and click “Connect”. If you’re unsure which one it is, don’t guess.'
       }
     })
   } finally {
@@ -726,7 +725,7 @@ async function transfer(eraseOnly) {
         status.textContent='Starting the bootloader over USB…'
         startingBootloader=true
         port=await handoff(port,'boot',()=>Dfu.forceDfuMode(port),
-          'Nothing has been written. Select the bootloader for the connected radio to continue.')
+          'Your radio is switching into setup mode. We haven’t changed anything yet.')
         startingBootloader=false
         if(!port) {
           status.textContent='Stopped before writing. Your settings are still here.'
@@ -746,7 +745,7 @@ async function transfer(eraseOnly) {
       }
       const back=usb ? await handoff(port,'boot',
         ()=>new Dfu(port).dfuUpdate(utilityBlob,n=>{progress.value=n}),
-        'Erase utility sent. Firmware is still pending. Select the bootloader to continue without erasing again.')
+        'We sent the erase instructions. Setup will continue without erasing again.')
         : await eraseAndReturn(port,utilityBlob)
       if(!back) {
         report={phase:'erase-sent',checks:['Erase utility sent'],pending:['Reconnect bootloader to flash']}
@@ -764,7 +763,7 @@ async function transfer(eraseOnly) {
       status.textContent = 'Installing OTAFIX 2.4.25. Keep USB connected.'
       port = await handoff(port, 'boot',
         () => new Dfu(port).dfuUpdate(loaderBlob, n => { progress.value = n }),
-        'OTAFIX sent. Select the RAK4631 bootloader to install Cascade without repeating the erase or bootloader write.')
+        'We sent the first update to your RAK4631. Next we’ll install Cascade.')
       if (!port) {
         report = {phase:'incomplete',checks:['OTAFIX sent'],pending:['Install Cascade without erasing']}
         status.textContent = 'OTAFIX sent. Cascade is pending. Reconnect in DFU mode and flash without erasing.'
@@ -781,7 +780,7 @@ async function transfer(eraseOnly) {
       port=await handoff(port,'application',async()=>{
         await new Dfu(port).dfuUpdate(blob,n=>{progress.value=n})
         stage(step+1)
-      },'Firmware transferred. Select the restarted radio to finish configuration without flashing again.')
+      },'We sent the software to your radio. Next we’ll finish setting it up.')
       if(!port) {
         flashedPort=undefined
         report={phase:'incomplete',checks:['Firmware transferred'],pending:['Reconnect radio']}
