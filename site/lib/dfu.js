@@ -217,6 +217,13 @@ export class Dfu {
     // when the port is closed, except in Firefox on Linux. Firefox on Linux
     // explicitly disables this behavior, so we have to do it ourselves.
     try {
+      // Make the falling edge explicit even if the host opened with DTR low.
+      await port.setSignals({ dataTerminalReady: true });
+      await sleep(SERIAL_PORT_OPEN_WAIT_TIME);
+    } catch (error) {
+      console.debug("Could not assert DTR:", error);
+    }
+    try {
       await port.setSignals({ dataTerminalReady: false });
     }
     catch (error) {

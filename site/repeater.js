@@ -200,27 +200,30 @@ async function configure(query,{name,password,version,replaceFilters,erased,gpsC
    const loader = await query('get bootloader.ver',/^>\s*(.+)$/)
    if (loader !== 'OTAFIX2.4.25') throw Error('Expected OTAFIX 2.4.25. Check the bootloader before configuring.')
  }
+ const rulesOnly=preserve && !room && replaceFilters && !erased
  if(preserve) {
    report('Verifying saved settings…','verify')
    await verifyRadio(query,true)
    if(!room && await query('get repeat',/^>\s*(.+)$/)!=='on')
      throw Error('Forwarding is off. No settings changed.')
-   return before
+   if(!rulesOnly || matchesPolicy(before)) return before
  }
  if(reconnect && !confirm('Apply setup to '+before.name+' (key '+before.key.slice(0,12)+'…)?'))
    throw Error('Setup canceled.')
  // Read the post-boot identity: an erase can generate a new key.
- if(!room && !name) name='RDU-'+before.key.slice(0,8).toUpperCase()
- if(settingsError({name,password,room,guest})) throw Error('Check name and password.')
+ if(!preserve && !room && !name) name='RDU-'+before.key.slice(0,8).toUpperCase()
+ if(!preserve && settingsError({name,password,room,guest})) throw Error('Check name and password.')
  const profile=room ? profiles.companion : defaults
  // Erase consent applies only to this transfer. Never infer it from a
  // reconnect or overwrite unexpected saved rows on a post-erase radio.
  const seed=erased && !room && before.generalized && before.complete &&
    before.rules.every(rule=>readback.includes(rule))
- const target={name,region:profile.scope,hash:String(profile.pathBytes-1),local:String(defaults.localMinutes),flood:String(defaults.floodHours),replace:!room && (erased ? seed : replaceFilters) && !matchesPolicy(before)}
+ const target=rulesOnly ? {...before,replace:true} : {name,region:profile.scope,hash:String(profile.pathBytes-1),local:String(defaults.localMinutes),flood:String(defaults.floodHours),replace:!room && (erased ? seed : replaceFilters) && !matchesPolicy(before)}
  if(!room && !target.replace && before.region!=='*' && before.wildcard!=='F')
    throw Error('Changing the default would reopen wildcard forwarding. Use Keep settings or review filters in the portal.')
- const commands=plan(before,target)
+ const commands=rulesOnly
+   ? [...differences(before,forwarding), ...(before.wildcard==='F' ? [] : policy.slice(8))]
+   : plan(before,target)
   if(target.replace && !seed){
    const backup=document.createElement('a')
    backup.href=URL.createObjectURL(new Blob([JSON.stringify(before,null,2)],{type:'application/json'}))
@@ -235,13 +238,15 @@ async function configure(query,{name,password,version,replaceFilters,erased,gpsC
 
    try {
    report('Applying RDUMesh settings…','apply')
-   const echoed=await query('password '+password,/^password now: (.+)$/)
-   if(echoed!==password || await query('get password',/^>\s*(.+)$/)!==password)
-     throw Error('Admin password verification failed.')
-   if(room){
-     await query('set guest.password '+guest,/^OK$/)
-     if(await query('get guest.password',/^>\s*(.+)$/)!==guest)
-       throw Error('Guest password verification failed.')
+   if(!rulesOnly){
+    const echoed=await query('password '+password,/^password now: (.+)$/)
+    if(echoed!==password || await query('get password',/^>\s*(.+)$/)!==password)
+      throw Error('Admin password verification failed.')
+    if(room){
+      await query('set guest.password '+guest,/^OK$/)
+      if(await query('get guest.password',/^>\s*(.+)$/)!==guest)
+        throw Error('Guest password verification failed.')
+    }
    }
    for(const line of commands){
 
@@ -252,7 +257,7 @@ async function configure(query,{name,password,version,replaceFilters,erased,gpsC
      if(scope!==target.region)throw Error('Unexpected region.')
     }else if(line==='region save'){
      await query(line,/^OK$/)
-     for(const {name,parent} of additions(before)){
+     if(!rulesOnly) for(const {name,parent} of additions(before)){
       const expected=name+(parent==='*'?'':' ('+parent+')')+' F'
       if(await query('region get '+name,/^(.+)$/)!==expected)throw Error('Check new region '+name+'.')
      }
@@ -273,6 +278,7 @@ async function configure(query,{name,password,version,replaceFilters,erased,gpsC
    }
    else if(after.filters!==before.filters||JSON.stringify(after.rules)!==JSON.stringify(before.rules)||
     after.wildcard!==before.wildcard)throw Error('Check the forwarding policy manually.')
+   if(rulesOnly) return after
    await verifyRadio(query,false)
    if(!room){
      if(await query('get repeat',/^>\s*(.+)$/)!=='on') await query('set repeat on',/^OK/i)

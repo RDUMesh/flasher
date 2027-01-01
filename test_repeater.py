@@ -52,6 +52,13 @@ with sync_playwright() as p:
     assert not page.is_visible('#variant')
     page.click('#hardware-title')
     assert page.locator('#variant option').count()==6
+    for target in page.locator('#variant option').evaluate_all('options=>options.map(o=>o.value)'):
+        page.select_option('#variant',target)
+        for revision in ['previous','current']:
+            page.select_option('#revision',revision)
+            page.check('#keep')
+            assert 'OTAFIX 2.4.25' in page.inner_text('#ble-guide')
+            assert page.is_visible('#ble-guide')
     page.check('#match')
     page.select_option('#variant','rak_4631_ethernet')
     assert not page.is_checked('#match')
@@ -169,10 +176,11 @@ with sync_playwright() as p:
         page.select_option('#revision', 'previous')
     page.check('#keep')
     page.check('#match')
-    page.evaluate("window.commands=[];window.rejectCommand='get role'")
+    page.evaluate("window.expectUpdateLoader=true;window.imageModes=[];window.commands=[];window.rejectCommand='get role'")
     page.click('#install')
     page.wait_for_selector('#resume')
     assert not page.is_visible('#done')
+    assert page.evaluate('imageModes')==[2,4]
     assert page.evaluate('commands')==['ver','get role']
     page.evaluate("window.rejectCommand=null;window.radioValue='910.5250244,62.5,7,6'")
     page.click('#resume')
@@ -185,6 +193,48 @@ with sync_playwright() as p:
     assert not any(c.startswith(('set ','password ','del ','advert','time ')) for c in page.evaluate('commands'))
     assert page.evaluate('radioName')=='Oak Hill'
     print('Wrong role, retry and preservation passed')
+
+    if '--previous' not in sys.argv:
+        page.click("#change")
+        page.click('.board[value="rak_4631"]')
+        page.check('#keep')
+        assert page.is_hidden('#node')
+        page.check('#replace-filters')
+        page.check('#match')
+        page.evaluate("""async () => {
+            window.commands=[]; window.imageModes=[]; window.erased=false
+            window.startPid=0x8029; window.wildcard='* except-text'
+            window.rules=[]; delete window.regions.rdu
+            const {Dfu}=await import('/lib/dfu.js')
+            const touch=Dfu.forceDfuMode
+            Dfu.forceDfuMode=async port=>{
+                Dfu.forceDfuMode=touch
+                window.ambiguous=true
+                reenumerate(0x002a)
+            }
+            const request=navigator.serial.requestPort
+            navigator.serial.requestPort=async options=>{
+                if(window.ambiguous){
+                    if(!options.filters.some(f=>f.usbProductId===0x8029))throw Error('Application excluded')
+                    reenumerate(0x8029)
+                }
+                return request(options)
+            }
+        }""")
+        page.click('#install')
+        page.click('#authorize')
+        page.wait_for_selector("#done:visible, #resume:visible")
+        assert page.is_visible("#done"),page.evaluate("[document.querySelector('#status').textContent, imageModes,commands.slice(-5)]")
+        assert page.evaluate('imageModes')==[2,4]
+        assert page.evaluate('radioName')=='Oak Hill'
+        assert page.evaluate("JSON.stringify(rules)===JSON.stringify(factory.readback) && wildcard==='* F'")
+        writes=[c for c in page.evaluate('commands') if not c.startswith(('get ','ver','region get ','region default'))]
+        assert writes==page.evaluate('factory.commands'),writes
+        assert 'OTAFIX 2.4.25 verified' in page.inner_text('#verified')
+        commands=page.evaluate('commands')
+        assert commands.index('get bootloader.ver') < commands.index(writes[0])
+        page.evaluate("window.regions.rdu='rdu F'")
+        print('RAK boot retry, automatic OTAFIX and rule replacement during update passed')
 
     # A T096 changes USB handles after erase even when its boot PID stays the same.
     if '--previous' not in sys.argv:
