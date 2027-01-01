@@ -229,9 +229,13 @@ async function verifyRadio(query, preserve) {
  if (!matchesPreset(actual)) throw Error('Radio preset mismatch. Expected '+preset+' but received '+actual+'.')
 }
 
-async function configure(query,{name,password,version,gpsControl,preserve,reconnect,room,guest},report) {
+async function configure(query,{name,password,version,gpsControl,preserve,reconnect,room,guest,verifyLoader},report) {
  const before=await snapshot(query,room)
  if(!before.version.includes(version)) throw Error('Unexpected firmware version.')
+ if (verifyLoader) {
+   const loader = await query('get bootloader.ver',/^>\s*(.+)$/)
+   if (loader !== 'OTAFIX2.4.25') throw Error('Expected OTAFIX 2.4.25. Check the bootloader before configuring.')
+ }
  if(preserve) {
    report('Verifying saved settings…','verify')
    await verifyRadio(query,true)

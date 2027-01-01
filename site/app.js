@@ -158,6 +158,11 @@ function controls() {
     if (autoDfu()) byId('reset').hidden = true
     byId('fresh-label').hidden = esp() || keep.checked
     fresh.disabled = busy
+    const guide = byId('ble-guide')
+    guide.hidden = !freshRak() && !automaticRecovery()
+    guide.textContent = freshRak()
+      ? 'Erase and configure replaces the bootloader with OTAFIX 2.4.25 before installing Cascade. Use only a standard RAK4631 with S140 6.1.1. Keep USB connected through all restarts.'
+      : 'Cascade checks for a compatible OTAFIX update about 70 seconds after startup. Keep power connected through any restart.'
     byId('keep-label').hidden = mode.value === 'new' || fresh.checked
     byId('credentials').hidden = keep.checked
     byId('provision').disabled = busy
@@ -301,44 +306,16 @@ function buildName(image) {
 }
 
 function automaticRecovery() {
-  return managed && release?.boards?.[selected]?.installer === '2.4.22'
+  return managed && !keep.checked && release?.boards?.[selected]?.installer === '2.4.22'
 }
 
-function showRecovery(id) {
-  const guide = byId('ble-guide')
-  guide.open = false
-  guide.hidden = !managed || !release || boards[id].chip !== 'nrf52'
-  const loader = byId('ble-loader')
-  loader.removeAttribute('href')
-  loader.textContent = ''
-  const app = byId('ble-app')
-  app.removeAttribute('href')
-  if (guide.hidden) return
-  app.href = '/firmware/' + (release.folder || release.version) + '/' + id + '.zip'
-  app.download = id + '-' + release.version + '.zip'
-  app.textContent = 'RDUMesh ' + id + ' ' + role + ' application ZIP'
-  const version = {
-    'v1.19.0.2-halo-keymind-cascade-dev-86ece2b4':'2.4.22',
-    'v1.19.0.1-halo-keymind-cascade-dev-d63a64a0':'2.4.13'
-  }[release.version.slice(role.length + 1)]
-  const profile = release.boards[id].recoveryProfile
-  byId('ble-summary').textContent = automaticRecovery() ?
-    'Automatic Bluetooth recovery setup · Keep power connected' : 'Before deployment · Check Bluetooth recovery'
-  byId('ble-description').textContent = automaticRecovery() ?
-    'Cascade checks the bootloader about 70 seconds after startup and installs OTAFIX 2.4.22 if compatible and needed. Keep power connected through any restart. Unknown bootloaders may be skipped.' :
-    'This install keeps your bootloader. We recommend Cascade OTAFIX on supported radios so you can retry failed updates over Bluetooth.'
-  byId('ble-install').hidden = automaticRecovery() || !profile || !version
-  byId('ble-unknown').hidden = !!(profile && version)
-  if (!automaticRecovery() && profile && version) {
-    const tag = 'v0.11.0-OTAFIX' + version
-    loader.href = 'https://github.com/mikecarper/Adafruit_nRF52_Bootloader_OTAFIX/releases/download/' +
-      tag + '/update-' + profile + '_bootloader-' + tag + '_mbr.uf2'
-    loader.textContent = 'Download Cascade OTAFIX ' + version + ' for ' + profile + ' (UF2)'
-  }
-  byId('ble-command').textContent = version === '2.4.22' ?
-    'With OTAFIX 2.4.22, run “start ota legacy” in the admin console for this ZIP.' :
-    version === '2.4.13' ? 'With OTAFIX 2.4.13, run “start ota” in the admin console.' :
-    'Follow the Cascade guide to enter Legacy Bluetooth DFU for this build.'
+const rakBoot = 'wiscore_rak4631_auto_bootloader-v0.11.0-OTAFIX2.4.25-bl.zip'
+const rakDigest = '9ff8a86b380a305c27600224f39f9beb38baee9a0b631bf1fe080021e9455455'
+let verifyLoader = false
+function freshRak() {
+  return managed && fresh.checked && !keep.checked &&
+    selected === (room ? 'rak_4631' : 'rak_4631_unified') &&
+    release?.boards?.[selected]?.freshBootloader === rakBoot
 }
 
 function chooseFirmware(id, name, family, previous = false) {
@@ -391,7 +368,7 @@ function chooseFirmware(id, name, family, previous = false) {
   delivery.hidden = pair.hidden = byId('on-radio').hidden = true
   report = null
   selected = id
-  showRecovery(id)
+  verifyLoader = false
   if (managed) {
     clearSetup()
     byId('provision').hidden = false
@@ -458,7 +435,7 @@ function prepare(device, build, publicName) {
 
 async function init() {
   if (managed) {
-    provisioning = await import('./repeater.js?v=setup2')
+    provisioning = await import('./repeater.js?v=rak1')
     byId('defaults').querySelector('p').textContent = room ? provisioning.roomDescription : provisioning.description
   }
   const catalog = await loadCatalog(managed ? role : 'companion',fetchFile)
@@ -501,14 +478,14 @@ byId('dfu').onclick = async () => {
   }
 }
 
-async function verifiedBlob(url, expected) {
+async function verifiedBlob(url, expected, expectedMode = DfuMode.APPLICATION) {
   const blob = await (await fetchFile(url)).blob()
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()))
   const digest = Array.from(hash, b => b.toString(16).padStart(2,'0')).join('')
   if (digest !== expected) throw Error('Checksum mismatch')
   if (!esp()) {
     const images = await readDfuPackage(blob)
-    if (images.length !== 1 || images[0].mode !== DfuMode.APPLICATION) throw Error('Invalid package')
+    if (images.length !== 1 || images[0].mode !== expectedMode) throw Error('Invalid package')
   }
   return blob
 }
@@ -599,7 +576,7 @@ async function finish(port, reconnect = false) {
   try {
     const verify=steps.querySelectorAll('li').length-1
     stage(keep.checked ? verify-1 : verify-2)
-    const result = await provisioning.provision(port, {...settings(),reconnect}, (text,phase) => {
+    const result = await provisioning.provision(port, {...settings(),reconnect,verifyLoader}, (text,phase) => {
       if(phase==='apply') stage(verify-1)
       if(phase==='verify') stage(verify)
       status.textContent=text
@@ -624,6 +601,7 @@ async function finish(port, reconnect = false) {
     status.textContent = result.canAnnounce === false ? 'Radio configured. Check position advertising.' :
       result.clockNote ? 'Setup complete. '+result.clockNote : 'Setup complete.'
     const checks=['Firmware role and version','Radio preset']
+    if (verifyLoader) checks.push('OTAFIX 2.4.25')
     const pending=[]
     if (automaticRecovery()) pending.push('Keep power connected for at least 70 seconds after startup and through any restart. Check get bootloader.ver for OTAFIX 2.4.22 or newer before deployment.')
     if (!keep.checked) {
@@ -637,6 +615,7 @@ async function finish(port, reconnect = false) {
     byId('ready-title').textContent = 'Your '+(room?'room server':'repeater')+
       (pending.length?' is ready with a note':' is ready!')
     const lines=['Firmware verified','RDUMesh radio preset verified']
+    if (verifyLoader) lines.push('OTAFIX 2.4.25 verified')
     if(keep.checked) lines.push('Existing settings preserved')
     else {
       lines.push('Regional settings verified',room?'Admin and guest passwords verified':'Admin password verified')
@@ -687,6 +666,8 @@ async function transfer(eraseOnly) {
   if (eraseOnly && esp()) return
   if (!managed && (!mode.value || eraseOnly)) return
   const chain=(managed ? fresh.checked : mode.value==='new') && !eraseOnly && !esp()
+  const installLoader = chain && freshRak()
+  verifyLoader = false
   let restarted=false
   busy = true
   controls()
@@ -701,6 +682,7 @@ async function transfer(eraseOnly) {
     }
     if(!eraseOnly || usb) showSteps([
       'Verify download', ...(usb?['Enter bootloader']:[]), ...(chain || eraseOnly?['Erase radio']:[]),
+      ...(installLoader ? ['Install OTAFIX'] : []),
       ...(eraseOnly?[]:['Install firmware']),
       ...(!eraseOnly && managed ? ['Reconnect after restart', ...(keep.checked?[]:['Apply settings']), 'Verify settings'] : []),
       ...(!managed && usb ? ['Check for restart'] : [])
@@ -710,6 +692,12 @@ async function transfer(eraseOnly) {
     const nordicFile = automaticRecovery() && !eraseOnly ? '-installer.zip' : '.zip'
     const file = selected + (esp() ? (erase ? '-merged.bin' : '.bin') : nordicFile)
     let blob = await verifiedBlob('/firmware/' + (release.folder || release.version) + '/' + file, release.files[file])
+    let loaderBlob
+    if (installLoader) {
+      if (!usb || release.files[rakBoot] !== rakDigest || boards[selected].erase !== 'v6')
+        throw Error('Unexpected RAK4631 package')
+      loaderBlob = await verifiedBlob('/firmware/' + release.folder + '/' + rakBoot, rakDigest, DfuMode.BOOTLOADER)
+    }
     let utilityBlob
     if (eraseOnly || chain) {
       const version = boards[selected].erase
@@ -759,6 +747,21 @@ async function transfer(eraseOnly) {
       if(usb) port=back
       progress.hidden=false
       progress.value=0
+    }
+    if (loaderBlob) {
+      stage(step++)
+      status.textContent = 'Installing OTAFIX 2.4.25. Keep USB connected.'
+      port = await handoff(port, 'boot',
+        () => new Dfu(port).dfuUpdate(loaderBlob, n => { progress.value = n }),
+        'OTAFIX sent. Select the RAK4631 bootloader to install Cascade without repeating the erase or bootloader write.')
+      if (!port) {
+        report = {phase:'incomplete',checks:['OTAFIX sent'],pending:['Install Cascade without erasing']}
+        status.textContent = 'OTAFIX sent. Cascade is pending. Reconnect in DFU mode and flash without erasing.'
+        return
+      }
+      verifyLoader = true
+      progress.hidden = false
+      progress.value = 0
     }
     stage(step)
     status.textContent = eraseOnly ? 'Sending erase utility. Keep your radio connected.' : 'Installing firmware. Keep your radio connected.'

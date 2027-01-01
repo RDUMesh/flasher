@@ -61,7 +61,20 @@ PROFILES = {
     "wiotrackerl1eink": "wio_tracker_l1"
 }
 CURRENT = 'v1.19.0.2-halo-keymind-cascade-dev-86ece2b4'
-OLDER = 'v1.19.0.1-halo-keymind-cascade-dev-d63a64a0'
+RAK_BOOT = 'wiscore_rak4631_auto_bootloader-v0.11.0-OTAFIX2.4.25-bl.zip'
+RAK_SHA = '9ff8a86b380a305c27600224f39f9beb38baee9a0b631bf1fe080021e9455455'
+
+
+def rak_bootloader():
+    payload = get('https://github.com/mikecarper/Adafruit_nRF52_Bootloader_OTAFIX/'
+                  'releases/download/v0.11.0-OTAFIX2.4.25/' + RAK_BOOT)
+    require(sha256(payload).hexdigest() == RAK_SHA, 'RAK4631 OTAFIX digest')
+    with zipfile.ZipFile(io.BytesIO(payload)) as z:
+        manifest = json.loads(z.read('manifest.json'))['manifest']
+        require(set(manifest) == {'dfu_version', 'bootloader'}, 'Expected only a bootloader')
+        boot = manifest['bootloader']
+        require(len(z.read(boot['bin_file'])) == 40960 and z.read(boot['dat_file']), RAK_BOOT)
+    return payload
 
 
 def paired_installer(target, profile, binary, sd, assets, data):
@@ -163,9 +176,13 @@ def publish(tag, assets, cache=None, *, role='repeater', previous=False):
             uf2 = data(stem+'.uf2')
             require(len(uf2)%512==0 and binary in b''.join(uf2[i+32:i+288] for i in range(0,len(uf2),512)),target+' UF2')
             save(key+'.zip',archive)
-            if tag in (CURRENT, OLDER) and key in PROFILES:
-                item['recoveryProfile'] = PROFILES[key]
-                if tag == CURRENT:
+            if tag == CURRENT and key in PROFILES:
+                standard = 'rak_4631' if room else 'rak_4631_unified'
+                if key == standard:
+                    require(sd == 182 and erase == 'v6', 'RAK4631 requires S140 6.1.1')
+                    save(RAK_BOOT, rak_bootloader())
+                    item['freshBootloader'] = RAK_BOOT
+                else:
                     installer = paired_installer(target, PROFILES[key], binary, sd, assets, data)
                     if installer:
                         save(key+'-installer.zip', installer)
