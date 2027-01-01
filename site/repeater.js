@@ -193,7 +193,7 @@ async function verifyRadio(query, preserve) {
  if (!matchesPreset(actual)) throw Error('Radio preset mismatch. Expected '+preset+' but received '+actual+'.')
 }
 
-async function configure(query,{name,password,version,replaceFilters,gpsControl,preserve,reconnect,room,guest,verifyLoader},report) {
+async function configure(query,{name,password,version,replaceFilters,erased,gpsControl,preserve,reconnect,room,guest,verifyLoader},report) {
  const before=await snapshot(query,room)
  if(before.version.split(' ')[0]!==version) throw Error('Unexpected firmware version.')
  if (verifyLoader) {
@@ -213,13 +213,15 @@ async function configure(query,{name,password,version,replaceFilters,gpsControl,
  if(!room && !name) name='RDU-'+before.key.slice(0,8).toUpperCase()
  if(settingsError({name,password,room,guest})) throw Error('Check name and password.')
  const profile=room ? profiles.companion : defaults
- const target={name,region:profile.scope,hash:String(profile.pathBytes-1),local:String(defaults.localMinutes),flood:String(defaults.floodHours),replace:!room && replaceFilters && !matchesPolicy(before)}
+ // Erase consent applies only to this transfer. Never infer it from a
+ // reconnect or overwrite unexpected saved rows on a post-erase radio.
+ const seed=erased && !room && before.generalized && before.complete &&
+   before.rules.every(rule=>readback.includes(rule))
+ const target={name,region:profile.scope,hash:String(profile.pathBytes-1),local:String(defaults.localMinutes),flood:String(defaults.floodHours),replace:!room && (erased ? seed : replaceFilters) && !matchesPolicy(before)}
  if(!room && !target.replace && before.region!=='*' && before.wildcard!=='F')
    throw Error('Changing the default would reopen wildcard forwarding. Use Keep settings or review filters in the portal.')
  const commands=plan(before,target)
-  if(target.replace){
-   if(!before.complete||!before.generalized)
-    throw Error('Use the full Cascade 1.19.0.2 repeater build with at least eight readable slots.')
+  if(target.replace && !seed){
    const backup=document.createElement('a')
    backup.href=URL.createObjectURL(new Blob([JSON.stringify(before,null,2)],{type:'application/json'}))
    backup.download='repeater-settings.json'

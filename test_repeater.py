@@ -16,7 +16,11 @@ with sync_playwright() as p:
         image = image['previous']
     version = image['version'].removeprefix('repeater-')
     page.add_init_script(mock.replace('VERSION_PLACEHOLDER',version))
-    page.on('dialog',lambda dialog:dialog.accept())
+    dialogs=[]
+    def accept(dialog):
+        dialogs.append(dialog.message)
+        dialog.accept()
+    page.on('dialog',accept)
     page.on('pageerror',lambda e:print(e,flush=True))
     if '--preview' in sys.argv:
         for filename in ('index.html','app.js','catalog.js','repeater.js','style.css','img/repeater.svg'):
@@ -70,10 +74,19 @@ with sync_playwright() as p:
             page.evaluate("window.chip='ESP32-S3'")
             page.select_option('#mode','new')
         page.check('#match')
-        if '--previous' in sys.argv:
+        dialogs.clear()
+        if board=='heltec_v3':
+            page.evaluate("window.rules=[];window.wildcard='* except-text'")
+        if '--previous' in sys.argv or board=='heltec_v3':
             assert page.is_hidden('#replace-filters')
         else:
             page.check('#replace-filters')
+            page.check('#fresh')
+            assert page.is_hidden('#replace-filters') and not page.is_checked('#replace-filters')
+            page.uncheck('#fresh')
+            assert page.is_visible('#replace-filters') and not page.is_checked('#replace-filters')
+            page.check('#replace-filters')
+            page.check('#match')
         page.fill('#node','bad/name')
         assert 'Start the name' in page.inner_text('#node-error')
         page.fill('#node','' if board=='rak_4631' else 'Oak Hill')
@@ -137,6 +150,10 @@ with sync_playwright() as p:
         assert page.is_visible('#policy-result')
         assert ('Eight rules' in page.inner_text('#policy-result'))==('--previous' not in sys.argv)
         assert 'del flood.rule all' not in page.evaluate('commands')
+        reviews=[d for d in dialogs if 'Changed slots' in d]
+        assert len(reviews)==int(board=='rak_4631' and '--previous' not in sys.argv)
+        if board=='heltec_v3' and '--previous' not in sys.argv:
+            assert page.evaluate('JSON.stringify(rules)===JSON.stringify(factory.readback)')
         assert sum(c.startswith('time ') for c in page.evaluate('commands'))==1
         print(board,name,page.inner_text('#status'),flush=True)
         assert page.is_visible('#done') and not page.is_visible('#pair')
