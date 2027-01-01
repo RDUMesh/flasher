@@ -16,3 +16,9 @@ Run node test-discovery.mjs and use check_discovery.py against the candidate ngi
 ### WebMCP compatibility
 
 Use the same browser adapter on both sites. Update and compare src/webmcp.js and site/webmcp.js together. Inspect document.documentElement.dataset for webmcpApi, webmcpState and webmcp (fulfilled count). The count is diagnostic. Verify the native inventory separately. Check node test-adapter.mjs and run the Playwright 149 and Chrome 159 lanes. Use CHROME159 pointing to Chrome 159.0.8154.113 with python3 -B test_chrome159.py and the public origin for read-only checks. Only loopback fixtures exercise selection. The browser trial flag does not imply default support or autonomous agent use.
+
+## Community repeater setup
+
+The network-data release pins profiles.repeater.forwarding and expected compact USB replies. Compare site/forwarding.js and catalog/network.json with the portal's src/forwarding.js and catalog/network.json. Run node test-forwarding.mjs on each side. The full Cascade repeater 86ece2b4 needs eight readable generalized slots. A previous build can retain local filters. Stock companion and room-server setup never apply these commands.
+
+For replacement, save a full backup before flashing. The downloaded post-boot snapshot covers settings and rules only. Confirm the actual changes. Each numbered write persists before the next one. Read again after interruption and restore needed compact commands from the snapshot. The independent gate report and eight-slot check cannot demonstrate retransmission. See https://rdumesh.org/repeaters/#filters for MeshMapper observer checks.

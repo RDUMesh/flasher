@@ -111,7 +111,9 @@
 <p id="guest-help">The default guest password is <strong>hello</strong>. We suggest keeping it in most cases. Anyone who knows it can join and post.</p>
 <div class="field-error" role="status" id="guest-error"></div>
 </div>
-<p id="setup-note">Setup replaces the name, admin password, regional settings and flood rules. Keep the radio connected until verified.</p>
+<div id="filters" hidden><label><input id="replace-filters" type="checkbox">Review and replace all flood rules after flashing</label>
+<p>Unchecked keeps saved filters. Back up before flashing. Erasing deletes everything. <a href="https://rdumesh.org/repeaters/#filters">Inspect settings and review the eight rules</a>. Interrupted writes may require manual recovery.</p></div>
+<p id="setup-note">Setup changes the name, admin password and regional settings. Keep the radio connected until verified.</p>
 </div></fieldset>
 <label id="confirm"><input type="checkbox" id="match"><span></span></label>
 <p id="erase-note" hidden>Erasing permanently removes your identity, contacts and settings. Back up first.</p>
@@ -143,7 +145,7 @@ Keep your radio connected.
 <strong id="unplug">You can now unplug your device.</strong>
 <details id="technical"><summary>Technical details</summary>
 <p id="build-result"></p>
-<p id="policy-result" hidden>Forwarding verified in settings · Flood announcements are allowed even without a region scope.</p><p id="time-result" hidden></p><p id="gps-result" hidden></p><p id="announcement" hidden></p><b>Public key</b><p id="key"></p></details></section>
+<p id="policy-result" hidden>Eight rules and wildcard verified by readback. Radio delivery untested.</p><p id="time-result" hidden></p><p id="gps-result" hidden></p><p id="announcement" hidden></p><b>Public key</b><p id="key"></p></details></section>
 <section id="delivery" hidden tabindex="-1" aria-labelledby="delivery-title">
 <h2 id="delivery-title">Firmware transferred</h2>
 <strong id="delivered-board"></strong>

@@ -18,9 +18,9 @@ export function pickerTools(role,families) {
     }
   })
   return describe([
-    {name:'get_configuration_defaults',description:'Show regional settings, setup requirements and cautions for this '+role+' build.',
+    {name:'get_configuration_defaults',description:'Show regional settings, repeater rule commands where supported, setup requirements and cautions for this '+role+' build.',
       properties:target,required,effect:'read',returns:{role:'string',defaults:'object'},example},
-    {name:'validate_configuration',description:'Check public inputs against catalog defaults only. Omitted values are assumed, explicit matches are validated and conflicts report mismatch. No radio is queried.',
+    {name:'validate_configuration',description:'Check public inputs against catalog defaults only. Omitted values are assumed, explicit matches are validated and conflicts report mismatch. Repeater replacement requires full Cascade 1.19.0.2 and live slot checks. No radio is queried.',
       properties:proposal,required,effect:'read',returns:{role:'string',valid:'boolean',issues:'array',scope:evidence('string'),pathBytes:evidence('integer'),hardwareVerified:{const:false}},example:sample},
     {name:'prepare_configuration',description:'Only on request, select this build and prefill supported public fields for review. Never submit passwords. Does not confirm or write to a radio.',
       properties:proposal,required,effect:'selection',returns:{role:'string',id:'string',build:'object',warnings:'array',confirmed:{const:false}},external:true,example:sample},

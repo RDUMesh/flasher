@@ -50,6 +50,12 @@ with sync_playwright() as pw:
         public=dict(id=target['id'],family=first['family'],folder=first['folder'])
         defaults=call('get_configuration_defaults',**public)['defaults']
         assert defaults['radio']['frequencyHz']==910525000
+        if role=='repeater':
+            policy=defaults['forwarding']
+            assert policy['verified'] is False and defaults['pathBytes']==3
+            assert len(policy['readback'])==8 and policy['commands'][-2:] == ['region allowf *','region save']
+        else:
+            assert 'commands' not in defaults.get('forwarding','')
         assert not call('validate_configuration',**public,scope='invalid')['valid']
         if role=='room-server':
             assert not call('validate_configuration',**public)['valid']

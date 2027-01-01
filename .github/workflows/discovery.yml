@@ -16,6 +16,7 @@ jobs:
           node-version: 24
       - run: |
           node test-discovery.mjs
+          node test-forwarding.mjs
           node test-adapter.mjs
           node generate-discovery.mjs
           python3 -m unittest test_sitemap test_recovery
