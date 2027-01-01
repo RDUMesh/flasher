@@ -62,11 +62,15 @@ def exercise(browser, url, role, manifest, setup=None):
     assert 'Expected OTAFIX' in page.inner_text('#status'),page.inner_text('#status')
     assert not any(cmd.startswith(('set ','password ')) for cmd in page.evaluate('commands'))
     page.evaluate("window.loaderVersion='OTAFIX2.4.25';window.startPid=0x8029")
-    page.on('dialog',lambda dialog: dialog.accept())
+    page.evaluate("window.identity='abcdef01'")
+    page.click('#resume')
+    page.wait_for_function("document.querySelector('#status').textContent.includes('Different radio')")
+    assert not any(cmd.startswith(('set ','password ')) for cmd in page.evaluate('commands'))
+    page.evaluate("window.identity='3a7f92bc'")
     page.click('#resume')
     page.wait_for_selector('#done')
     assert page.evaluate('imageModes') == [4,2,4]
-    assert page.evaluate('[resets,requests,writes]')==[1,4 if role=='repeater' else 3,1]
+    assert page.evaluate('[resets,requests,writes]')==[1,5 if role=='repeater' else 4,1]
     assert 'OTAFIX 2.4.25 verified' in page.inner_text('#verified')
     commands = page.evaluate('commands')
     assert commands.index('get bootloader.ver') < commands.index('password testAdmin')

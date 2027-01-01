@@ -193,9 +193,10 @@ async function verifyRadio(query, preserve) {
  if (!matchesPreset(actual)) throw Error('Radio preset mismatch. Expected '+preset+' but received '+actual+'.')
 }
 
-async function configure(query,{name,password,version,replaceFilters,erased,gpsControl,preserve,reconnect,room,guest,verifyLoader},report) {
+async function configure(query,{name,password,version,replaceFilters,erased,gpsControl,preserve,bindRadio,saveBackup,room,guest,verifyLoader},report) {
  const before=await snapshot(query,room)
  if(before.version.split(' ')[0]!==version) throw Error('Unexpected firmware version.')
+ bindRadio(before.key)
  if (verifyLoader) {
    const loader = await query('get bootloader.ver',/^>\s*(.+)$/)
    if (loader !== 'OTAFIX2.4.25') throw Error('Expected OTAFIX 2.4.25. Check the bootloader before configuring.')
@@ -208,8 +209,6 @@ async function configure(query,{name,password,version,replaceFilters,erased,gpsC
      throw Error('Forwarding is off. No settings changed.')
    if(!rulesOnly || matchesPolicy(before)) return before
  }
- if(reconnect && !confirm('Apply setup to '+before.name+' (key '+before.key.slice(0,12)+'…)?'))
-   throw Error('Setup canceled.')
  // Read the post-boot identity: an erase can generate a new key.
  if(!preserve && !room && !name) name='RDU-'+before.key.slice(0,8).toUpperCase()
  if(!preserve && settingsError({name,password,room,guest})) throw Error('Check name and password.')
@@ -225,15 +224,8 @@ async function configure(query,{name,password,version,replaceFilters,erased,gpsC
    ? [...differences(before,forwarding), ...(before.wildcard==='F' ? [] : policy.slice(8))]
    : plan(before,target)
   if(target.replace && !seed){
-   const backup=document.createElement('a')
-   backup.href=URL.createObjectURL(new Blob([JSON.stringify(before,null,2)],{type:'application/json'}))
-   backup.download='repeater-settings.json'
-   backup.click()
-   setTimeout(()=>URL.revokeObjectURL(backup.href),60000)
-   if(!confirm(['Confirm you saved a backup. Changed slots are overwritten and extras deleted. Interrupted writes persist. Cancel stops setup after flashing.',
-     'Current wildcard: '+(before.wildcard||'denied'),...before.rules,'Proposed changes:',...commands].join('\n')))
-    throw Error('Setup canceled before configuration writes.')
-   if(JSON.stringify(await snapshot(query,false))!==JSON.stringify(before))throw Error('Settings changed. Review again.')
+   saveBackup(before)
+   if(JSON.stringify(await snapshot(query,false))!==JSON.stringify(before))throw Error('Settings changed. Reconnect to retry.')
   }
 
    try {
