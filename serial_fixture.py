@@ -106,7 +106,7 @@ def simulate_transfer(page):
         if (file.data[options.eraseAll && window.chip==='ESP32' ? 4096 : 0] !== 0xe9) throw Error('Invalid ESP image')
         window.espWrite = [file.address, options.eraseAll, file.data.length]
       }
-      Dfu.forceDfuMode = async () => { window.dfu = true; window.resets++; reenumerate(0x002a) }
+      Dfu.forceDfuMode = async () => { window.dfu = true; window.resets++; reenumerate(window.bootPid || 0x002a) }
       Dfu.prototype.sendImage = async function(image, report) {
         window.imageModes.push(image.mode)
         if (image.mode===2) {
@@ -121,7 +121,7 @@ def simulate_transfer(page):
           window.chainErase=false
           window.erased=image.firmware.length
           if(this.port!==window.selectedPort) throw Error('Wrong bootloader')
-          reenumerate(0x002a)
+          reenumerate(window.bootPid || 0x002a)
           window.ambiguous=window.extraBootloader
           report(image.firmware.length)
           return
@@ -131,7 +131,7 @@ def simulate_transfer(page):
           report(image.firmware.length)
           return
         }
-        if(this.port!==window.selectedPort || ![0x002a,0x0029].includes(this.port.getInfo().usbProductId))
+        if(this.port!==window.selectedPort || ![0x002a,0x0029,0x0071].includes(this.port.getInfo().usbProductId))
           throw Error('Expected the selected serial bootloader')
         reenumerate(0x8029)
         window.writes++

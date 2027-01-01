@@ -185,3 +185,32 @@ with sync_playwright() as p:
     assert not any(c.startswith(('set ','password ','del ','advert','time ')) for c in page.evaluate('commands'))
     assert page.evaluate('radioName')=='Oak Hill'
     print('Wrong role, retry and preservation passed')
+
+    # A T096 changes USB handles after erase even when its boot PID stays the same.
+    if '--previous' not in sys.argv:
+        for pid,fresh in [(0x8029,True),(0x0071,False)]:
+            page.click('#change')
+            page.click('.board[value="heltec_t096"]')
+            assert page.is_hidden('#dfu') and page.is_visible('#auto-dfu')
+            page.evaluate('''([pid,fresh])=>{
+                window.startPid=pid
+                window.bootPid=0x0071
+                window.chainErase=fresh
+                window.requests=window.resets=window.writes=0
+                window.imageModes=[]
+                window.rules=[...factory.readback]
+                window.wildcard='* F'
+            }''',[pid,fresh])
+            if fresh:
+                page.check('#fresh')
+                page.fill('#node','T096')
+                page.fill('#password','mock-test')
+                page.fill('#again','mock-test')
+            else:
+                page.check('#keep')
+            page.check('#match')
+            page.click('#install')
+            page.wait_for_selector('#done')
+            assert page.evaluate('[requests,resets,writes]')==[1,int(fresh),1]
+            assert page.evaluate('imageModes')==([4,4] if fresh else [4])
+        print('T096 automatic reset, erase, reconnect and bootloader recovery passed')
