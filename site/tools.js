@@ -32,7 +32,7 @@ export function pickerBundle(catalog, prepare, generation, setup) {
       ...(room ? {guest:'Default hello allows anyone who knows it to join and post. Change manually if needed.',
         forwarding:'Off by default. Existing state preserved. Relaying consumes battery and airtime.'}
         : {forwarding:build.family==='cascade' && build.version==='repeater-'+profiles.repeater.forwarding.build
-          ? {...profiles.repeater.forwarding,verified:false,procedure:'Require generalized repeater and 8 readable slots. Keep by default. With backup and confirmation write changed slots, verify each, delete surplus individually, enable wildcard last. Independent gates and radio delivery unverified.'}
+          ? {...profiles.repeater.forwarding,verified:false,procedure:'Require generalized repeater and 8 readable slots. Fresh erase installs verify factory rules and fill missing slots automatically. Updates keep rules by default. With backup and confirmation write changed slots, verify each, delete surplus individually, enable wildcard last. Independent gates and radio delivery unverified.'}
           : {verified:false,procedure:'Keep filters. Use full Cascade 1.19.0.2 for replacement.'}})}
   }
   function configuration(action) {

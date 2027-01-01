@@ -167,8 +167,9 @@ function controls() {
     byId('keep-label').hidden = mode.value === 'new' || fresh.checked
     byId('credentials').hidden = keep.checked
     const supportedFilters=!room && release?.version==='repeater-'+provisioning?.build
-    byId('filters').hidden=!supportedFilters
-    if(!supportedFilters||keep.checked)byId('replace-filters').checked=false
+    const erasing=fresh.checked || mode.value==='new'
+    byId('filters').hidden=!supportedFilters || erasing || keep.checked || busy || !done.hidden
+    if(!supportedFilters || erasing || keep.checked)byId('replace-filters').checked=false
     byId('provision').disabled = busy
     const valid = ready()
     install.disabled ||= !valid
@@ -574,13 +575,13 @@ async function eraseAndReturn(port,utility) {
   }
 }
 
-async function finish(port, reconnect = false) {
+async function finish(port, reconnect = false, erased = false) {
   progress.hidden = true
   resume.hidden = done.hidden = true
   try {
     const verify=steps.querySelectorAll('li').length-1
     stage(keep.checked ? verify-1 : verify-2)
-    const result = await provisioning.provision(port, {...settings(),reconnect,verifyLoader}, (text,phase) => {
+    const result = await provisioning.provision(port, {...settings(),reconnect,verifyLoader,erased}, (text,phase) => {
       if(phase==='apply') stage(verify-1)
       if(phase==='verify') stage(verify)
       status.textContent=text
@@ -801,7 +802,7 @@ async function transfer(eraseOnly) {
     if (managed && !eraseOnly) {
       status.textContent = 'Firmware transferred. Waiting for the radio to restart…'
       flashedPort=port
-      await finish(port)
+      await finish(port,false,chain || (esp() && erase))
       return
     }
     report=eraseOnly ? {phase:'erase-sent',checks:['Erase utility sent'],pending:['Wait for restart and install firmware']}

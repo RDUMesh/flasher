@@ -20,6 +20,7 @@ def exercise(browser, url, role, manifest, setup=None):
     page.evaluate('room => {window.room=room; window.startPid=0x8029; window.chainErase=true}',role=='room-server')
     page.check('#fresh')
     assert page.is_visible('#ble-guide')
+    assert page.is_hidden('#replace-filters')
     page.select_option('#revision','previous')
     assert page.is_hidden('#ble-guide')
     page.select_option('#revision','current')
