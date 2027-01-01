@@ -300,6 +300,47 @@ function buildName(image) {
     .split('-halo-keymind-')[0]
 }
 
+function automaticRecovery() {
+  return managed && release?.boards?.[selected]?.installer === '2.4.22'
+}
+
+function showRecovery(id) {
+  const guide = byId('ble-guide')
+  guide.open = false
+  guide.hidden = !managed || !release || boards[id].chip !== 'nrf52'
+  const loader = byId('ble-loader')
+  loader.removeAttribute('href')
+  loader.textContent = ''
+  const app = byId('ble-app')
+  app.removeAttribute('href')
+  if (guide.hidden) return
+  app.href = '/firmware/' + (release.folder || release.version) + '/' + id + '.zip'
+  app.download = id + '-' + release.version + '.zip'
+  app.textContent = 'RDUMesh ' + id + ' ' + role + ' application ZIP'
+  const version = {
+    'v1.19.0.2-halo-keymind-cascade-dev-86ece2b4':'2.4.22',
+    'v1.19.0.1-halo-keymind-cascade-dev-d63a64a0':'2.4.13'
+  }[release.version.slice(role.length + 1)]
+  const profile = release.boards[id].recoveryProfile
+  byId('ble-summary').textContent = automaticRecovery() ?
+    'Automatic Bluetooth recovery setup · Keep power connected' : 'Before deployment · Check Bluetooth recovery'
+  byId('ble-description').textContent = automaticRecovery() ?
+    'Cascade checks the bootloader about 70 seconds after startup and installs OTAFIX 2.4.22 if compatible and needed. Keep power connected through any restart. Unknown bootloaders may be skipped.' :
+    'This install keeps your bootloader. We recommend Cascade OTAFIX on supported radios so you can retry failed updates over Bluetooth.'
+  byId('ble-install').hidden = automaticRecovery() || !profile || !version
+  byId('ble-unknown').hidden = !!(profile && version)
+  if (!automaticRecovery() && profile && version) {
+    const tag = 'v0.11.0-OTAFIX' + version
+    loader.href = 'https://github.com/mikecarper/Adafruit_nRF52_Bootloader_OTAFIX/releases/download/' +
+      tag + '/update-' + profile + '_bootloader-' + tag + '_mbr.uf2'
+    loader.textContent = 'Download Cascade OTAFIX ' + version + ' for ' + profile + ' (UF2)'
+  }
+  byId('ble-command').textContent = version === '2.4.22' ?
+    'With OTAFIX 2.4.22, run “start ota legacy” in the admin console for this ZIP.' :
+    version === '2.4.13' ? 'With OTAFIX 2.4.13, run “start ota” in the admin console.' :
+    'Follow the Cascade guide to enter Legacy Bluetooth DFU for this build.'
+}
+
 function chooseFirmware(id, name, family, previous = false) {
   toolSelected = false
   if (busy) return
@@ -350,6 +391,7 @@ function chooseFirmware(id, name, family, previous = false) {
   delivery.hidden = pair.hidden = byId('on-radio').hidden = true
   report = null
   selected = id
+  showRecovery(id)
   if (managed) {
     clearSetup()
     byId('provision').hidden = false
@@ -583,6 +625,7 @@ async function finish(port, reconnect = false) {
       result.clockNote ? 'Setup complete. '+result.clockNote : 'Setup complete.'
     const checks=['Firmware role and version','Radio preset']
     const pending=[]
+    if (automaticRecovery()) pending.push('Keep power connected for at least 70 seconds after startup and through any restart. Check get bootloader.ver for OTAFIX 2.4.22 or newer before deployment.')
     if (!keep.checked) {
       checks.push('Public name and identity','Regional configuration',room?'Admin and guest credentials':'Admin credential')
       if (!result.timeStatus?.startsWith('Clock verified')) pending.push('Check radio clock')
@@ -664,7 +707,8 @@ async function transfer(eraseOnly) {
     ])
     status.textContent = 'Checking firmware…'
     const erase = mode.value === 'new'
-    const file = selected + (esp() ? (erase ? '-merged.bin' : '.bin') : '.zip')
+    const nordicFile = automaticRecovery() && !eraseOnly ? '-installer.zip' : '.zip'
+    const file = selected + (esp() ? (erase ? '-merged.bin' : '.bin') : nordicFile)
     let blob = await verifiedBlob('/firmware/' + (release.folder || release.version) + '/' + file, release.files[file])
     let utilityBlob
     if (eraseOnly || chain) {

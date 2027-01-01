@@ -65,6 +65,18 @@
 </details>
 <p id="validation"></p>
 <details id="package-links" hidden><summary>Firmware downloads and source</summary><ul id="package-list"></ul></details>
+<details id="ble-guide" hidden>
+<summary id="ble-summary">Before deployment · Check Bluetooth recovery</summary>
+<p id="ble-description"></p>
+<ol>
+<li>Back up your identity, contacts, channels and settings. Save the <a id="ble-app">RDUMesh application ZIP</a>. A bootloader update may require reinstalling the app and restoring settings.</li>
+<li>In the Cascade admin console run <code>get bootloader.ver</code>. Skip manual installation if you already have a matching or newer compatible OTAFIX. Confirm your exact board and storage layout in <a href="https://mikecarper.github.io/MeshCore/firmware_picker/" target="_blank" rel="noopener">Cascade’s picker ↗</a>. If unsure, stop.</li>
+<li id="ble-install">Optional USB update · <a id="ble-loader"></a>. Enter USB DFU and confirm the board in INFO_UF2.TXT. Copy only the matching bootloader UF2 to the radio drive. Keep power connected through restart. Reinstall RDUMesh if needed and check the version again.</li>
+<li id="ble-unknown">We have no confirmed UF2 match for this selection. Do not substitute another model’s file.</li>
+<li>Before mounting, test nearby with USB recovery available. <span id="ble-command"></span> In Nordic’s nRF Device Firmware Update app, confirm the radio and use the application ZIP for your selected role and model. Verify the radio restarts and retains its settings.</li>
+</ol>
+<a href="https://mikecarper.github.io/MeshCore/nrf52_embedded_bootloader/" target="_blank" rel="noopener">Cascade installation and recovery guide ↗</a>
+</details>
 <div id="setup" hidden>
 <details id="ranger" hidden>
 <summary>Pocket-Ranger controls and PRO features</summary>
@@ -174,4 +186,4 @@ Keep your radio connected.
 <a href="https://meshcore.io/" target="_blank" rel="noopener">MeshCore ↗</a> ·
 <a href="https://github.com/mikecarper/MeshCore" target="_blank" rel="noopener">KeyMind Cascade ↗</a>
 </footer>
-</main><script type="module" src="/app.js?v=companion2"></script></html>
+</main><script type="module" src="/app.js?v=ble1"></script></html>

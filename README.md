@@ -111,3 +111,9 @@ The image workflow verifies each standalone package before publishing the contai
 The [SenseCAP MeshTracker X1 product photo](https://files.seeedstudio.com/wiki/SenseCAP/MeshTrackerX1/EasyTakingBazzar.jpg) in the link preview is from [Seeed Studio](https://wiki.seeedstudio.com/meshtracker_x1_intro/).
 
 CI runs `python3 sitemap.py` after metadata assembly. Only canonical pages belong in the sitemap. Device and role query strings share the homepage.
+
+## Bluetooth recovery for repeaters and room servers
+
+Back up identity, contacts, channels and settings before flashing. On eligible nRF52 targets the normal Install action sends Cascade’s paired Full installer. Keep power connected for at least 70 seconds after startup and through any restart. Cascade checks the installed loader and may skip unknown or incompatible versions. Verify with `get bootloader.ver` before mounting. The browser checks the application and configuration only.
+
+For Cascade 1.19.0.2 we use OTAFIX 2.4.22 installers only where they preserve the ordinary application and fit below protected storage. Other selections, including standard RAK4631, retain the ordinary app. The Bluetooth recovery panel links matching standalone UF2 files for reviewed boards and the ordinary application ZIP for later Bluetooth updates. See [Cascade’s installer guide](https://mikecarper.github.io/MeshCore/nrf52_embedded_bootloader/).
