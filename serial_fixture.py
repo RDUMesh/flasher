@@ -110,7 +110,7 @@ def simulate_transfer(page):
       Dfu.prototype.sendImage = async function(image, report) {
         window.imageModes.push(image.mode)
         if (image.mode===2) {
-          if(this.port!==window.selectedPort || !window.erased || image.firmware.length!==40960)
+          if(this.port!==window.selectedPort || (!window.erased && !window.expectUpdateLoader) || image.firmware.length!==40960)
             throw Error('Unexpected bootloader transfer')
           reenumerate(0x0029)
           window.ambiguous=window.afterLoaderPrompt

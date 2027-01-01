@@ -91,6 +91,9 @@ function settings() {
     replaceFilters:byId("replace-filters").checked, preserve:keep.checked, gpsControl:release.boards?.[selected]?.gpsControl ?? boards[selected].gpsControl,
     version:release.boards?.[selected]?.consoleVersion ?? release.version.slice(role.length+1)}
 }
+function updateWithRules() {
+  return keep.checked && byId('replace-filters').checked
+}
 function ready() {
   if (!managed || keep.checked) return true
   const values = settings()
@@ -161,16 +164,16 @@ function controls() {
     byId('fresh-label').hidden = esp() || keep.checked
     fresh.disabled = busy
     const guide = byId('ble-guide')
-    guide.hidden = !freshRak() && !automaticRecovery()
-    guide.textContent = freshRak()
-      ? 'Erase and configure replaces the bootloader with OTAFIX 2.4.25 before installing Cascade. Use only a standard RAK4631 with S140 6.1.1. Keep USB connected through all restarts.'
+    guide.hidden = !installRakLoader() && !automaticRecovery()
+    guide.textContent = installRakLoader()
+      ? 'Flashing automatically installs OTAFIX 2.4.25, then rewrites Cascade. Older bootloaders can overwrite the application during this step. Requires a RAK4631 with S140 6.1.1. Keep USB connected through all restarts.'
       : 'Cascade checks for a compatible OTAFIX update about 70 seconds after startup. Keep power connected through any restart.'
     byId('keep-label').hidden = mode.value === 'new' || fresh.checked
     byId('credentials').hidden = keep.checked
     const supportedFilters=!room && release?.version==='repeater-'+provisioning?.build
     const erasing=fresh.checked || mode.value==='new'
-    byId('filters').hidden=!supportedFilters || erasing || keep.checked || busy || !done.hidden
-    if(!supportedFilters || erasing || keep.checked)byId('replace-filters').checked=false
+    byId('filters').hidden=!supportedFilters || erasing || busy || !done.hidden
+    if(!supportedFilters || erasing)byId('replace-filters').checked=false
     byId('provision').disabled = busy
     const valid = ready()
     install.disabled ||= !valid
@@ -181,7 +184,7 @@ function controls() {
   byId('erase-note').hidden = !managed || esp() || manual() || keep.checked
   byId('erase').hidden = !managed || esp() || fresh.checked
   install.textContent = managed
-    ? keep.checked ? 'Update and preserve settings' : fresh.checked || mode.value === 'new' ? 'Erase, flash and configure' : 'Flash and configure'
+    ? keep.checked ? (updateWithRules() ? 'Update and review RDUMesh rules' : 'Update and preserve settings') : fresh.checked || mode.value === 'new' ? 'Erase, flash and configure' : 'Flash and configure'
     : mode.value === 'new' ? 'Erase and flash my radio' : 'Flash my radio'
   byId('revision').disabled = busy
   variant.disabled = busy
@@ -312,15 +315,15 @@ function buildName(image) {
 }
 
 function automaticRecovery() {
-  return managed && !keep.checked && release?.boards?.[selected]?.installer === '2.4.22'
+  return managed && !installRakLoader() && !keep.checked && release?.boards?.[selected]?.installer === '2.4.22'
 }
 
 const rakBoot = 'wiscore_rak4631_auto_bootloader-v0.11.0-OTAFIX2.4.25-bl.zip'
 const rakDigest = '9ff8a86b380a305c27600224f39f9beb38baee9a0b631bf1fe080021e9455455'
 let verifyLoader = false
-function freshRak() {
-  return managed && fresh.checked && !keep.checked &&
-    selected === (room ? 'rak_4631' : 'rak_4631_unified') &&
+function installRakLoader() {
+  if (role === 'repeater') return /^rak_4631(?:_|$)/.test(selected)
+  return room && fresh.checked && selected === 'rak_4631' &&
     release?.boards?.[selected]?.freshBootloader === rakBoot
 }
 
@@ -441,7 +444,7 @@ function prepare(device, build, publicName) {
 
 async function init() {
   if (managed) {
-    provisioning = await import('./repeater.js?v=rak1')
+    provisioning = await import('./repeater.js?v=rak2')
     byId('defaults').querySelector('p').textContent = room ? provisioning.roomDescription : provisioning.description
   }
   const catalog = await loadCatalog(managed ? role : 'companion',fetchFile)
@@ -517,17 +520,18 @@ function stage(index) {
 
 // Keep the pending operation in memory while the operator grants access.
 // Selecting a port resumes only the next step, never the previous write.
-async function handoff(port, mode, perform, message) {
+async function handoff(port, mode, perform, message, timeout) {
   const next = await transition(usbProfile(),port,mode,perform,()=>{
     status.textContent = mode==='boot' ? 'Waiting for the bootloader…' : 'Waiting for the radio to restart…'
     progress.hidden=true
-  })
+  },timeout)
   if (next) return next
   const panel=byId('handoff'), choose=byId('authorize'), stop=byId('stop-setup')
   const note=byId('handoff-note')
+  const bootHelp = mode==='boot' ? ' If the radio is still running normally, select it to retry entering setup mode. If the list is empty or this repeats, press Reset twice quickly on boards that support it, then reconnect to the radio in setup mode.' : ''
   panel.hidden=false
   status.textContent=''
-  note.textContent=message+' We couldn’t reconnect automatically. Click “Reconnect”, select the same radio in the list, then click “Connect”.'
+  note.textContent=message+' We couldn’t reconnect automatically. Click “Reconnect”, select the same radio in the list, then click “Connect”.'+bootHelp
   choose.focus()
   try {
     return await new Promise(resolve=>{
@@ -535,11 +539,20 @@ async function handoff(port, mode, perform, message) {
       choose.onclick=async()=>{
         choose.disabled=stop.disabled=true
         try {
-          const selectedPort=await navigator.serial.requestPort({filters:filters(usbProfile(),mode)})
-          if (modeOf(usbProfile(),selectedPort)===mode) return resolve(selectedPort)
+          const selectedPort=await navigator.serial.requestPort({filters:filters(usbProfile(),mode==='boot' ? undefined : mode)})
+          const current=modeOf(usbProfile(),selectedPort)
+          if (current===mode) return resolve(selectedPort)
+          if (mode==='boot' && current==='application') {
+            note.textContent='Retrying bootloader entry…'
+            const boot=await transition(usbProfile(),selectedPort,'boot',
+              ()=>Dfu.forceDfuMode(selectedPort),()=>{},6000)
+            if (boot) return resolve(boot)
+            note.textContent='Bootloader not detected. Click “Reconnect” to select it.'+bootHelp
+            return
+          }
         } catch { /* Cancellation leaves the current step available. */ }
         finally { choose.disabled=stop.disabled=false }
-        note.textContent='No radio selected. Wait a few seconds, then click “Reconnect” again. Select the same radio and click “Connect”. If you’re unsure which one it is, don’t guess.'
+        note.textContent='No radio selected. Wait a few seconds, then click “Reconnect” again. Select the same radio and click “Connect”. If you’re unsure which one it is, don’t guess.'+bootHelp
       }
     })
   } finally {
@@ -580,7 +593,7 @@ async function finish(port, reconnect = false, erased = false) {
   resume.hidden = done.hidden = true
   try {
     const verify=steps.querySelectorAll('li').length-1
-    stage(keep.checked ? verify-1 : verify-2)
+    stage(keep.checked && !updateWithRules() ? verify-1 : verify-2)
     const result = await provisioning.provision(port, {...settings(),reconnect,verifyLoader,erased}, (text,phase) => {
       if(phase==='apply') stage(verify-1)
       if(phase==='verify') stage(verify)
@@ -627,7 +640,7 @@ async function finish(port, reconnect = false, erased = false) {
       (pending.length?' is ready with a note':' is ready!')
     const lines=['Firmware verified','RDUMesh radio preset verified']
     if (verifyLoader) lines.push('OTAFIX 2.4.25 verified')
-    if(keep.checked) lines.push('Existing settings preserved')
+    if(keep.checked) lines.push(updateWithRules() ? 'RDUMesh rules verified. Name and password kept.' : 'Existing settings preserved')
     else {
       lines.push('Regional settings verified',room?'Admin and guest passwords verified':'Admin password verified')
       if(result.timeStatus?.startsWith('Clock verified')) lines.push('Clock synchronized')
@@ -658,7 +671,7 @@ resume.onclick = async () => {
   controls()
   try {
     const port=await navigator.serial.requestPort(autoDfu() ? {filters:filters(usbProfile(),'application')} : {})
-    showSteps(['Reconnect',...(keep.checked?[]:['Apply settings']),'Verify settings'])
+    showSteps(['Reconnect',...(keep.checked && !updateWithRules()?[]:['Apply settings']),'Verify settings'])
     await finish(port,port!==flashedPort)
   }
   catch { status.textContent = 'Select the restarted radio to finish setup.' }
@@ -677,7 +690,7 @@ async function transfer(eraseOnly) {
   if (eraseOnly && esp()) return
   if (!managed && (!mode.value || eraseOnly)) return
   const chain=(managed ? fresh.checked : mode.value==='new') && !eraseOnly && !esp()
-  const installLoader = chain && freshRak()
+  const installLoader = !eraseOnly && installRakLoader()
   verifyLoader = false
   let restarted=false
   busy = true
@@ -695,7 +708,7 @@ async function transfer(eraseOnly) {
       'Verify download', ...(usb?['Enter bootloader']:[]), ...(chain || eraseOnly?['Erase radio']:[]),
       ...(installLoader ? ['Install OTAFIX'] : []),
       ...(eraseOnly?[]:['Install firmware']),
-      ...(!eraseOnly && managed ? ['Reconnect after restart', ...(keep.checked?[]:['Apply settings']), 'Verify settings'] : []),
+      ...(!eraseOnly && managed ? ['Reconnect after restart', ...(keep.checked && !updateWithRules()?[]:['Apply settings']), 'Verify settings'] : []),
       ...(!managed && usb ? ['Check for restart'] : [])
     ])
     status.textContent = 'Checking firmware…'
@@ -705,9 +718,15 @@ async function transfer(eraseOnly) {
     let blob = await verifiedBlob('/firmware/' + (release.folder || release.version) + '/' + file, release.files[file])
     let loaderBlob
     if (installLoader) {
-      if (!usb || release.files[rakBoot] !== rakDigest || boards[selected].erase !== 'v6')
+      // The current Unified manifest owns the pinned Auto loader shared by
+      // the RAK4631 S140 6.1.1 variants, even for a previous Cascade build.
+      const source = releaseFor(selected, family)
+      const standard = room ? 'rak_4631' : 'rak_4631_unified'
+      if (!usb || source.boards?.[standard]?.freshBootloader !== rakBoot ||
+          source.files[rakBoot] !== rakDigest || !source.folder ||
+          release.boards?.[selected]?.erase !== 'v6' || boards[selected].erase !== 'v6')
         throw Error('Unexpected RAK4631 package')
-      loaderBlob = await verifiedBlob('/firmware/' + release.folder + '/' + rakBoot, rakDigest, DfuMode.BOOTLOADER)
+      loaderBlob = await verifiedBlob('/firmware/' + source.folder + '/' + rakBoot, rakDigest, DfuMode.BOOTLOADER)
     }
     let utilityBlob
     if (eraseOnly || chain) {
@@ -726,7 +745,7 @@ async function transfer(eraseOnly) {
         status.textContent='Starting the bootloader over USB…'
         startingBootloader=true
         port=await handoff(port,'boot',()=>Dfu.forceDfuMode(port),
-          'Your radio is switching into setup mode. We haven’t changed anything yet.')
+          'Your radio is switching into setup mode. We haven’t changed anything yet.',6000)
         startingBootloader=false
         if(!port) {
           status.textContent='Stopped before writing. Your settings are still here.'

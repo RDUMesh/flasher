@@ -22,7 +22,7 @@ def exercise(browser, url, role, manifest, setup=None):
     assert page.is_visible('#ble-guide')
     assert page.is_hidden('#replace-filters')
     page.select_option('#revision','previous')
-    assert page.is_hidden('#ble-guide')
+    assert page.is_visible('#ble-guide') == (role == 'repeater')
     page.select_option('#revision','current')
     page.fill('#node','Oak Hill')
     page.fill('#password','testAdmin')
