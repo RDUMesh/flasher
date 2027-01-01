@@ -17,7 +17,7 @@ const room = role === 'room-server'
 const managed = room || role === 'repeater'
 const keep = byId('keep'), resume = byId('resume'), done = byId('done')
 const delivery=byId('delivery')
-let report, flashedPort
+let report, setupKey
 function setupStatus() {
   if (byId('installation').hidden || !release) return {phase:'picker',checks:[],pending:['Select a build']}
   const target={id:selected,folder:release.folder || release.version}
@@ -77,9 +77,26 @@ function showNextStep(id, family, restarted) {
   }
 }
 
+function resetSession() {
+  setupKey=undefined
+  const backup=byId('rule-backup')
+  if (backup.href) URL.revokeObjectURL(backup.href)
+  backup.removeAttribute('href')
+  backup.hidden=true
+}
+function bindRadio(key) {
+  if (setupKey && key!==setupKey) throw Error('Different radio. Reconnect the original radio to continue.')
+  setupKey=key
+}
+function saveBackup(snapshot) {
+  const backup=byId('rule-backup')
+  if (!backup.hidden) return
+  backup.href=URL.createObjectURL(new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json'}))
+  backup.hidden=false
+}
 function clearSetup() {
   delivery.hidden=true
-  flashedPort=undefined
+  resetSession()
   done.hidden = resume.hidden = true
   byId('password').value = byId('again').value = ''
   byId('guest').value = 'hello'
@@ -184,7 +201,7 @@ function controls() {
   byId('erase-note').hidden = !managed || esp() || manual() || keep.checked
   byId('erase').hidden = !managed || esp() || fresh.checked
   install.textContent = managed
-    ? keep.checked ? (updateWithRules() ? 'Update and review RDUMesh rules' : 'Update and preserve settings') : fresh.checked || mode.value === 'new' ? 'Erase, flash and configure' : 'Flash and configure'
+    ? keep.checked ? (updateWithRules() ? 'Update firmware and apply RDUMesh rules' : 'Update and preserve settings') : fresh.checked || mode.value === 'new' ? 'Erase, flash and configure' : 'Flash and configure'
     : mode.value === 'new' ? 'Erase and flash my radio' : 'Flash my radio'
   byId('revision').disabled = busy
   variant.disabled = busy
@@ -444,7 +461,7 @@ function prepare(device, build, publicName) {
 
 async function init() {
   if (managed) {
-    provisioning = await import('./repeater.js?v=rak2')
+    provisioning = await import('./repeater.js?v=rules3')
     byId('defaults').querySelector('p').textContent = room ? provisioning.roomDescription : provisioning.description
   }
   const catalog = await loadCatalog(managed ? role : 'companion',fetchFile)
@@ -588,13 +605,13 @@ async function eraseAndReturn(port,utility) {
   }
 }
 
-async function finish(port, reconnect = false, erased = false) {
+async function finish(port, erased = false) {
   progress.hidden = true
   resume.hidden = done.hidden = true
   try {
     const verify=steps.querySelectorAll('li').length-1
     stage(keep.checked && !updateWithRules() ? verify-1 : verify-2)
-    const result = await provisioning.provision(port, {...settings(),reconnect,verifyLoader,erased}, (text,phase) => {
+    const result = await provisioning.provision(port, {...settings(),bindRadio,saveBackup,verifyLoader,erased}, (text,phase) => {
       if(phase==='apply') stage(verify-1)
       if(phase==='verify') stage(verify)
       status.textContent=text
@@ -672,7 +689,7 @@ resume.onclick = async () => {
   try {
     const port=await navigator.serial.requestPort(autoDfu() ? {filters:filters(usbProfile(),'application')} : {})
     showSteps(['Reconnect',...(keep.checked && !updateWithRules()?[]:['Apply settings']),'Verify settings'])
-    await finish(port,port!==flashedPort)
+    await finish(port)
   }
   catch { status.textContent = 'Select the restarted radio to finish setup.' }
   finally { busy = false; controls() }
@@ -691,6 +708,7 @@ async function transfer(eraseOnly) {
   if (!managed && (!mode.value || eraseOnly)) return
   const chain=(managed ? fresh.checked : mode.value==='new') && !eraseOnly && !esp()
   const installLoader = !eraseOnly && installRakLoader()
+  resetSession()
   verifyLoader = false
   let restarted=false
   busy = true
@@ -802,7 +820,6 @@ async function transfer(eraseOnly) {
         stage(step+1)
       },'We sent the software to your radio. Next we’ll finish setting it up.')
       if(!port) {
-        flashedPort=undefined
         report={phase:'incomplete',checks:['Firmware transferred'],pending:['Reconnect radio']}
         status.textContent='Firmware transferred. Reconnect the radio to finish setup.'
         resume.hidden=false
@@ -820,8 +837,7 @@ async function transfer(eraseOnly) {
     } else await new Dfu(port).dfuUpdate(blob, n => { progress.value = n })
     if (managed && !eraseOnly) {
       status.textContent = 'Firmware transferred. Waiting for the radio to restart…'
-      flashedPort=port
-      await finish(port,false,chain || (esp() && erase))
+      await finish(port,chain || (esp() && erase))
       return
     }
     report=eraseOnly ? {phase:'erase-sent',checks:['Erase utility sent'],pending:['Wait for restart and install firmware']}

@@ -19,7 +19,7 @@ with sync_playwright() as p:
     dialogs=[]
     def accept(dialog):
         dialogs.append(dialog.message)
-        dialog.accept()
+        dialog.dismiss()
     page.on('dialog',accept)
     page.on('pageerror',lambda e:print(e,flush=True))
     if '--preview' in sys.argv:
@@ -81,7 +81,7 @@ with sync_playwright() as p:
             page.evaluate("window.chip='ESP32-S3'")
             page.select_option('#mode','new')
         page.check('#match')
-        dialogs.clear()
+        assert not dialogs
         if board=='heltec_v3':
             page.evaluate("window.rules=[];window.wildcard='* except-text'")
         if '--previous' in sys.argv or board=='heltec_v3':
@@ -157,8 +157,7 @@ with sync_playwright() as p:
         assert page.is_visible('#policy-result')
         assert ('Eight rules' in page.inner_text('#policy-result'))==('--previous' not in sys.argv)
         assert 'del flood.rule all' not in page.evaluate('commands')
-        reviews=[d for d in dialogs if 'Changed slots' in d]
-        assert len(reviews)==int(board=='rak_4631' and '--previous' not in sys.argv)
+        assert not dialogs
         if board=='heltec_v3' and '--previous' not in sys.argv:
             assert page.evaluate('JSON.stringify(rules)===JSON.stringify(factory.readback)')
         assert sum(c.startswith('time ') for c in page.evaluate('commands'))==1
@@ -230,6 +229,9 @@ with sync_playwright() as p:
         assert page.evaluate("JSON.stringify(rules)===JSON.stringify(factory.readback) && wildcard==='* F'")
         writes=[c for c in page.evaluate('commands') if not c.startswith(('get ','ver','region get ','region default'))]
         assert writes==page.evaluate('factory.commands'),writes
+        assert not dialogs
+        assert page.is_visible('#rule-backup')
+        assert page.evaluate("async()=> (await (await fetch(document.querySelector('#rule-backup').href)).json()).rules.length===0")
         assert 'OTAFIX 2.4.25 verified' in page.inner_text('#verified')
         commands=page.evaluate('commands')
         assert commands.index('get bootloader.ver') < commands.index(writes[0])
