@@ -131,6 +131,7 @@ async function fetchFile(path) {
 }
 
 function usbProfile() {
+  if (managed && selected==='heltec_t096') return profiles.heltec
   if (managed) return /^rak_4631(?:_|$)/.test(selected) ? profiles.standard : null
   const board=boards[selected]
   return board.chip==='nrf52' ? profiles[(boards[board.parent] || board).usbProfile] : null

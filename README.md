@@ -18,9 +18,9 @@ The firmware and any separate erase utility are verified before transfer. Nordic
 
 ## USB setup for repeaters and room servers
 
-Choose settings before flashing. Back up your radio before choosing an erase option. For RAK4631 repeaters and room servers, connect one radio. The main action starts DFU over USB using a 1200-baud touch when needed. Both serial-only and USB drive bootloaders are supported. If the browser needs permission for a new mode or multiple ports match, select the intended port in the pending step. No drive or case access is required for normal setup.
+Choose settings before flashing. Back up your radio before choosing an erase option. For RAK4631 and Heltec Mesh Node T096 repeaters and room servers, connect one radio. The main action starts DFU over USB using a 1200-baud touch when needed. Both serial-only and USB drive bootloaders are supported. If the browser needs permission for a new mode or multiple ports match, select the intended port in the pending step. No drive or case access is required for normal setup.
 
-On Nordic boards, **Erase before flashing** downloads and verifies both packages first. It waits for the bootloader to return before sending firmware. A RAK4631 can return as a newly authorized handle after the selected port disappears. If the bootloader does not return, enter DFU and flash without erasing again. **Erase only** stops after sending the erase utility.
+On Nordic boards, **Erase before flashing** downloads and verifies both packages first. It waits for the bootloader to return before sending firmware. A RAK4631 or T096 can return as a newly authorized handle after the selected port disappears. If the bootloader does not return, enter DFU and flash without erasing again. **Erase only** stops after sending the erase utility.
 
 After flashing, the page retries opening the same port and reading the initial firmware version for about 30 seconds. Outside the RAK4631 handoff, a different port requires manual selection. For a fresh configuration on a different port, check the radio name and public key before applying credentials. Automatic retries never replay configuration writes. Wait for the unplug message after verification and USB release.
 
@@ -119,3 +119,9 @@ Back up identity, contacts, channels and settings. With Cascade 1.19.0.2, **Eras
 The USB chain passed on a Unified repeater already running OTAFIX 2.4.25 with a local serial adapter. The browser tests simulate USB. The factory 0.4.3 transition in this order and physical room server installations remain unverified.
 
 Other reviewed nRF52 targets use Cascade’s paired Full application installer where it fits protected storage. Keep power connected for at least 70 seconds after startup and through any restart. Cascade may skip unknown or incompatible loaders. Verify with `get bootloader.ver` before mounting. See [Cascade’s installer guide](https://mikecarper.github.io/MeshCore/nrf52_embedded_bootloader/).
+
+### Heltec Mesh Node T096 USB recovery
+
+Use Flash and configure. If the radio is already waiting for firmware after an erase, leave Erase before flashing unchecked. The flasher skips the reset when the radio is already in update mode. If the browser loses access, choose Reconnect and select the same radio.
+
+On one physical T096, the site’s DFU and USB transition modules ran through a local serial adapter with Cascade 1.19.0.2 repeater. The 1200-baud reset changed 239a:8029 to 239a:0071. The v6 eraser returned as a new USB session at 239a:0071. The application transfer returned to 239a:8029. A non-erasing update also completed. Native browser permissions and the room-server build were not tested on that device.
